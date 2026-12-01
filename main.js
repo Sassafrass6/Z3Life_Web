@@ -9,6 +9,8 @@ const V3 = 4;      // variant id for v3: inherited species, weighted attacks
 const V40 = 5;     // v4.0: v2 + (A kills B, loose pincer)
 const V41 = 6;     // v4.1: v3 + (A kills B, loose pincer)
 const V5 = 7;      // v5: v4.1 + product types G, P, O
+const V51 = 8;     // v5.1: v5 + births steered by the weights
+const isV5 = v => v === V5 || v === V51;   // v5 and v5.1 share all product rules
 
 // ---------- State ----------
 const state = {
@@ -24,7 +26,7 @@ const state = {
   prodLo: 1,        // a product survives with prodLo..prodHi neighbours of its parent or own type
   prodHi: 4,
   prodKill: 2,      // ...and dies with prodKill or more neighbours of its killers
-  variant: 4,       // 2 = weighted births (spec v2), 1 = per-species Life (spec v1), SEEDS = Seeds-Life
+  variant: 8,       // 2 = weighted births (spec v2), 1 = per-species Life (spec v1), SEEDS = Seeds-Life
   alpha: 0.65,
   seedsMix: 0.5,    // Seeds-Life: probability a cell uses Seeds (B2/S) instead of Life (B3/S23)
   w: [0, 1 / 3, 1 / 3, 1 / 3], // indexed by species: w[A], w[B], w[C]
@@ -65,8 +67,12 @@ function birthV1(cnt) {
 // (in v3/v4 that is a uniform pick of A, B or C; in v5 a parent may also be G).
 function inheritSpecies(cnt, cur) {
   // v5 without product births: a product parent counts as its parent species
-  const fold = state.variant === V5 && !state.prodBirth;
+  const fold = isV5(state.variant) && !state.prodBirth;
   if (fold) for (let s = O; s <= G; s++) { cnt[PARENT[s]] += cnt[s]; cnt[s] = 0; }
+  if (state.variant === V51) {
+    const t = weightedVote(cnt);
+    if (t) return t;   // 0 only if every parent type has weight 0: fall back to majority
+  }
   for (let s = 1; s < NTYPES; s++) if (cnt[s] >= 2) return s;
   let pick = Math.floor(Math.random() * 3);
   for (let k = 0; k < 8; k++) {
@@ -74,6 +80,21 @@ function inheritSpecies(cnt, cur) {
     if (v !== EMPTY && pick-- === 0) return fold && v > C ? PARENT[v] : v;
   }
   return EMPTY; // unreachable: called only with exactly 3 live neighbours
+}
+
+// v5.1 birth: each parent type scores (number of parents of that type) x
+// (its weight; a product uses its parent's weight). The highest score wins,
+// ties broken at random. With equal weights this is the ordinary majority rule.
+function weightedVote(cnt) {
+  const w = state.w;
+  let best = 0, bestScore = 0, ties = 0;
+  for (let t = 1; t < NTYPES; t++) {
+    if (!cnt[t]) continue;
+    const score = cnt[t] * w[t > C ? PARENT[t] : t];
+    if (score > bestScore + 1e-12) { best = t; bestScore = score; ties = 1; }
+    else if (score > 0 && Math.abs(score - bestScore) <= 1e-12 && Math.random() < 1 / ++ties) best = t;
+  }
+  return best;
 }
 
 // v3 attack probabilities p_S = w_S / max(w).
@@ -178,7 +199,7 @@ function step() {
   const n = state.N, cur = state.cells, nxt = state.next;
   const fr = state.fresh, nf = state.nextFresh;
   const variant = state.variant, alpha = state.alpha, v1 = variant === 1;
-  const v5 = variant === V5;
+  const v5 = isV5(variant);
   // v3-style (inherited births, weighted attacks): v3, v4.1, v5
   const v3 = variant === V3 || variant === V41 || v5;
   // v4 changes (v4.0, v4.1): A kills B instead of converting it, and the
@@ -406,7 +427,7 @@ function drawPlot() {
 
   pctx.lineWidth = 2;
   for (const s of PLOT_SERIES) {
-    if (s.v5 && state.variant !== V5) continue;
+    if (s.v5 && !isV5(state.variant)) continue;
     pctx.strokeStyle = s.color;
     pctx.beginPath();
     samples.forEach((h, k) => {
@@ -441,7 +462,7 @@ function paint(e) {
   if (x < 0 || y < 0 || x >= n || y >= n) return;
   const i = y * n + x;
   const v = +el.brush.value;
-  if (v > C && state.variant !== V5) return;   // O, P, G only exist in v5
+  if (v > C && !isV5(state.variant)) return;   // O, P, G only exist in v5 / v5.1
   state.cells[i] = state.variant === SEEDS ? (v ? 1 : 0) : v;
   state.fresh[i] = 0;
   render();
@@ -547,11 +568,12 @@ document.getElementById('variant').addEventListener('change', e => {
   state.variant = +e.target.value;
   const seeds = state.variant === SEEDS;
   document.body.classList.toggle('seeds-mode', seeds);
-  const weightedAttacks = state.variant === V3 || state.variant === V41 || state.variant === V5;
-  document.body.classList.toggle('v5-mode', state.variant === V5);
+  const weightedAttacks = state.variant === V3 || state.variant === V41 || isV5(state.variant);
+  document.body.classList.toggle('v5-mode', isV5(state.variant));
   document.body.classList.toggle('v3-mode', weightedAttacks);
-  el.triLegend.textContent = weightedAttacks ? 'Attack strengths' : 'Birth weights';
-  if (state.variant !== V5) {
+  el.triLegend.textContent = state.variant === V51 ? 'Attack + birth weights'
+    : weightedAttacks ? 'Attack strengths' : 'Birth weights';
+  if (!isV5(state.variant)) {
     // Only v5 has rules for O, P, G: clear any left over from a v5 run
     const c = state.cells;
     for (let i = 0; i < c.length; i++) if (c[i] > C) c[i] = EMPTY;
