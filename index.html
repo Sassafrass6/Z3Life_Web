@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TriLife</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section class="board">
+      <canvas id="grid"></canvas>
+      <div class="status">
+        <span id="steps">Step 0</span> · <span id="tau">τ 0.0</span>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h1>TriLife</h1>
+
+      <div class="row">
+        <button id="play">Play</button>
+        <button id="step">Step</button>
+        <button id="reset">Reset</button>
+        <button id="clear">Clear</button>
+        <button id="reseed" class="species-only" title="Sprinkle small clumps of any species that has died out">Reseed missing</button>
+      </div>
+
+      <div class="two">
+        <label>Grid size
+          <select id="size">
+            <option value="64">64 × 64</option>
+            <option value="128" selected>128 × 128</option>
+            <option value="256">256 × 256</option>
+            <option value="512">512 × 512</option>
+          </select>
+        </label>
+        <label>Rule
+          <select id="variant">
+            <option value="6">v4.1 – v3 + A kills, loose pincer</option>
+            <option value="5">v4.0 – v2 + A kills, loose pincer</option>
+            <option value="4" selected>v3 – inherited species</option>
+            <option value="2">v2 – weighted births</option>
+            <option value="1">v1 – per-species Life</option>
+            <option value="3">Seeds-Life</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="seeds-only">Seeds share α <output id="seedsMixOut">0.50</output>
+        <input id="seedsMix" type="range" min="0" max="1" step="0.01" value="0.5">
+        <small>Chance each cell uses Seeds (B2/S) instead of Life (B3/S23) per step. 0 = Life, 1 = Seeds.</small>
+      </label>
+
+      <label class="species-only">Synchrony α <output id="alphaOut">0.65</output>
+        <input id="alpha" type="range" min="0.05" max="1" step="0.01" value="0.65">
+      </label>
+
+      <label>Speed <output id="speedOut">30</output> steps/s
+        <input id="speed" type="range" min="1" max="240" value="30">
+      </label>
+
+      <label>Initial live density <output id="densityOut">40</output>%
+        <input id="density" type="range" min="1" max="100" value="40">
+      </label>
+
+      <fieldset class="species-only">
+        <legend id="triLegend">Birth weights</legend>
+        <svg id="tri" viewBox="0 0 220 200" aria-label="Triangle picker for birth weights">
+          <polygon id="triShape" points="110,12 210,185 10,185" />
+          <circle class="centre" cx="110" cy="127.33" r="2.5" />
+          <circle id="triHandle" r="7" cx="110" cy="127.33" />
+          <text x="110" y="6" text-anchor="middle" class="corner a">A</text>
+          <text x="4" y="198" class="corner b">B</text>
+          <text x="216" y="198" text-anchor="end" class="corner c">C</text>
+        </svg>
+        <div class="weights">
+          <span class="a">w<sub>A</sub> <output id="wA">0.333</output></span>
+          <span class="b">w<sub>B</sub> <output id="wB">0.333</output></span>
+          <span class="c">w<sub>C</sub> <output id="wC">0.333</output></span>
+        </div>
+        <div class="weights v3-only">
+          <span class="a">p<sub>A</sub> <output id="pA">1.00</output></span>
+          <span class="b">p<sub>B</sub> <output id="pB">1.00</output></span>
+          <span class="c">p<sub>C</sub> <output id="pC">1.00</output></span>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Densities</legend>
+        <div class="dens">
+          <span class="a species-only">A <output id="dA">0</output><em id="xA" class="extinct" hidden>extinct</em></span>
+          <span class="b species-only">B <output id="dB">0</output><em id="xB" class="extinct" hidden>extinct</em></span>
+          <span class="c species-only">C <output id="dC">0</output><em id="xC" class="extinct" hidden>extinct</em></span>
+          <span>Live <output id="dL">0</output></span>
+        </div>
+        <canvas id="plot" width="560" height="220"></canvas>
+      </fieldset>
+
+      <label class="species-only">Brush
+        <select id="brush">
+          <option value="1">A</option>
+          <option value="2">B</option>
+          <option value="3">C</option>
+          <option value="0">Erase</option>
+        </select>
+      </label>
+      <label class="check species-only"><input id="showFresh" type="checkbox"> Highlight fresh C (pincer source)</label>
+    </aside>
+  </main>
+  <script src="main.js"></script>
+</body>
+</html>
