@@ -1,0 +1,1488 @@
+[
+ {
+  "rho0": 0.03,
+  "seed": 0,
+  "t_end": 785,
+  "settled": true,
+  "density": 0.00095367431640625,
+  "n_objects": 61,
+  "census": {
+   "block": 35,
+   "blinker": 17,
+   "pond": 3,
+   "beehive": 3,
+   "boat": 2,
+   "loaf": 1
+  },
+  "cid": 0.01017484677949013,
+  "cid_site": [
+   0.019572902686228494,
+   0.019572902686228494
+  ],
+  "cid_obj": [
+   0.009132889028809882,
+   0.009854895823221172,
+   0.009774819694811072,
+   0.00945415239868063
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.03,
+  "seed": 1,
+  "t_end": 629,
+  "settled": true,
+  "density": 0.0010528564453125,
+  "n_objects": 63,
+  "census": {
+   "block": 29,
+   "beehive": 16,
+   "blinker": 16,
+   "pond": 2
+  },
+  "cid": 0.010414446944486344,
+  "cid_site": [
+   0.02095695306708299,
+   0.020803434274886727
+  ],
+  "cid_obj": [
+   0.010972348722822128,
+   0.010574011711914112,
+   0.011131458872083737,
+   0.010414446944486344
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.03,
+  "seed": 2,
+  "t_end": 622,
+  "settled": true,
+  "density": 0.000843048095703125,
+  "n_objects": 54,
+  "census": {
+   "blinker": 26,
+   "block": 14,
+   "beehive": 12,
+   "pond": 1,
+   "loaf": 1
+  },
+  "cid": 0.009373893273577197,
+  "cid_site": [
+   0.01733104476026721,
+   0.01787361795746691
+  ],
+  "cid_obj": [
+   0.009373893273577197,
+   0.00945415239868063,
+   0.009774819694811072,
+   0.009614559236972612
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.05,
+  "seed": 100,
+  "t_end": 6011,
+  "settled": true,
+  "density": 0.012393951416015625,
+  "n_objects": 749,
+  "census": {
+   "block": 258,
+   "blinker": 255,
+   "beehive": 136,
+   "boat": 35,
+   "loaf": 32,
+   "pond": 19,
+   "ship": 12,
+   "other (7 cells)": 1,
+   "other (6 cells)": 1
+  },
+  "cid": 0.08152108704250852,
+  "cid_site": [
+   0.12524486959786252,
+   0.12531372583145972
+  ],
+  "cid_obj": [
+   0.08343010859132272,
+   0.08244059026432281,
+   0.0828647599353135,
+   0.08456008925972038
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.05,
+  "seed": 101,
+  "t_end": 9741,
+  "settled": true,
+  "density": 0.015666961669921875,
+  "n_objects": 948,
+  "census": {
+   "blinker": 339,
+   "block": 287,
+   "beehive": 181,
+   "loaf": 47,
+   "boat": 45,
+   "ship": 19,
+   "pond": 15,
+   "tub": 11,
+   "other (3 cells)": 2,
+   "other (12 cells)": 1,
+   "other (6 cells)": 1
+  },
+  "cid": 0.0979797883879923,
+  "cid_site": [
+   0.14995399051343342,
+   0.1494094417777842
+  ],
+  "cid_obj": [
+   0.10056554626028011,
+   0.10244979172165329,
+   0.10231029375960667,
+   0.10112407252201089
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.05,
+  "seed": 102,
+  "t_end": 4705,
+  "settled": true,
+  "density": 0.006439208984375,
+  "n_objects": 394,
+  "census": {
+   "blinker": 144,
+   "block": 138,
+   "beehive": 54,
+   "loaf": 23,
+   "boat": 16,
+   "pond": 8,
+   "ship": 6,
+   "other (12 cells)": 2,
+   "tub": 2,
+   "other (7 cells)": 1
+  },
+  "cid": 0.04798266704614998,
+  "cid_site": [
+   0.0762033585458696,
+   0.07698470208800864
+  ],
+  "cid_obj": [
+   0.047909568539818204,
+   0.04958915345751112,
+   0.04973504032768878,
+   0.05031832989956874
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.08,
+  "seed": 200,
+  "t_end": 7533,
+  "settled": true,
+  "density": 0.0237884521484375,
+  "n_objects": 1419,
+  "census": {
+   "blinker": 477,
+   "block": 445,
+   "beehive": 278,
+   "loaf": 94,
+   "boat": 72,
+   "ship": 14,
+   "pond": 13,
+   "tub": 10,
+   "other (3 cells)": 6,
+   "other (7 cells)": 4,
+   "other (8 cells)": 2,
+   "other (14 cells)": 2,
+   "other (12 cells)": 1,
+   "other (9 cells)": 1
+  },
+  "cid": 0.139037894991381,
+  "cid_site": [
+   0.2018940854022631,
+   0.20062570241664843
+  ],
+  "cid_obj": [
+   0.14341077261617788,
+   0.14293291455694768,
+   0.1418402779277189,
+   0.14259152396236174
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.08,
+  "seed": 201,
+  "t_end": 5125,
+  "settled": true,
+  "density": 0.0223846435546875,
+  "n_objects": 1333,
+  "census": {
+   "block": 453,
+   "blinker": 423,
+   "beehive": 270,
+   "loaf": 71,
+   "boat": 61,
+   "pond": 21,
+   "tub": 11,
+   "ship": 9,
+   "other (3 cells)": 4,
+   "other (6 cells)": 3,
+   "other (7 cells)": 3,
+   "other (14 cells)": 2,
+   "other (8 cells)": 1,
+   "other (12 cells)": 1
+  },
+  "cid": 0.13177554817741904,
+  "cid_site": [
+   0.19199978108963436,
+   0.1928702054218987
+  ],
+  "cid_obj": [
+   0.13445047696999704,
+   0.13520432045396666,
+   0.13451901945225173,
+   0.13520432045396666
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.08,
+  "seed": 202,
+  "t_end": 8455,
+  "settled": true,
+  "density": 0.023651123046875,
+  "n_objects": 1437,
+  "census": {
+   "blinker": 507,
+   "block": 445,
+   "beehive": 270,
+   "loaf": 77,
+   "boat": 66,
+   "tub": 20,
+   "pond": 14,
+   "other (7 cells)": 12,
+   "ship": 12,
+   "other (3 cells)": 8,
+   "other (6 cells)": 5,
+   "other (8 cells)": 1
+  },
+  "cid": 0.1389011003910747,
+  "cid_site": [
+   0.1992231857324421,
+   0.2015603518351803
+  ],
+  "cid_obj": [
+   0.142454952893944,
+   0.14156703367812953,
+   0.14395676972041938,
+   0.14327425229251983
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.12,
+  "seed": 300,
+  "t_end": 4819,
+  "settled": true,
+  "density": 0.027099609375,
+  "n_objects": 1614,
+  "census": {
+   "blinker": 521,
+   "block": 519,
+   "beehive": 311,
+   "loaf": 96,
+   "boat": 95,
+   "pond": 26,
+   "tub": 18,
+   "ship": 11,
+   "other (7 cells)": 6,
+   "other (3 cells)": 6,
+   "other (6 cells)": 2,
+   "other (8 cells)": 1,
+   "other (12 cells)": 1,
+   "other (14 cells)": 1
+  },
+  "cid": 0.15396609781007617,
+  "cid_site": [
+   0.2195310697136849,
+   0.22059284680665547
+  ],
+  "cid_obj": [
+   0.1582427071155055,
+   0.1574965465421346,
+   0.15722515826142275,
+   0.15620717943762422
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.12,
+  "seed": 301,
+  "t_end": 10160,
+  "settled": true,
+  "density": 0.028476715087890625,
+  "n_objects": 1698,
+  "census": {
+   "block": 576,
+   "blinker": 534,
+   "beehive": 327,
+   "loaf": 92,
+   "boat": 79,
+   "pond": 24,
+   "tub": 24,
+   "ship": 16,
+   "other (3 cells)": 10,
+   "other (6 cells)": 6,
+   "other (14 cells)": 3,
+   "other (12 cells)": 3,
+   "other (8 cells)": 2,
+   "other (7 cells)": 2
+  },
+  "cid": 0.16068308756468533,
+  "cid_site": [
+   0.22702262351113975,
+   0.22775099815491698
+  ],
+  "cid_obj": [
+   0.1631210478414956,
+   0.16224095003070896,
+   0.16474502915791792,
+   0.16474502915791792
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.12,
+  "seed": 302,
+  "t_end": 6094,
+  "settled": true,
+  "density": 0.03043365478515625,
+  "n_objects": 1776,
+  "census": {
+   "block": 576,
+   "blinker": 524,
+   "beehive": 383,
+   "loaf": 122,
+   "boat": 90,
+   "tub": 21,
+   "pond": 16,
+   "ship": 13,
+   "other (3 cells)": 12,
+   "other (7 cells)": 6,
+   "other (12 cells)": 4,
+   "other (8 cells)": 3,
+   "other (6 cells)": 3,
+   "other (14 cells)": 3
+  },
+  "cid": 0.1698807776178691,
+  "cid_site": [
+   0.23773405036469886,
+   0.2381301393563114
+  ],
+  "cid_obj": [
+   0.17237737588713145,
+   0.17204013720533354,
+   0.17021829575156253,
+   0.1712980591453549
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.2,
+  "seed": 400,
+  "t_end": 8512,
+  "settled": true,
+  "density": 0.028743743896484375,
+  "n_objects": 1724,
+  "census": {
+   "blinker": 582,
+   "block": 553,
+   "beehive": 321,
+   "loaf": 107,
+   "boat": 102,
+   "pond": 22,
+   "tub": 11,
+   "ship": 10,
+   "other (7 cells)": 6,
+   "other (6 cells)": 4,
+   "other (8 cells)": 2,
+   "other (12 cells)": 2,
+   "other (3 cells)": 2
+  },
+  "cid": 0.16359481790827998,
+  "cid_site": [
+   0.2292072800153462,
+   0.2295381665857982
+  ],
+  "cid_obj": [
+   0.1657594848676478,
+   0.16440678646151233,
+   0.1651508603919109,
+   0.16332410316600038
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.2,
+  "seed": 401,
+  "t_end": 5323,
+  "settled": true,
+  "density": 0.0275115966796875,
+  "n_objects": 1668,
+  "census": {
+   "block": 570,
+   "blinker": 557,
+   "beehive": 291,
+   "loaf": 101,
+   "boat": 83,
+   "tub": 23,
+   "pond": 15,
+   "ship": 12,
+   "other (7 cells)": 5,
+   "other (8 cells)": 4,
+   "other (3 cells)": 4,
+   "other (12 cells)": 2,
+   "other (6 cells)": 1
+  },
+  "cid": 0.15898863803955682,
+  "cid_site": [
+   0.22218487283931757,
+   0.22245013623881593
+  ],
+  "cid_obj": [
+   0.15953098966792584,
+   0.15932762194308603,
+   0.16169919623412438,
+   0.16061533207913475
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.2,
+  "seed": 402,
+  "t_end": 10739,
+  "settled": true,
+  "density": 0.0282135009765625,
+  "n_objects": 1680,
+  "census": {
+   "blinker": 540,
+   "block": 528,
+   "beehive": 330,
+   "boat": 105,
+   "loaf": 99,
+   "pond": 20,
+   "tub": 18,
+   "ship": 14,
+   "other (3 cells)": 10,
+   "other (7 cells)": 10,
+   "other (6 cells)": 3,
+   "other (12 cells)": 2,
+   "other (8 cells)": 1
+  },
+  "cid": 0.16061533207913475,
+  "cid_site": [
+   0.22662526231494903,
+   0.22596288993641003
+  ],
+  "cid_obj": [
+   0.16359481790827998,
+   0.16339178460249829,
+   0.16400083507556926,
+   0.16224095003070896
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.3,
+  "seed": 500,
+  "t_end": 8826,
+  "settled": true,
+  "density": 0.0279541015625,
+  "n_objects": 1665,
+  "census": {
+   "block": 551,
+   "blinker": 531,
+   "beehive": 303,
+   "boat": 107,
+   "loaf": 97,
+   "pond": 24,
+   "tub": 19,
+   "ship": 12,
+   "other (8 cells)": 5,
+   "other (6 cells)": 5,
+   "other (3 cells)": 4,
+   "other (14 cells)": 4,
+   "other (7 cells)": 3
+  },
+  "cid": 0.16088634282066122,
+  "cid_site": [
+   0.22437266506188025,
+   0.22530038755987614
+  ],
+  "cid_obj": [
+   0.1614282748449937,
+   0.16041205441009962,
+   0.16183464579609622,
+   0.16081859293461342
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.3,
+  "seed": 501,
+  "t_end": 5260,
+  "settled": true,
+  "density": 0.02851104736328125,
+  "n_objects": 1711,
+  "census": {
+   "block": 580,
+   "blinker": 546,
+   "beehive": 323,
+   "boat": 102,
+   "loaf": 97,
+   "tub": 16,
+   "pond": 15,
+   "ship": 10,
+   "other (7 cells)": 7,
+   "other (3 cells)": 6,
+   "other (6 cells)": 5,
+   "other (14 cells)": 2,
+   "other (12 cells)": 1,
+   "other (8 cells)": 1
+  },
+  "cid": 0.16075084118289973,
+  "cid_site": [
+   0.2294719918302048,
+   0.22728750509934043
+  ],
+  "cid_obj": [
+   0.16467738425880246,
+   0.16474502915791792,
+   0.16460973754039823,
+   0.16386550333738573
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.3,
+  "seed": 502,
+  "t_end": 8357,
+  "settled": true,
+  "density": 0.02779388427734375,
+  "n_objects": 1677,
+  "census": {
+   "blinker": 581,
+   "block": 540,
+   "beehive": 321,
+   "loaf": 91,
+   "boat": 84,
+   "pond": 21,
+   "tub": 11,
+   "ship": 8,
+   "other (3 cells)": 6,
+   "other (8 cells)": 3,
+   "other (7 cells)": 3,
+   "other (12 cells)": 3,
+   "other (10 cells)": 2,
+   "other (6 cells)": 2,
+   "other (9 cells)": 1
+  },
+  "cid": 0.15878522504263098,
+  "cid_site": [
+   0.22424011234633448,
+   0.22510161143662083
+  ],
+  "cid_obj": [
+   0.16061533207913475,
+   0.16088634282066122,
+   0.15959877514509677,
+   0.16061533207913475
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.4,
+  "seed": 600,
+  "t_end": 8591,
+  "settled": true,
+  "density": 0.028873443603515625,
+  "n_objects": 1740,
+  "census": {
+   "block": 587,
+   "blinker": 571,
+   "beehive": 312,
+   "boat": 107,
+   "loaf": 100,
+   "pond": 17,
+   "tub": 16,
+   "ship": 15,
+   "other (6 cells)": 4,
+   "other (12 cells)": 3,
+   "other (7 cells)": 3,
+   "other (8 cells)": 3,
+   "other (3 cells)": 2
+  },
+  "cid": 0.1649479529474592,
+  "cid_site": [
+   0.2292072800153462,
+   0.23000135409986958
+  ],
+  "cid_obj": [
+   0.1679223017253478,
+   0.16704387887315922,
+   0.16488031350145427,
+   0.16670594338490213
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.4,
+  "seed": 601,
+  "t_end": 6587,
+  "settled": true,
+  "density": 0.02768707275390625,
+  "n_objects": 1673,
+  "census": {
+   "block": 566,
+   "blinker": 560,
+   "beehive": 292,
+   "loaf": 97,
+   "boat": 92,
+   "pond": 20,
+   "tub": 14,
+   "ship": 14,
+   "other (7 cells)": 7,
+   "other (8 cells)": 4,
+   "other (6 cells)": 4,
+   "other (3 cells)": 2,
+   "other (12 cells)": 1
+  },
+  "cid": 0.1574965465421346,
+  "cid_site": [
+   0.22298059961773922,
+   0.22198591139455393
+  ],
+  "cid_obj": [
+   0.16027652661204417,
+   0.16075084118289973,
+   0.16129280300461518,
+   0.16169919623412438
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.4,
+  "seed": 602,
+  "t_end": 5495,
+  "settled": true,
+  "density": 0.030109405517578125,
+  "n_objects": 1812,
+  "census": {
+   "blinker": 607,
+   "block": 577,
+   "beehive": 339,
+   "loaf": 106,
+   "boat": 99,
+   "tub": 28,
+   "ship": 18,
+   "pond": 14,
+   "other (7 cells)": 8,
+   "other (4 cells)": 8,
+   "other (8 cells)": 3,
+   "other (6 cells)": 2,
+   "other (14 cells)": 2,
+   "other (9 cells)": 1
+  },
+  "cid": 0.17008329377269418,
+  "cid_site": [
+   0.23667759606779876,
+   0.23608320140246633
+  ],
+  "cid_obj": [
+   0.17109563762151653,
+   0.17291686769288733,
+   0.1708257177961897,
+   0.17048827863750432
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.5,
+  "seed": 700,
+  "t_end": 4649,
+  "settled": true,
+  "density": 0.028415679931640625,
+  "n_objects": 1698,
+  "census": {
+   "blinker": 567,
+   "block": 530,
+   "beehive": 351,
+   "loaf": 100,
+   "boat": 77,
+   "tub": 20,
+   "pond": 20,
+   "ship": 10,
+   "other (3 cells)": 8,
+   "other (7 cells)": 7,
+   "other (8 cells)": 4,
+   "other (6 cells)": 3,
+   "other (14 cells)": 1
+  },
+  "cid": 0.15864960692425228,
+  "cid_site": [
+   0.22788341313406005,
+   0.22675772122648022
+  ],
+  "cid_obj": [
+   0.16325641989420595,
+   0.16433913245800877,
+   0.16393317012050662,
+   0.16406849820337432
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.5,
+  "seed": 701,
+  "t_end": 9993,
+  "settled": true,
+  "density": 0.029453277587890625,
+  "n_objects": 1758,
+  "census": {
+   "blinker": 576,
+   "block": 550,
+   "beehive": 352,
+   "loaf": 114,
+   "boat": 102,
+   "tub": 19,
+   "ship": 15,
+   "pond": 12,
+   "other (7 cells)": 7,
+   "other (6 cells)": 5,
+   "other (3 cells)": 4,
+   "other (8 cells)": 1,
+   "other (12 cells)": 1
+  },
+  "cid": 0.16569186716308085,
+  "cid_site": [
+   0.23304360879005404,
+   0.23370461497261488
+  ],
+  "cid_obj": [
+   0.16819252501445905,
+   0.16846271984041683,
+   0.16785474145000656,
+   0.1681249718624988
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.5,
+  "seed": 702,
+  "t_end": 11392,
+  "settled": true,
+  "density": 0.02960968017578125,
+  "n_objects": 1747,
+  "census": {
+   "block": 562,
+   "blinker": 535,
+   "beehive": 370,
+   "boat": 105,
+   "loaf": 88,
+   "pond": 27,
+   "tub": 25,
+   "other (3 cells)": 10,
+   "ship": 9,
+   "other (7 cells)": 4,
+   "other (6 cells)": 4,
+   "other (14 cells)": 4,
+   "other (8 cells)": 2,
+   "other (12 cells)": 2
+  },
+  "cid": 0.16630036152923922,
+  "cid_site": [
+   0.23350632630463666,
+   0.23357242378217297
+  ],
+  "cid_obj": [
+   0.16927313402323244,
+   0.16744934233356362,
+   0.1692056092437784,
+   0.16717904051950894
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.6,
+  "seed": 800,
+  "t_end": 10685,
+  "settled": true,
+  "density": 0.02860260009765625,
+  "n_objects": 1724,
+  "census": {
+   "blinker": 588,
+   "block": 548,
+   "beehive": 311,
+   "loaf": 103,
+   "boat": 95,
+   "tub": 26,
+   "pond": 26,
+   "ship": 13,
+   "other (3 cells)": 4,
+   "other (6 cells)": 4,
+   "other (8 cells)": 2,
+   "other (7 cells)": 2,
+   "other (12 cells)": 2
+  },
+  "cid": 0.1637301642837626,
+  "cid_site": [
+   0.22794961869092994,
+   0.2281482276355056
+  ],
+  "cid_obj": [
+   0.16602993762691212,
+   0.1671114605919178,
+   0.16433913245800877,
+   0.16528612295147055
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.6,
+  "seed": 801,
+  "t_end": 5430,
+  "settled": true,
+  "density": 0.026935577392578125,
+  "n_objects": 1599,
+  "census": {
+   "block": 529,
+   "blinker": 488,
+   "beehive": 328,
+   "boat": 95,
+   "loaf": 88,
+   "tub": 25,
+   "pond": 21,
+   "ship": 16,
+   "other (6 cells)": 3,
+   "other (7 cells)": 2,
+   "other (3 cells)": 2,
+   "other (8 cells)": 1,
+   "other (12 cells)": 1
+  },
+  "cid": 0.15321859936078974,
+  "cid_site": [
+   0.21900005258926672,
+   0.21973017900526504
+  ],
+  "cid_obj": [
+   0.15613929882225977,
+   0.1558677571011994,
+   0.1558677571011994,
+   0.15498503309743114
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.6,
+  "seed": 802,
+  "t_end": 8323,
+  "settled": true,
+  "density": 0.029277801513671875,
+  "n_objects": 1763,
+  "census": {
+   "block": 602,
+   "blinker": 580,
+   "beehive": 307,
+   "loaf": 115,
+   "boat": 90,
+   "tub": 17,
+   "ship": 15,
+   "pond": 10,
+   "other (6 cells)": 8,
+   "other (3 cells)": 6,
+   "other (12 cells)": 5,
+   "other (7 cells)": 5,
+   "other (8 cells)": 1,
+   "other (9 cells)": 1,
+   "other (14 cells)": 1
+  },
+  "cid": 0.16467738425880246,
+  "cid_site": [
+   0.2305967890699266,
+   0.23119212098955189
+  ],
+  "cid_obj": [
+   0.17001579014669665,
+   0.1671114605919178,
+   0.16778717939191792,
+   0.16846271984041683
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.7,
+  "seed": 900,
+  "t_end": 7206,
+  "settled": true,
+  "density": 0.02709197998046875,
+  "n_objects": 1621,
+  "census": {
+   "blinker": 540,
+   "block": 533,
+   "beehive": 313,
+   "loaf": 82,
+   "boat": 80,
+   "tub": 18,
+   "pond": 16,
+   "ship": 15,
+   "other (12 cells)": 5,
+   "other (8 cells)": 4,
+   "other (14 cells)": 4,
+   "other (3 cells)": 4,
+   "other (6 cells)": 3,
+   "other (7 cells)": 3,
+   "other (9 cells)": 1
+  },
+  "cid": 0.15484920034963767,
+  "cid_site": [
+   0.22099092510212345,
+   0.2204601433769145
+  ],
+  "cid_obj": [
+   0.15770006772121017,
+   0.15925982893419743,
+   0.1569537394053101,
+   0.15620717943762422
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.7,
+  "seed": 901,
+  "t_end": 11150,
+  "settled": true,
+  "density": 0.027751922607421875,
+  "n_objects": 1645,
+  "census": {
+   "blinker": 536,
+   "block": 521,
+   "beehive": 347,
+   "loaf": 86,
+   "boat": 80,
+   "tub": 16,
+   "pond": 15,
+   "ship": 13,
+   "other (7 cells)": 11,
+   "other (12 cells)": 9,
+   "other (3 cells)": 6,
+   "other (6 cells)": 3,
+   "other (8 cells)": 2
+  },
+  "cid": 0.15817488384302306,
+  "cid_site": [
+   0.22443893945478702,
+   0.22483655832998534
+  ],
+  "cid_obj": [
+   0.15864960692425228,
+   0.15953098966792584,
+   0.16102183699909423,
+   0.16007322087012021
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.7,
+  "seed": 902,
+  "t_end": 5563,
+  "settled": true,
+  "density": 0.027679443359375,
+  "n_objects": 1654,
+  "census": {
+   "block": 557,
+   "blinker": 523,
+   "beehive": 305,
+   "loaf": 91,
+   "boat": 89,
+   "tub": 24,
+   "pond": 20,
+   "ship": 15,
+   "other (3 cells)": 8,
+   "other (6 cells)": 8,
+   "other (7 cells)": 7,
+   "other (12 cells)": 6,
+   "other (8 cells)": 1
+  },
+  "cid": 0.15702159698884802,
+  "cid_site": [
+   0.22337839176461094,
+   0.22331209636581778
+  ],
+  "cid_obj": [
+   0.1596665587414611,
+   0.16041205441009962,
+   0.16081859293461342,
+   0.15980212029515956
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.8,
+  "seed": 1000,
+  "t_end": 1675,
+  "settled": true,
+  "density": 0.002899169921875,
+  "n_objects": 187,
+  "census": {
+   "blinker": 91,
+   "block": 47,
+   "beehive": 33,
+   "loaf": 8,
+   "boat": 4,
+   "other (6 cells)": 1,
+   "glider": 1,
+   "ship": 1,
+   "pond": 1
+  },
+  "cid": 0.025610434134442042,
+  "cid_site": [
+   0.0452000993307915,
+   0.04564012232399723
+  ],
+  "cid_obj": [
+   0.027200701049068705,
+   0.02659553989594262,
+   0.025306885495371797,
+   0.026141143892215755
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.8,
+  "seed": 1001,
+  "t_end": 7700,
+  "settled": true,
+  "density": 0.009746551513671875,
+  "n_objects": 580,
+  "census": {
+   "blinker": 196,
+   "block": 184,
+   "beehive": 107,
+   "loaf": 42,
+   "boat": 22,
+   "ship": 12,
+   "pond": 9,
+   "tub": 5,
+   "other (7 cells)": 3
+  },
+  "cid": 0.066571781703495,
+  "cid_site": [
+   0.10461048122210274,
+   0.10391379674468085
+  ],
+  "cid_obj": [
+   0.06893369116046535,
+   0.06907667506529502,
+   0.06950551727985033,
+   0.06957697506576896
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "rho0": 0.8,
+  "seed": 1002,
+  "t_end": 5890,
+  "settled": true,
+  "density": 0.007785797119140625,
+  "n_objects": 469,
+  "census": {
+   "block": 163,
+   "blinker": 147,
+   "beehive": 95,
+   "boat": 24,
+   "loaf": 16,
+   "pond": 8,
+   "tub": 7,
+   "ship": 6,
+   "other (6 cells)": 3
+  },
+  "cid": 0.056636202207708736,
+  "cid_site": [
+   0.08780356937085544,
+   0.08773313976290567
+  ],
+  "cid_obj": [
+   0.05649146336389432,
+   0.05569499390524861,
+   0.05649146336389432,
+   0.05707028368570848
+  ],
+  "obj_place_failures": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "obj_cells_lost": [
+   0,
+   0,
+   0,
+   0
+  ]
+ }
+]

@@ -1,0 +1,141 @@
+<title>RPS2 coexistence</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a survival atlas for three competing species
+   IDEA an ecologist's coexistence diagram: the triangle of starting mixes, each point coloured by how long all three species last
+   PICTURE the triangle of starting compositions with one cell per grid point, alpha slider above, clicked point's time-versus-size curves beside it
+   COLOUR white / night ground, black ink, a blue ramp for time (log), species blue/orange/teal, steel for frozen, red for the selected point
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: title, control bar, triangle 56% left, point detail + class legend right, summary table below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#c9d0d5,#3a4147);--panel:light-dark(#eef1f3,#1f2327);--steel:light-dark(#aeb6bd,#59626a);--red:light-dark(#d81e12,#ff5a4c);--a:#257de0;--b:#f47230;--c:#00b894}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(16px,2.6vw,30px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:600 clamp(26px,3.2vw,38px)/1.08 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px;max-width:30ch}
+h2{font:600 18px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+.lede{max-width:80ch;margin:0}
+.src{color:var(--ink2);font-size:13px;margin:6px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 14px;margin-top:14px;position:sticky;top:env(safe-area-inset-top,0px);z-index:3}
+.bar label{font-size:13px;color:var(--ink2);margin-right:6px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+button{font:500 13px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 9px;cursor:pointer;min-height:32px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.alpha{display:flex;align-items:center;gap:10px;flex:1 1 320px}
+.alpha output{font:600 26px/1 "Inter Tight",Inter,sans-serif;min-width:3.4ch;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;accent-color:var(--red)}
+.main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px;margin-top:16px;align-items:start}
+.fig{position:relative;aspect-ratio:1.1/1}
+.fig svg,.ch svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Inter,sans-serif}
+.ch{position:relative;height:280px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink2);margin-top:8px;align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-2px;border:1px solid var(--rule)}
+.legend .bar2{width:150px;height:10px;border:1px solid var(--rule);border-radius:2px}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th{text-align:left;border-bottom:1px solid var(--ink);padding:5px 8px;font-size:13px;color:var(--ink2);font-weight:600}
+td{border-bottom:1px solid var(--rule);padding:5px 8px;font-variant-numeric:tabular-nums}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:4px;line-height:1.45;white-space:nowrap;z-index:9}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 28px;margin-top:18px;font-size:14px}
+.notes p{margin:0}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band">
+  <h1>How long do three species coexist?</h1>
+  <p class="lede">Rule v2 with inherited births: every attack always succeeds (A converts B, B kills C, C converts A by a pincer), and a newborn takes the majority species of its three parents, so a species that dies out never returns. Each point of the triangle is a starting mix (60 % of cells live, split in proportion to the point). Every run records when each species dies out; the map shows how long all the species present at the start lasted together, and how that time grows with the lattice size L.</p>
+  <p class="lede" style="margin-top:6px"><b>First pass (L ≤ 256):</b> coexistence is never stable in the strong sense. From α = 0.5 to 0.85 the time to the first extinction grows like L<sup>1.4–1.7</sup> almost everywhere (neutral-like), and B is lost first in about 75–80 % of runs. Near α = 0.9, just below Life's freezing point, times grow faster (about L<sup>2.1–2.3</sup> pooled) and 21 of 55 starts look stable-like; part of that may be the slow dynamics near freezing. At α = 0.95 the lattice freezes with every species in it, and at α = 1 sparse oscillating debris keeps them.</p>
+  <p class="src" id="src">Loading…</p>
+  <div class="bar">
+    <div class="alpha"><label>α</label><output id="aout">–</output><input type="range" id="slider" min="0" max="7" step="1" value="4" aria-label="Synchrony rate alpha"></div>
+    <span><label>L</label><span class="seg" id="lseg"></span></span>
+    <span><label>Colour by</label><span class="seg" id="fseg"></span></span>
+  </div>
+  <div class="main">
+    <div>
+      <div class="fig"><svg id="tri" role="img" aria-label="Triangle of starting compositions"></svg></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div>
+      <h2 id="ptitle">Click a point</h2>
+      <p class="src" style="margin:0 0 6px">Median time to the first extinction against lattice size, one line per α (log axes). Open circles: half or more of the runs still had every species at τ = 5 × 10⁴. Dashed guides: T ∝ L and T ∝ L².</p>
+      <div class="ch"><svg id="pchart" aria-label="First-extinction time against L"></svg></div>
+      <div id="pinfo" class="src"></div>
+    </div>
+  </div>
+</div>
+<div class="band">
+  <h2>By α: three-species starts (interior points)</h2>
+  <div style="overflow-x:auto"><table id="tab"></table></div>
+  <div class="notes">
+    <p><b>Coexistence class.</b> From the median first-extinction time T₁ at L = 64, 128, 256: <i>long-lived</i> if half or more of the runs at the largest L keep every species to τ = 5 × 10⁴; otherwise from how T₁ grows with L: faster than L² (<i>stable-like</i>, the signature of stable coexistence is exponential growth), between L^0.5 and L² (<i>neutral-like</i>), weaker (<i>unstable</i>); <i>frozen</i> if most runs freeze with species still present; <i>ash</i> if the runs that keep every species have only a sparse debris of still lifes and blinkers left (under 5 % live, as at α = 1), which preserves species without any competition. Stage 2 (L = 512, more runs) will sharpen these labels where the boundaries are.</p>
+    <p><b>Edges.</b> Points on an edge start with only two species, so their time is a two-species duel; vertices start with one species and are left blank.</p>
+    <p><b>Runs.</b> Torus, 8 runs per point, α and L, up to τ = 5 × 10⁴ updates per cell, start 40 % empty. A run ends when one species is left, the lattice freezes, or τ runs out.</p>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+{
+const S3=Math.sqrt(3)/2;
+const RAMP=["#eaf3fe","#b6d5f8","#84b9f3","#519ced","#257de0","#1b64be","#0f4a96","#0e3d7e"].map(h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)));
+const CLS=[["long-lived (censored at largest L)","#0e3d7e","long-lived"],["stable-like (faster than L^2)","#257de0","stable-like"],["neutral-like (L^0.5 to L^2)","#9dc8f7","neutral-like"],["unstable (weak growth)","#f2a600","unstable"],["frozen","#aeb6bd","frozen"],["ash (sparse debris keeps species)","#d9c9a8","ash"]];
+const FIELDS=[["T1","first-extinction time"],["cls","coexistence class"],["first","lost first"],["alive","left at the end"],["frozen","fraction frozen"],["cens","fraction censored"]];
+const SP={A:"#257de0",B:"#f47230",C:"#00b894"};
+let D=null,ai=4,L="256",field="T1",sel=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(v,d=0)=>v==null||!isFinite(v)?"–":(+v).toFixed(d);
+const key=(a,w)=>`${a}|${w.map(x=>x.toFixed(6)).join(",")}`;
+function rgb(t){t=Math.max(0,Math.min(1,t));const x=t*(RAMP.length-1),i=Math.min(RAMP.length-2,Math.floor(x)),f=x-i;return "rgb("+RAMP[i].map((v,k)=>Math.round(v+(RAMP[i+1][k]-v)*f)).join(",")+")"}
+function mix(al){const c=[[37,125,224],[244,114,48],[0,184,148]];let s=[0,0,0],n=0;al.forEach((p,k)=>{s=s.map((v,q)=>v+p*c[k][q]);n+=p});if(n===0)return "#d6dade";const w=n>=1?1:n;return "rgb("+s.map(v=>Math.round(v/n*w+246*(1-w))).join(",")+")"}
+function cellColor(d){const r=d&&d[L];if(!r||r.species_at_start<2)return null;
+ if(field==="T1"){if(r.median_censored)return "#0a2c5c";const t=r.median_T1;return t==null?"#d6dade":rgb((Math.log10(Math.max(t,10))-1)/(Math.log10(5e4)-1))}
+ if(field==="cls"){const c=CLS.find(x=>x[0]===d.class);return c?c[1]:"#d6dade"}
+ if(field==="first"){const f=r.first_lost;const best=Object.entries(f).sort((a,b)=>b[1]-a[1])[0];return best&&best[1]>0?SP[best[0]]:"#d6dade"}
+ if(field==="alive")return mix(r.alive_end);
+ if(field==="frozen")return rgb(r.frozen);
+ if(field==="cens")return rgb(r.censored);}
+function legend(){let s="";if(field==="T1")s=`<span>10</span><span class="bar2" style="background:linear-gradient(90deg,${RAMP.map(c=>"rgb("+c+")").join(",")})"></span><span>5 × 10⁴ updates per cell (log)</span><span><i style="background:#0a2c5c"></i>censored: species still coexisting at the end</span>`;
+ else if(field==="cls")s=CLS.map(c=>`<span><i style="background:${c[1]}"></i>${c[2]}</span>`).join("");
+ else if(field==="first"||field==="alive")s=Object.entries(SP).map(([k,c])=>`<span><i style="background:${c}"></i>${k}</span>`).join("")+(field==="alive"?"<span>colour = mix of the species alive at the end (fraction of runs)</span>":"<span>the species most often lost first</span>");
+ else s=`<span>0</span><span class="bar2" style="background:linear-gradient(90deg,${RAMP.map(c=>"rgb("+c+")").join(",")})"></span><span>1</span>`;
+ s+=`<span><i style="background:#ffffff;border:1px solid var(--ink2)"></i>vertex: one species at the start</span>`;$("legend").innerHTML=s}
+function draw(){const svg=$("tri"),W=svg.clientWidth,H=svg.clientHeight;if(!W||!D)return;const m=34,side=Math.min(W-2*m,(H-2*m)/S3),ox=(W-side)/2,oy=(H-side*S3)/2+6;
+ const xy=w=>[ox+(w[2]+w[0]/2)*side,oy+(S3-S3*w[0])*side];const n=12,rr=side/n*0.5;const a=D.alphas[ai];let s=`<polygon points="${[[1,0,0],[0,1,0],[0,0,1]].map(w=>xy(w).join(",")).join(" ")}" fill="none" stroke="var(--ink2)"/>`;
+ D.points.forEach(w=>{const [x,y]=xy(w);const d=D.data[key(a,w)];const c=cellColor(d);const hx=[0,1,2,3,4,5].map(k=>{const t=Math.PI/3*k+Math.PI/6;return [x+rr*1.12*Math.cos(t),y+rr*1.12*Math.sin(t)]});
+  const isSel=sel&&sel.every((v,k)=>Math.abs(v-w[k])<1e-6);s+=`<polygon points="${hx.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="${c||"var(--bg)"}" stroke="${isSel?"var(--red)":c?"var(--bg)":"var(--ink2)"}" stroke-width="${isSel?3:1}" data-w="${w.join(",")}" style="cursor:pointer"/>`});
+ for(const [nm,w,dx,dy] of [["A",[1,0,0],0,-16],["B",[0,1,0],-16,18],["C",[0,0,1],16,18]]){const [x,y]=xy(w);s+=`<text x="${x+dx}" y="${y+dy}" text-anchor="middle" font-size="16" font-weight="600" fill="${SP[nm]}">${nm}</text>`}
+ svg.innerHTML=s}
+function pchart(){const svg=$("pchart"),W=svg.clientWidth,H=svg.clientHeight;if(!W||!D||!sel){svg.innerHTML="";return}const ml=52,mr=64,mt=10,mb=34;const Ls=D.Ls;
+ const lx=v=>Math.log10(v),x0=lx(Ls[0]/1.3),x1=lx(Ls[Ls.length-1]*1.3),y0=1,y1=Math.log10(1e5);const sx=v=>ml+(lx(v)-x0)/(x1-x0)*(W-ml-mr),sy=v=>mt+(1-(Math.log10(v)-y0)/(y1-y0))*(H-mt-mb);
+ let s="";for(const v of [10,100,1000,1e4,1e5])s+=`<line x1="${ml}" x2="${W-mr}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--rule)"/><text x="${ml-6}" y="${sy(v)+4}" text-anchor="end" font-size="12" fill="var(--ink2)">${v>=1e4?"10"+["⁴","⁵"][Math.log10(v)-4]:v}</text>`;
+ for(const v of Ls)s+=`<text x="${sx(v)}" y="${H-mb+16}" text-anchor="middle" font-size="12" fill="var(--ink2)">${v}</text>`;s+=`<text x="${(ml+W-mr)/2}" y="${H-2}" text-anchor="middle" font-size="12" fill="var(--ink2)">L (log)</text>`;
+ const ref=100;for(const [p,lab] of [[1,"∝ L"],[2,"∝ L²"]])s+=`<line x1="${sx(Ls[0])}" y1="${sy(ref)}" x2="${sx(Ls[Ls.length-1])}" y2="${sy(ref*(Ls[Ls.length-1]/Ls[0])**p)}" stroke="var(--ink2)" stroke-dasharray="4 4"/><text x="${sx(Ls[Ls.length-1])+4}" y="${sy(ref*(Ls[Ls.length-1]/Ls[0])**p)+4}" font-size="11" fill="var(--ink2)">${lab}</text>`;
+ D.alphas.forEach((a,k)=>{const d=D.data[key(a,sel)];if(!d)return;const col=rgb(0.2+0.8*k/(D.alphas.length-1));const pts=Ls.map(Lq=>{const r=d[String(Lq)];return r?[Lq,r.median_censored?5e4:r.median_T1,r.median_censored]:null}).filter(p=>p&&p[1]);
+  s+=`<path d="${pts.map((p,i)=>(i?"L":"M")+sx(p[0]).toFixed(1)+" "+sy(p[1]).toFixed(1)).join("")}" stroke="${col}" stroke-width="${k===ai?3:1.6}" fill="none"/>`;
+  for(const p of pts)s+=`<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="${k===ai?4.5:3}" fill="${p[2]?"var(--bg)":col}" stroke="${col}" stroke-width="1.5"/>`;
+  const l=pts[pts.length-1];if(l&&(k===ai||k===0||k===D.alphas.length-1))s+=`<text x="${sx(l[0])+6}" y="${sy(l[1])+(k===0?12:4)}" font-size="11" font-weight="600" fill="${col}">α ${a}</text>`});
+ svg.innerHTML=s;const d=D.data[key(D.alphas[ai],sel)]||{};const r=d[L]||{};
+ $("ptitle").textContent=`Start (${sel.map(v=>v.toFixed(3)).join(", ")})`;
+ $("pinfo").innerHTML=`At α = ${D.alphas[ai]}, L = ${L}: median T₁ ${r.median_censored?"> 5 × 10⁴":fmt(r.median_T1)} · class: ${esc(d.class||"–")} · growth with L: ${d.growth_power==null?"–":"L^"+d.growth_power.toFixed(2)} · lost first: ${r.first_lost?Object.entries(r.first_lost).map(([k,v])=>`${k} ${Math.round(v*100)}%`).join(", "):"–"} · alive at the end (fraction of runs) A/B/C: ${r.alive_end?r.alive_end.map(v=>v.toFixed(2)).join(" / "):"–"} · frozen ${fmt((r.frozen||0)*100)}%, censored ${fmt((r.censored||0)*100)}%`}
+function table(){const Lmax=String(D.Ls[D.Ls.length-1]);const rows=D.alphas.map(a=>{const ds=D.points.map(w=>D.data[key(a,w)]).filter(d=>d&&d[Lmax]&&d[Lmax].species_at_start===3);
+  const cnt=c=>ds.filter(d=>d.class===c).length;const t=ds.map(d=>d[Lmax].median_censored?Infinity:d[Lmax].median_T1).filter(v=>v!=null).sort((p,q)=>p-q);const med=t.length?t[Math.floor(t.length/2)]:null;
+  const lost={A:0,B:0,C:0};ds.forEach(d=>{for(const k in lost)lost[k]+=d[Lmax].first_lost[k]/ds.length});
+  return `<tr><td>${a}</td>${CLS.map(c=>`<td>${cnt(c[0])}</td>`).join("")}<td>${med===Infinity?"> 5 × 10⁴":fmt(med)}</td><td>${Object.entries(lost).map(([k,v])=>`${k} ${Math.round(v*100)}%`).join(", ")}</td></tr>`});
+ $("tab").innerHTML=`<tr><th>α</th>${CLS.map(c=>`<th>${c[2]}</th>`).join("")}<th>median T₁ over points, L = ${Lmax}</th><th>lost first (L = ${Lmax})</th></tr>`+rows.join("")}
+function all(){$("aout").textContent=D.alphas[ai];for(const b of $("lseg").children)b.setAttribute("aria-pressed",b.dataset.l===L);for(const b of $("fseg").children)b.setAttribute("aria-pressed",b.dataset.f===field);legend();draw();pchart()}
+function init(){$("slider").max=D.alphas.length-1;ai=Math.max(0,D.alphas.indexOf(0.85));$("slider").value=ai;L=String(D.Ls[D.Ls.length-1]);
+ $("src").textContent=`${D.points.length} starting points × ${D.alphas.length} values of α × L ∈ {${D.Ls.join(", ")}}, 8 runs each.`;
+ $("lseg").innerHTML=D.Ls.map(l=>`<button data-l="${l}">${l}</button>`).join("");$("fseg").innerHTML=FIELDS.map(([f,l])=>`<button data-f="${f}">${esc(l)}</button>`).join("");
+ $("slider").oninput=e=>{ai=+e.target.value;all()};$("lseg").onclick=e=>{const b=e.target.closest("button");if(b){L=b.dataset.l;all()}};$("fseg").onclick=e=>{const b=e.target.closest("button");if(b){field=b.dataset.f;all()}};
+ const svg=$("tri");svg.addEventListener("click",e=>{const p=e.target.closest("polygon[data-w]");if(p){sel=p.dataset.w.split(",").map(Number);all()}});
+ svg.addEventListener("mousemove",e=>{const p=e.target.closest("polygon[data-w]");if(!p){$("tip").hidden=true;return}const w=p.dataset.w.split(",").map(Number);const d=D.data[key(D.alphas[ai],w)]||{};const r=d[L]||{};
+  const t=$("tip");t.innerHTML=`<b>start (${w.map(v=>v.toFixed(3)).join(", ")})</b><br>median T₁: ${r.median_censored?"> 5 × 10⁴":fmt(r.median_T1)}<br>class: ${esc(d.class||"–")}<br>frozen ${fmt((r.frozen||0)*100)}%, censored ${fmt((r.censored||0)*100)}%`;t.hidden=false;t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=(e.clientY-t.offsetHeight-10)+"px"});
+ svg.addEventListener("mouseleave",()=>$("tip").hidden=true);
+ sel=D.points.find(w=>Math.abs(w[0]-1/3)<0.05&&Math.abs(w[1]-1/3)<0.05)||D.points[Math.floor(D.points.length/2)];
+ table();all();const ro=new ResizeObserver(()=>{draw();pchart()});ro.observe(svg.parentNode);ro.observe($("pchart").parentNode)}
+fetch("coexist.json").then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{$("src").textContent="Could not load coexist.json: "+e})
+}
+</script>

@@ -1,0 +1,140 @@
+<title>RPS2 symmetry lines</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research figure to scrub through synchrony layers
+   IDEA a ternary phase diagram with its mirror lines drawn as measured strips, like a stratigraphy column per line
+   PICTURE the triangle with six coloured strips (medians inside, edges outside) for the chosen alpha; beside it, alpha x position maps per line
+   COLOUR white / night ground, black ink, steel panels, one blue ramp for the field, red for the current alpha
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: slider bar on top, triangle left 52%, six line maps right in two columns; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#c9d0d5,#3a4147);--panel:light-dark(#eef1f3,#1f2327);--red:light-dark(#d81e12,#ff5a4c);--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624);--c:light-dark(#00a383,#00a888)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(16px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1360px;margin:0 auto}
+h1{font:600 clamp(28px,3.4vw,40px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.lede{max-width:80ch;margin:0}
+.src{color:var(--ink2);font-size:13px;margin:6px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;margin-top:16px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.alpha{display:flex;align-items:center;gap:12px;flex:1 1 380px}
+.alpha output{font:600 28px/1 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:4.2ch}
+.alpha span{font-size:13px;color:var(--ink2)}
+input[type=range]{flex:1;accent-color:var(--red);height:32px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:500 13px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 9px;cursor:pointer;min-height:32px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:hover{border-color:var(--ink)}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);flex:1 1 220px}
+.legend i{flex:1;height:10px;border-radius:2px;border:1px solid var(--rule);min-width:80px}
+.main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;margin-top:18px;align-items:start}
+.fig{position:relative;aspect-ratio:1.08/1}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Inter,sans-serif}
+.kgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.k h3{font:600 14px/1.2 Inter,sans-serif;margin:0 0 4px}
+.k .wrap{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-rows:auto 18px}
+.k canvas{width:100%;height:150px;display:block;border:1px solid var(--rule);cursor:crosshair;image-rendering:pixelated}
+.k .ya{display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:var(--ink2);text-align:right;padding-right:5px;height:150px}
+.k .xa{grid-column:2;display:flex;justify-content:space-between;font-size:12px;color:var(--ink2)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:4px;white-space:nowrap;z-index:9}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 28px;margin-top:20px;font-size:14px}
+.notes p{margin:0}
+@media(max-width:920px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.kgrid{grid-template-columns:minmax(0,1fr)}.alpha output{font-size:22px}}
+</style>
+
+<div class="band">
+  <h1>RPS2 symmetry lines</h1>
+  <p class="lede" id="lede">The three medians and three edges of the birth-weight triangle at every synchrony rate from α = 0.30 to 1.00. Above α ≈ 0.75 a frozen lobe opens along the B–C edge and reaches into the triangle along the B-median, to w<sub>A</sub> ≈ 0.2; the C-median and the A–B and C–A edges stay active at every α. Drag the slider through the α layers, or read all layers at once in the maps on the right.</p>
+  <p class="src" id="src">Loading…</p>
+
+  <div class="bar">
+    <div class="alpha"><span>α</span><output id="aout">–</output><input type="range" id="slider" min="0" max="70" step="1" value="50" aria-label="Synchrony rate alpha"><button id="play" aria-pressed="false">Play</button></div>
+    <div class="seg" id="fseg"></div>
+    <div class="legend"><span id="lmin"></span><i id="lbar"></i><span id="lmax"></span></div>
+  </div>
+
+  <div class="main">
+    <div class="fig"><svg id="tri" role="img" aria-label="Triangle with the six symmetry lines coloured by the selected field"></svg></div>
+    <div class="kgrid" id="kgrid"></div>
+  </div>
+
+  <div class="notes">
+    <p><b>Reading the triangle.</b> Medians run inside from each vertex through the centroid O to the midpoint of the opposite edge; edges are drawn just outside the outline. Each strip is 41 measured points. Grey means no data.</p>
+    <p><b>Reading the maps.</b> One map per line: position along the line left to right (endpoints labelled), α bottom to top, the red rule is the current layer. Click a map to jump to that α.</p>
+    <p><b>Runs.</b> Torus, L = 256, 3 runs per point and α, τ = 3000 updates per cell, late means over τ ≥ 1500. Medians start 40 % empty, 20 % each species; edges leave out the species with zero birth weight. Short runs: frozen regions near a transition are slightly too wide (survival at a fixed time overestimates α<sub>c</sub>).</p>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+{
+const S3=Math.sqrt(3)/2;
+const FIELDS=[["chi","activity χ"],["rho","density ρ"],["surv","runs active"],["sA","A share"],["sB","B share"],["sC","C share"],["R_ctx4","R (ctx4)"],["R_lz77","R (CID)"]];
+const RAMP=["#eaf3fe","#b6d5f8","#84b9f3","#519ced","#257de0","#1b64be","#0f4a96","#0e3d7e"];
+const NULLC="#d6dade";
+const ENDS={med_A:["A","M_BC"],med_B:["B","M_CA"],med_C:["C","M_AB"],edge_AB:["A","B"],edge_BC:["B","C"],edge_CA:["C","A"]};
+let D=null,ai=50,field="chi",DOM={},timer=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(v,d=3)=>v==null||!isFinite(v)?"–":(+v).toFixed(d);
+const sub=s=>esc(s).replace(/M_(AB|BC|CA)/g,"M<sub>$1</sub>").replace(/w_([ABC])/g,"w<sub>$1</sub>");
+function hex(h){return [1,3,5].map(k=>parseInt(h.slice(k,k+2),16))}
+const RGB=RAMP.map(hex);
+function rgb(t){t=Math.max(0,Math.min(1,t));const x=t*(RGB.length-1),i=Math.min(RGB.length-2,Math.floor(x)),f=x-i;return RGB[i].map((v,k)=>Math.round(v+(RGB[i+1][k]-v)*f))}
+function col(v){if(v==null)return NULLC;const [lo,hi]=DOM[field];const c=rgb((v-lo)/(hi-lo||1));return `rgb(${c})`}
+function prep(){for(const [f] of FIELDS){let lo=Infinity,hi=-Infinity;for(const L of D.lines)for(const row of L.fields[f])for(const v of row)if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+ if(f==="surv"||f[0]==="s"&&f.length===2){lo=0;hi=1}DOM[f]=[lo,hi]}}
+let G={};
+function geom(W,H){const m=Math.max(46,W*0.09),side=Math.min(W-2*m,(H-2*m)/S3),ox=(W-side)/2,oy=(H-side*S3)/2+8;
+ G={xy:w=>[ox+(w[2]+w[0]/2)*side,oy+(S3-S3*w[0])*side],cx:ox+side/2,cy:oy+side*S3*2/3,side}}
+function strip(L,width,offset){const w=L.w,vals=L.fields[field][ai];let s="";
+ const P=w.map(x=>G.xy(x));const [x0,y0]=P[0],[x1,y1]=P[P.length-1];let nx=-(y1-y0),ny=x1-x0;const nl=Math.hypot(nx,ny);nx/=nl;ny/=nl;
+ if(offset){const mx=(x0+x1)/2,my=(y0+y1)/2;if((mx-G.cx)*nx+(my-G.cy)*ny<0){nx=-nx;ny=-ny}}
+ const o=offset?offset:0,h=width/2;
+ for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];const v=vals[i]==null||vals[i+1]==null?(vals[i]??vals[i+1]):(vals[i]+vals[i+1])/2;
+  const q=[[a[0]+nx*(o-h),a[1]+ny*(o-h)],[b[0]+nx*(o-h),b[1]+ny*(o-h)],[b[0]+nx*(o+h),b[1]+ny*(o+h)],[a[0]+nx*(o+h),a[1]+ny*(o+h)]];
+  s+=`<polygon points="${q.map(p=>p.map(c=>c.toFixed(1)).join(",")).join(" ")}" fill="${col(v)}" stroke="${col(v)}" stroke-width=".5" data-k="${L.key}" data-i="${i}"/>`}
+ return s}
+function draw(){const svg=$("tri"),W=svg.clientWidth,H=svg.clientHeight;if(!W||!D)return;geom(W,H);const sw=Math.max(12,G.side*0.045);let s="";
+ s+=`<polygon points="${[[1,0,0],[0,1,0],[0,0,1]].map(w=>G.xy(w).join(",")).join(" ")}" fill="none" stroke="var(--rule)" stroke-width="1"/>`;
+ for(const L of D.lines.filter(l=>l.key.startsWith("edge")))s+=strip(L,sw*1.15,sw*0.85);
+ for(const L of D.lines.filter(l=>l.key.startsWith("med")))s+=strip(L,sw,0);
+ const lab=[["A",[1,0,0],0,-sw*2.1],["B",[0,1,0],-sw*1.7,sw*1.6],["C",[0,0,1],sw*1.7,sw*1.6]];
+ for(const [n,w,dx,dy] of lab){const [x,y]=G.xy(w);s+=`<text x="${x+dx}" y="${y+dy+6}" text-anchor="middle" font-size="18" font-weight="600" fill="var(--${n.toLowerCase()})">${n}</text>`}
+ for(const [n,w] of [["O",[1/3,1/3,1/3]],["M_AB",[.5,.5,0]],["M_BC",[0,.5,.5]],["M_CA",[.5,0,.5]]]){const [x,y]=G.xy(w);
+  s+=`<circle cx="${x}" cy="${y}" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/>`;
+  if(n==="O")s+=`<text x="${x+9}" y="${y-8}" font-size="13" font-weight="600" fill="var(--ink)">O</text>`}
+ svg.innerHTML=s}
+function kgrid(){const g=$("kgrid");g.innerHTML=D.lines.map(L=>{const [e0,e1]=ENDS[L.key]||["",""];
+ return `<div class="k"><h3>${sub(L.label)}</h3><div class="wrap"><div class="ya"><span>1.0</span><span>0.65</span><span>0.3</span></div><canvas id="k_${L.key}" width="${L.w.length}" height="${D.alphas.length}" aria-label="${esc(L.label)}: alpha against position"></canvas><div class="xa"><span>${sub(e0)}</span><span>${sub(e1)}</span></div></div></div>`}).join("");
+ for(const L of D.lines){const c=$("k_"+L.key);
+  c.addEventListener("click",e=>{const r=c.getBoundingClientRect();setA(Math.round((1-(e.clientY-r.top)/r.height)*(D.alphas.length-1)))});
+  c.addEventListener("mousemove",e=>{const r=c.getBoundingClientRect(),j=Math.min(L.w.length-1,Math.floor((e.clientX-r.left)/r.width*L.w.length)),k=Math.max(0,Math.min(D.alphas.length-1,Math.round((1-(e.clientY-r.top)/r.height)*(D.alphas.length-1))));
+   tip(e,`${L.label.split(":")[0]}, α ${D.alphas[k].toFixed(2)}, w = (${L.w[j].map(x=>x.toFixed(3)).join(", ")}): ${fmt(L.fields[field][k][j],3)}`)});
+  c.addEventListener("mouseleave",()=>$("tip").hidden=true)}}
+function kdraw(){for(const L of D.lines){const c=$("k_"+L.key);if(!c)continue;const ctx=c.getContext("2d"),nA=D.alphas.length,nW=L.w.length,img=ctx.createImageData(nW,nA);
+ for(let k=0;k<nA;k++)for(let j=0;j<nW;j++){const v=L.fields[field][k][j],p=((nA-1-k)*nW+j)*4,c3=v==null?hex(NULLC):rgb((v-DOM[field][0])/(DOM[field][1]-DOM[field][0]||1));img.data[p]=c3[0];img.data[p+1]=c3[1];img.data[p+2]=c3[2];img.data[p+3]=255}
+ ctx.putImageData(img,0,0);ctx.fillStyle=redColor();const y=nA-1-ai;ctx.globalAlpha=.9;ctx.fillRect(0,y,nW,1);ctx.globalAlpha=1}
+}
+function redColor(){const p=document.createElement("span");p.style.color="var(--red)";document.body.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c||"#d81e12"}
+function tip(e,t){const el=$("tip");el.textContent=t;el.hidden=false;el.style.left=Math.min(e.clientX+12,innerWidth-el.offsetWidth-8)+"px";el.style.top=(e.clientY-34)+"px"}
+function legend(){const [lo,hi]=DOM[field];$("lmin").textContent=fmt(lo,2);$("lmax").textContent=fmt(hi,2);$("lbar").style.background=`linear-gradient(90deg,${RAMP.join(",")})`}
+function setA(k){ai=Math.max(0,Math.min(D.alphas.length-1,k));$("slider").value=ai;$("aout").textContent=D.alphas[ai].toFixed(2);draw();kdraw()}
+function all(){for(const b of $("fseg").children)b.setAttribute("aria-pressed",b.dataset.f===field);legend();draw();kdraw()}
+function init(){prep();const m=D.meta;$("src").textContent=`${D.lines.length} lines × ${D.lines[0].w.length} points × ${D.alphas.length} values of α; L = ${m.L}, ${m.seeds} runs each, τ = ${m.tau_max}, ${m.late}.`;
+ $("slider").max=D.alphas.length-1;ai=D.alphas.findIndex(a=>Math.abs(a-0.8)<1e-6);if(ai<0)ai=Math.floor(D.alphas.length*0.7);
+ $("fseg").innerHTML=FIELDS.map(([f,l])=>`<button data-f="${f}">${esc(l)}</button>`).join("");
+ $("fseg").onclick=e=>{const b=e.target.closest("button");if(b){field=b.dataset.f;all()}};
+ $("slider").oninput=e=>setA(+e.target.value);
+ $("play").onclick=()=>{if(timer){clearInterval(timer);timer=null;$("play").textContent="Play";$("play").setAttribute("aria-pressed","false");return}
+  $("play").textContent="Pause";$("play").setAttribute("aria-pressed","true");if(ai>=D.alphas.length-1)setA(0);
+  timer=setInterval(()=>{if(ai>=D.alphas.length-1){$("play").click();return}setA(ai+1)},140)};
+ const svg=$("tri");svg.addEventListener("mousemove",e=>{const t=e.target.closest("polygon[data-k]");if(!t){$("tip").hidden=true;return}const L=D.lines.find(l=>l.key===t.dataset.k),i=+t.dataset.i;
+  tip(e,`${L.label.split(":")[0]}, w = (${L.w[i].map(x=>x.toFixed(3)).join(", ")}), α ${D.alphas[ai].toFixed(2)}: ${fmt(L.fields[field][ai][i],3)}`)});
+ svg.addEventListener("mouseleave",()=>$("tip").hidden=true);
+ kgrid();$("slider").value=ai;$("aout").textContent=D.alphas[ai].toFixed(2);all();new ResizeObserver(draw).observe(svg.parentNode)}
+fetch("rps2_lines.json").then(r=>r.json()).then(d=>{D=d;init()}).catch(err=>{$("src").textContent="Could not load rps2_lines.json: "+err})
+}
+</script>

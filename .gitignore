@@ -1,0 +1,15 @@
+# Build output
+target/
+target-dev/
+__pycache__/
+*.pyc
+
+# Simulation output and bulky data (kept on disk, not in git)
+sims/lifecid/runs/
+sims/lifecid/viz/**/*.json
+*.npz
+*.jsonl
+*.log
+*.png
+*.gif
+*.pdf

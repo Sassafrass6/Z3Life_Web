@@ -1,0 +1,160 @@
+<title>RPS2 B-corner pocket</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: one research finding made readable
+   IDEA a phase diagram plate: control-parameter plane with the measured boundary inked over the data
+   PICTURE the (w_A, alpha) map near the B corner, activity as colour, frozen cells hatched, the threshold line in red, three labelled regions
+   COLOUR white / night ground, black ink, one blue ramp for activity, steel hatching for frozen, red for the line; A blue / B orange in the competition charts
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: title, map 62% with reading notes beside it, two competition charts in a row below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#c9d0d5,#3a4147);--panel:light-dark(#eef1f3,#1f2327);--steel:light-dark(#c3cad0,#4a535a);--red:light-dark(#d81e12,#ff5a4c);--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(16px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1300px;margin:0 auto}
+h1{font:600 clamp(26px,3.2vw,38px)/1.08 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px;max-width:30ch}
+h2{font:600 19px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+.lede{max-width:80ch;margin:0}
+.src{color:var(--ink2);font-size:13px;margin:6px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:26px;margin-top:18px;align-items:start}
+.fig{position:relative;aspect-ratio:1.25/1}
+.fig svg,.ch svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Inter,sans-serif}
+.seg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+button{font:500 13px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 9px;cursor:pointer;min-height:32px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.read{display:flex;flex-direction:column;gap:14px}
+.read div{border-left:3px solid var(--rule);padding-left:12px}
+.read b{display:block;font-size:15px}
+.read .n{font-weight:600;color:var(--red)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:8px;align-items:center}
+.key i{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:5px;border:1px solid var(--rule)}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.legend span.bar{width:140px;height:10px;border:1px solid var(--rule);border-radius:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:8px}
+.ch{position:relative;height:300px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:4px;line-height:1.45;white-space:nowrap;z-index:9}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;margin-top:10px}
+th{font-weight:600;text-align:left;color:var(--ink2);font-size:13px;border-bottom:1px solid var(--ink);padding:5px 12px 5px 0}
+td{border-bottom:1px solid var(--rule);padding:5px 12px 5px 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:900px){.top,.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band">
+  <h1>Near the B corner, A does nothing until it is common, then keeps the lattice alive</h1>
+  <p class="lede">The A–B edge of the triangle (w<sub>C</sub> = 0) close to the pure-B corner. At w<sub>A</sub> = 0 the system is plain asynchronous Life, which freezes above α<sub>c</sub> = 0.911. Adding A newborns leaves that threshold almost unchanged up to w<sub>A</sub> ≈ 0.07, then pushes it up steeply; above w<sub>A</sub> ≈ 0.12 the lattice never freezes. The frozen region is a closed pocket.</p>
+  <p class="src" id="src">Loading…</p>
+
+  <div class="top">
+    <div>
+      <div class="seg" id="lay"><button data-k="chi">activity χ</button><button data-k="surv">runs still active</button></div>
+      <div class="seg" id="lsz"></div>
+      <div class="fig"><svg id="map" role="img" aria-label="Map of activity against w_A and alpha with the threshold line"></svg></div>
+      <div class="key"><span class="legend"><span id="l0">0</span><span class="bar" id="lb"></span><span id="l1"></span></span>
+        <span><i style="background:repeating-linear-gradient(45deg,var(--steel) 0 2px,transparent 2px 5px)"></i>every run froze</span>
+        <span><i style="background:var(--red);border-radius:50%"></i>threshold at fixed α</span>
+        <span><i style="background:var(--ink)"></i>threshold at fixed w<sub>A</sub></span></div>
+    </div>
+    <div class="read">
+      <div><span class="n">1</span><b>Pure B is Life.</b>At w<sub>A</sub> = 0 the lattice freezes from α = 0.9108, on Life's known α<sub>c</sub> = 0.911.</div>
+      <div><span class="n">2</span><b>Rare A changes nothing.</b>Up to w<sub>A</sub> ≈ 0.07 the threshold moves by at most 0.003 in α: the boundary runs straight up. A newborns too sparse to form clusters of three behave like more B.</div>
+      <div><span class="n">3</span><b>Common A switches activity on.</b>Between w<sub>A</sub> = 0.07 and 0.11 the threshold climbs from α = 0.914 to 0.947; from w<sub>A</sub> ≈ 0.12 nothing freezes.</div>
+      <div><span class="n">4</span><b>The pocket closes near full synchrony.</b>The A needed peaks at w<sub>A</sub> ≈ 0.12 around α ≈ 0.97 and falls to 0.086 at α = 0.995; at α = 1 synchronous oscillators keep every run active.</div>
+      <div class="scroll"><table><thead><tr><th>w<sub>A</sub></th><th>freezes above α</th></tr></thead><tbody id="tab"></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>Why: A only outcompetes B once it is common</h2>
+  <p class="lede">The rule never favours A outright; a B cell turns into A only when at least three of its neighbours are A. Measured along the whole A–B edge, A's share of the live cells follows its birth weight while A is rare and pulls ahead only once A is common. κ compares A's odds of being a live cell with its odds of being born: κ = 1 means no advantage.</p>
+  <div class="two">
+    <div><p class="src" style="margin:0 0 4px">A share of live cells against A's birth weight (dashed: share = w<sub>A</sub>)</p><div class="ch"><svg id="share" aria-label="A share against w_A"></svg></div></div>
+    <div><p class="src" style="margin:0 0 4px">A's competitive advantage κ = [s<sub>A</sub>/(1−s<sub>A</sub>)] / [w<sub>A</sub>/(1−w<sub>A</sub>)]</p><div class="ch"><svg id="kap" aria-label="Competitive advantage against w_A"></svg></div></div>
+  </div>
+  <p class="src" id="src2"></p>
+</div>
+<div class="band">
+  <h2>Competition switches the lattice on along one path, not the other</h2>
+  <p class="lede">Every change between two consecutive frames was assigned its cause. <b>Competition</b> is the number of B → A conversions per B cell per update; it equals the fraction of B cells with at least three A neighbours, so it measures A clustering. Along <b>P1</b> (α = 0.94, straight from the mixed point (0.30, 0.50, 0.20) into the pocket at (0.04, 0.96, 0)) activity appears exactly where competition switches on. Along <b>P2</b> (fixed w = (0.09, 0.91, 0), α rising) A stays rare, competition stays near zero, and the lattice freezes from synchrony alone, as Life does.</p>
+  <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+    <div><p class="src" style="margin:0 0 4px"><b>P1</b>: activity χ along the path (w<sub>A</sub>)</p><div class="ch" style="height:240px"><svg id="p1chi"></svg></div></div>
+    <div><p class="src" style="margin:0 0 4px"><b>P1</b>: competition along the path</p><div class="ch" style="height:240px"><svg id="p1c"></svg></div></div>
+    <div><p class="src" style="margin:0 0 4px"><b>P2</b>: activity χ against α</p><div class="ch" style="height:240px"><svg id="p2chi"></svg></div></div>
+    <div><p class="src" style="margin:0 0 4px"><b>P2</b>: competition against α</p><div class="ch" style="height:240px"><svg id="p2c"></svg></div></div>
+  </div>
+  <div style="margin-top:18px"><p class="src" style="margin:0 0 4px"><b>The test</b>: activity against measured competition, both paths (L = 512). If competition controlled the transition the two would lie on one curve; P2 sits on the axis instead.</p><div class="ch" style="height:320px"><svg id="cvx"></svg></div></div>
+  <p class="src">Both paths: start 40 % empty, 20 % each species; L = 256 and 512, 4 runs per point, τ = 2 × 10⁴; rates summed over 10 frame pairs in τ ≥ 10⁴. Runs that froze before that window have no rates. Conversions match α × (B cells with ≥ 3 A neighbours) to 1–2 %. P1 still carries C (w<sub>C</sub> ≈ 0.13 where it crosses), so it crosses the edge of the main B-rich frozen lobe rather than the A–B pocket. Rescues (conversions of B cells Life would kill) are only 4–10 % of those doomed cells.</p>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+{
+const RAMP=["#eaf3fe","#b6d5f8","#84b9f3","#519ced","#257de0","#1b64be","#0f4a96","#0e3d7e"].map(h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)));
+const SEQ=["#b6d5f8","#84b9f3","#519ced","#257de0","#1757ac","#0e3d7e"];
+let D=null,layer="chi",L="512";
+const $=id=>document.getElementById(id);
+const fmt=(v,d=3)=>v==null||!isFinite(v)?"–":(+v).toFixed(d);
+const rgb=t=>{t=Math.max(0,Math.min(1,t));const x=t*(RAMP.length-1),i=Math.min(RAMP.length-2,Math.floor(x)),f=x-i;return "rgb("+RAMP[i].map((v,k)=>Math.round(v+(RAMP[i+1][k]-v)*f)).join(",")+")"};
+function tip(e,h){const t=$("tip");t.innerHTML=h;t.hidden=false;t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=(e.clientY-t.offsetHeight-10)+"px"}
+function map(){const svg=$("map"),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const ml=54,mr=14,mt=14,mb=44,was=D.w_A,als=D.alphas,G=D.grid[L];
+ const dw=was[1]-was[0],da=als[1]-als[0],x0=was[0]-dw/2,x1=was[was.length-1]+dw/2,y0=als[0]-da/2,y1=als[als.length-1]+da/2;
+ const sx=v=>ml+(v-x0)/(x1-x0)*(W-ml-mr),sy=v=>mt+(1-(v-y0)/(y1-y0))*(H-mt-mb);
+ const vmax=layer==="chi"?0.2:1;let s=`<defs><pattern id="hat" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="var(--bg)"/><rect width="2.2" height="6" fill="var(--steel)"/></pattern></defs>`;
+ als.forEach((a,i)=>was.forEach((w,j)=>{const v=layer==="chi"?G.chi[i][j]:G.surv[i][j];const fz=G.surv[i][j]===0;
+  s+=`<rect x="${sx(w-dw/2)}" y="${sy(a+da/2)}" width="${sx(w+dw/2)-sx(w-dw/2)+0.5}" height="${sy(a-da/2)-sy(a+da/2)+0.5}" fill="${fz?"url(#hat)":rgb(Math.pow(v/vmax,layer==="chi"?0.6:1))}" data-i="${i}" data-j="${j}"/>`}));
+ for(const v of [0,0.05,0.1,0.15,0.2,0.25,0.3])s+=`<text x="${sx(v)}" y="${H-mb+17}" text-anchor="middle" font-size="12" fill="var(--ink2)">${v.toFixed(2)}</text>`;
+ for(const v of [0.88,0.9,0.92,0.94,0.96,0.98,1])s+=`<text x="${ml-7}" y="${sy(v)+4}" text-anchor="end" font-size="12" fill="var(--ink2)">${v.toFixed(2)}</text>`;
+ s+=`<text x="${(ml+W-mr)/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="var(--ink2)">w_A, birth weight of A (w_B = 1 − w_A, w_C = 0)</text><text transform="translate(14 ${(mt+H-mb)/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="var(--ink2)">synchrony rate α</text>`;
+ s+=`<line x1="${sx(x0)}" x2="${sx(x1)}" y1="${sy(0.911)}" y2="${sy(0.911)}" stroke="var(--ink)" stroke-dasharray="2 4" stroke-opacity=".6"/><text x="${sx(0.29)}" y="${sy(0.911)-5}" text-anchor="end" font-size="12" fill="var(--ink2)">Life α_c = 0.911</text>`;
+ const fc=(D.first_crossing[L]||[]).filter(p=>p[1]!=null&&(L!=="256"));if(fc.length){s+=`<polyline points="${fc.map(p=>sx(p[1])+","+sy(p[0])).join(" ")}" stroke="var(--red)" stroke-width="2.5" fill="none"/>`;for(const p of fc)s+=`<circle cx="${sx(p[1])}" cy="${sy(p[0])}" r="4" fill="var(--red)" stroke="var(--bg)" stroke-width="1.5"/>`}
+ if(L==="512")for(const [w,a] of D.alpha_c_fixed_w.filter(p=>p[1]!=null&&p[0]<=0.115))s+=`<rect x="${sx(w)-4}" y="${sy(a)-4}" width="8" height="8" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.5"/>`;
+ const lab=(x,y,n,t)=>`<circle cx="${x}" cy="${y}" r="10" fill="var(--red)"/><text x="${x}" y="${y+4.5}" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" style="stroke:none">${n}</text>`+(t?`<text x="${x+15}" y="${y+4}" font-size="13" font-weight="600" fill="var(--ink)">${t}</text>`:"");
+ s+=lab(sx(0.0)+12,sy(0.905),1,"")+lab(sx(0.035),sy(0.94),2,"rare A: frozen like Life")+lab(sx(0.19),sy(0.95),3,"common A: active")+lab(sx(0.06),sy(0.993),4,"");
+ svg.innerHTML=s;
+ svg.onmousemove=e=>{const r=e.target.closest("rect[data-i]");if(!r){$("tip").hidden=true;return}const i=+r.dataset.i,j=+r.dataset.j;tip(e,`w_A = ${was[j].toFixed(2)}, α = ${als[i].toFixed(3)}<br>activity χ: ${fmt(G.chi[i][j],4)}<br>runs still active: ${Math.round(G.surv[i][j]*4)} of 4`)};svg.onmouseleave=()=>$("tip").hidden=true;
+ $("l1").textContent=layer==="chi"?"0.20":"all";$("l0").textContent=layer==="chi"?"0":"none";$("lb").style.background=`linear-gradient(90deg,${RAMP.map(c=>"rgb("+c+")").join(",")})`;
+ for(const b of $("lay").children)b.setAttribute("aria-pressed",b.dataset.k===layer);for(const b of $("lsz").children)b.setAttribute("aria-pressed",b.dataset.l===L)}
+function line(svgId,series,o){const svg=$(svgId),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const ml=46,mr=70,mt=10,mb=36;
+ const sx=v=>ml+(v-o.xd[0])/(o.xd[1]-o.xd[0])*(W-ml-mr),sy=v=>mt+(1-(v-o.yd[0])/(o.yd[1]-o.yd[0]))*(H-mt-mb);let s="";
+ for(const v of o.yt)s+=`<line x1="${ml}" x2="${W-mr}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--rule)"/><text x="${ml-6}" y="${sy(v)+4}" text-anchor="end" font-size="12" fill="var(--ink2)">${v}</text>`;
+ for(const v of [0,0.25,0.5,0.75,1])s+=`<text x="${sx(v)}" y="${H-mb+16}" text-anchor="middle" font-size="12" fill="var(--ink2)">${v}</text>`;
+ s+=`<text x="${(ml+W-mr)/2}" y="${H-3}" text-anchor="middle" font-size="12" fill="var(--ink2)">w_A</text>`+(o.ref||"").replace(/SX\(([^)]+)\)/g,(m,v)=>sx(+v)).replace(/SY\(([^)]+)\)/g,(m,v)=>sy(+v));
+ const ends=[];for(const se of series){const pts=se.pts.filter(p=>p[1]!=null&&isFinite(p[1])&&p[1]>=o.yd[0]&&p[1]<=o.yd[1]);s+=`<path d="${pts.map((p,k)=>(k?"L":"M")+sx(p[0]).toFixed(1)+" "+sy(p[1]).toFixed(1)).join("")}" stroke="${se.c}" stroke-width="${se.w||2}" fill="none"/>`;const l=pts[pts.length-1];if(l)ends.push({y:sy(l[1]),x:sx(l[0]),t:se.name,c:se.c})}
+ ends.sort((a,b)=>a.y-b.y);for(let k=1;k<ends.length;k++)ends[k].y=Math.max(ends[k].y,ends[k-1].y+14);for(const e of ends)s+=`<text x="${e.x+6}" y="${e.y+4}" font-size="12" font-weight="600" fill="${e.c}">${e.t}</text>`;
+ svg.innerHTML=s}
+function comp(){const C=D.competition,w=C.w_A;const col=k=>SEQ[Math.round(k*(SEQ.length-1)/(C.alphas.length-1))];
+ line("share",C.alphas.map((a,k)=>({name:"α "+a.toFixed(2),c:col(k),w:a===0.91?3:1.8,pts:w.map((x,i)=>[x,C.sA[k][i]])})),{xd:[0,1],yd:[0,1],yt:[0,0.25,0.5,0.75,1],ref:`<line x1="SX(0)" y1="SY(0)" x2="SX(1)" y2="SY(1)" stroke="var(--ink)" stroke-dasharray="5 4" stroke-opacity=".6"/>`});
+ line("kap",C.alphas.map((a,k)=>({name:"α "+a.toFixed(2),c:col(k),w:a===0.91?3:1.8,pts:w.map((x,i)=>{const s=C.sA[k][i];return x>0.02&&x<0.98&&s!=null?[x,(s/(1-s))/(x/(1-x))]:[x,null]})})),{xd:[0,1],yd:[0.8,3],yt:[1,1.5,2,2.5,3],ref:`<line x1="SX(0)" y1="SY(1)" x2="SX(1)" y2="SY(1)" stroke="var(--ink)" stroke-dasharray="5 4" stroke-opacity=".6"/><text x="SX(0.02)" y="SY(1.04)" font-size="12" fill="var(--ink2)">κ = 1: no advantage</text>`})}
+let CP=null;
+function gchart(id,series,o){const svg=$(id),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const ml=50,mr=o.mr??60,mt=10,mb=36;
+ const sx=v=>ml+(v-o.xd[0])/(o.xd[1]-o.xd[0])*(W-ml-mr),sy=v=>mt+(1-(v-o.yd[0])/(o.yd[1]-o.yd[0]))*(H-mt-mb);let s="";
+ for(const v of o.yt)s+=`<line x1="${ml}" x2="${W-mr}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--rule)"/><text x="${ml-6}" y="${sy(v)+4}" text-anchor="end" font-size="12" fill="var(--ink2)">${v}</text>`;
+ for(const v of o.xt)s+=`<text x="${sx(v)}" y="${H-mb+16}" text-anchor="middle" font-size="12" fill="var(--ink2)">${v}</text>`;
+ s+=`<text x="${(ml+W-mr)/2}" y="${H-3}" text-anchor="middle" font-size="12" fill="var(--ink2)">${o.xl}</text>`;
+ for(const v of o.vl||[])s+=`<line x1="${sx(v[0])}" x2="${sx(v[0])}" y1="${mt}" y2="${H-mb}" stroke="var(--red)" stroke-dasharray="3 4"/><text x="${sx(v[0])+4}" y="${mt+12}" font-size="12" fill="var(--red)">${v[1]}</text>`;
+ const ends=[];for(const se of series){const pts=se.pts.filter(p=>p[1]!=null&&p[0]!=null&&p[0]>=o.xd[0]&&p[0]<=o.xd[1]);
+  if(se.dots)for(const p of pts)s+=`<circle cx="${sx(p[0])}" cy="${sy(Math.min(p[1],o.yd[1]))}" r="3.5" fill="${se.c}" stroke="var(--bg)" stroke-width="1"/>`;
+  else s+=`<path d="${pts.map((p,k)=>(k?"L":"M")+sx(p[0]).toFixed(1)+" "+sy(Math.min(p[1],o.yd[1])).toFixed(1)).join("")}" stroke="${se.c}" stroke-width="${se.w||2}" fill="none"/>`;
+  const l=pts[pts.length-1];if(l)ends.push({y:sy(Math.min(l[1],o.yd[1])),x:sx(l[0]),t:se.name,c:se.c})}
+ ends.sort((a,b)=>a.y-b.y);for(let k=1;k<ends.length;k++)ends[k].y=Math.max(ends[k].y,ends[k-1].y+14);for(const e of ends)s+=`<text x="${e.x+7}" y="${e.y+4}" font-size="12" font-weight="600" fill="${e.c}">${e.t}</text>`;
+ svg.innerHTML=s}
+function compPaths(){if(!CP)return;const C1=["#84b9f3","#0e3d7e"],Ls=["256","512"];
+ const P1=CP.p1.L,P2=CP.p2.L,ser=(P,key)=>Ls.map((L,k)=>({name:"L = "+L,c:C1[k],w:k?2.4:1.6,pts:P[L].x.map((x,i)=>[x,P[L][key][i]])}));
+ gchart("p1chi",ser(P1,"chi"),{xd:[0.04,0.3],yd:[0,0.18],xt:[0.05,0.1,0.15,0.2,0.25,0.3],yt:[0,0.05,0.1,0.15],xl:"w_A along P1",vl:[[0.212,"onset"]]});
+ gchart("p1c",ser(P1,"c"),{xd:[0.04,0.3],yd:[0,0.06],xt:[0.05,0.1,0.15,0.2,0.25,0.3],yt:[0,0.02,0.04,0.06],xl:"w_A along P1 (no rates where every run froze early)",vl:[[0.212,"onset"]]});
+ gchart("p2chi",ser(P2,"chi"),{xd:[0.9,0.96],yd:[0,0.07],xt:[0.9,0.92,0.94,0.96],yt:[0,0.02,0.04,0.06],xl:"α along P2",vl:[[0.933,"freezes"]]});
+ gchart("p2c",ser(P2,"c"),{xd:[0.9,0.96],yd:[0,0.06],xt:[0.9,0.92,0.94,0.96],yt:[0,0.02,0.04,0.06],xl:"α along P2 (same scale as P1)",vl:[[0.933,"freezes"]]});
+ gchart("cvx",[{name:"P1 (w path)",c:"var(--a)",dots:true,pts:P1["512"].c.map((c,i)=>[c,P1["512"].chi[i]])},{name:"P2 (α path)",c:"var(--b)",dots:true,pts:P2["512"].c.map((c,i)=>[c,P2["512"].chi[i]])}],
+  {xd:[0,0.06],yd:[0,0.18],xt:[0,0.01,0.02,0.03,0.04,0.05,0.06],yt:[0,0.05,0.1,0.15],xl:"competition: B → A conversions per B cell per update",mr:96})}
+function init(){$("src").textContent="Runs: "+D.meta.corner+". Map from L = "+L+"; switch size above. Red dots: first w_A at which the δ_eff drift turns negative (activity survives), at each α; black squares: α at which it turns positive, at each fixed w_A.";
+ $("src2").textContent="Data: "+D.meta.competition+".";
+ $("lsz").innerHTML=D.Ls.map(l=>`<button data-l="${l}">L = ${l}</button>`).join("");
+ $("lay").onclick=e=>{const b=e.target.closest("button");if(b){layer=b.dataset.k;map()}};$("lsz").onclick=e=>{const b=e.target.closest("button");if(b){L=b.dataset.l;map()}};
+ $("tab").innerHTML=D.alpha_c_fixed_w.filter(p=>p[0]<=0.115).filter((p,k)=>k%1===0).map(([w,a])=>`<tr><td>${w.toFixed(2)}</td><td>${a==null?"–":a.toFixed(3)}</td></tr>`).join("")+`<tr><td>≥ 0.12</td><td>never (to α = 0.995)</td></tr>`;
+ map();comp();fetch("competition.json").then(r=>r.json()).then(c=>{CP=c;compPaths()}).catch(()=>{});const ro=new ResizeObserver(()=>{map();comp();compPaths()});ro.observe($("p1chi").parentNode);ro.observe($("map").parentNode);ro.observe($("share").parentNode)}
+fetch("ab_corner.json").then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{$("src").textContent="Could not load ab_corner.json: "+e})
+}
+</script>

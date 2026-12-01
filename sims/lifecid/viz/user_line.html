@@ -1,0 +1,146 @@
+<title>RPS2 block line</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a measured transect, read left to right
+   IDEA a geological transect: one line cut through the triangle, every measured column stacked on the same horizontal axis
+   PICTURE small multiples sharing the line coordinate, the user's three points as labelled rules through every panel; an inset triangle shows where the cut runs
+   COLOUR white / night ground, black ink, one blue for the main series, steel for L = 256, red for the user's points; species blue/orange/teal for shares
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: title + inset triangle on top, panels in a 2-column grid; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#c9d0d5,#3a4147);--panel:light-dark(#eef1f3,#1f2327);--red:light-dark(#d81e12,#ff5a4c);--blue:light-dark(#1b64be,#519ced);--pale:light-dark(#9dc8f7,#4a6f99);--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624);--c:light-dark(#00a383,#00a888)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(16px,2.6vw,30px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:600 clamp(26px,3.2vw,38px)/1.08 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px;max-width:28ch}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start}
+.lede{max-width:78ch;margin:0}
+.src{color:var(--ink2);font-size:13px;margin:6px 0 0}
+.inset{position:relative;aspect-ratio:1.1/1}
+.inset svg,.ch svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Inter,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 14px;margin-top:14px;position:sticky;top:env(safe-area-inset-top,0px);z-index:3}
+.bar label{font-size:13px;color:var(--ink2);margin-right:6px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+button{font:500 13px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 9px;cursor:pointer;min-height:32px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px;margin-top:16px}
+.grid h3{font:600 14px/1.3 Inter,sans-serif;margin:0 0 2px}
+.grid p{font-size:13px;color:var(--ink2);margin:0 0 4px}
+.ch{position:relative;height:230px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:4px;line-height:1.45;white-space:nowrap;z-index:9}
+@media(max-width:860px){.grid,.head{grid-template-columns:minmax(0,1fr)}.inset{max-width:280px}}
+</style>
+
+<div class="band">
+  <div class="head">
+    <div>
+      <h1>Along your line, blocks pile up where the lattice is about to freeze</h1>
+      <p class="lede" id="lede">A straight cut through the triangle fitted to your three points (within 0.006–0.018 of each). Left is the B-rich side, right the A–C side. Every panel shares the line coordinate s; the red rules mark your points: <b>dies quickly</b>, <b>long-lived blocks</b> and <b>rapid block turnover</b>.</p>
+      <p class="src" id="src">Loading…</p>
+    </div>
+    <div class="inset"><svg id="tri" role="img" aria-label="Where the line runs in the triangle"></svg></div>
+  </div>
+  <div class="bar">
+    <span><label>Setting</label><span class="seg" id="sseg"></span></span>
+    <span><label>Lattice</label><span class="seg" id="lseg"></span></span>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="band">
+  <h1 style="font-size:clamp(22px,2.6vw,30px)">One patch in a field of blocks</h1>
+  <p class="lede" id="ilede">A small active patch (radius 3, half of its cells live) is dropped into a frozen field of isolated 2×2 blocks and followed with the rules of a point on the line (α = 0.91). Blocks are placed at random, at least two empty cells apart, with compositions drawn from the birth weights (the two unstable mixes rejected); the field is checked to contain no active cell before the patch goes in. One curve per block density; "real frozen background" is the absorbed state recorded at s = −0.12.</p>
+  <div class="bar" style="position:static"><span><label>Point on the line</label><span class="seg" id="iseg"></span></span></div>
+  <div class="grid">
+    <div><h3>Runs still active</h3><p>fraction of runs whose activity has not died out</p><div class="ch"><svg id="i_P"></svg></div></div>
+    <div><h3>Spread of the activity, R²(τ)</h3><p>mean squared distance of active cells from the injection point, surviving runs; dashed guides ∝ τ (diffusive) and ∝ τ² (ballistic)</p><div class="ch"><svg id="i_R"></svg></div></div>
+    <div><h3>Local exponent of R²</h3><p>d ln R² / d ln τ: 2 ballistic, 1 diffusive, below 1 trapped; shown where at least 20 runs survive</p><div class="ch"><svg id="i_S"></svg></div></div>
+    <div><h3>Blocks still intact</h3><p>fraction of the original blocks still isolated blocks in place, surviving runs</p><div class="ch"><svg id="i_B"></svg></div></div>
+  </div>
+  <p class="src" id="isrc"></p>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+{
+const S3=Math.sqrt(3)/2;
+let D=null,setting="0.91",L="512";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(v,d=3)=>v==null||!isFinite(v)?"–":(+v).toFixed(d);
+const PANELS=[
+ {id:"surv",t:"Runs still active at τ = 2 × 10⁴",d:"fraction of 4 runs",keys:[["surv","active"]],yd:[0,1.05],yt:[0,0.5,1]},
+ {id:"chi",t:"Activity χ (final state)",d:"fraction of cells the rule would change; frozen runs count as 0",keys:[["chi","χ"]],yt:[0,0.1,0.2,0.3]},
+ {id:"blk",t:"Isolated 2×2 blocks per 1000 cells",d:"all isolated blocks, and the stable mixed ones among them",keys:[["B_total","all"],["B_mixS","stable mixed"]]},
+ {id:"pure",t:"Pure blocks per 1000 cells",d:"single-species isolated blocks",keys:[["B_pureA","A",'var(--a)'],["B_pureB","B",'var(--b)'],["B_pureC","C",'var(--c)']]},
+ {id:"mov",t:"Block mean survival (movies, α = 0.91, L = 256)",d:"updates per cell from appearing to being destroyed or touched",movie:"mean_survival"},
+ {id:"cre",t:"Block creation rate (movies)",d:"new isolated blocks per 1000 cells per update",movie:"creation"},
+ {id:"sh",t:"Species shares of live cells",d:"A, B, C",keys:[["sA","A",'var(--a)'],["sB","B",'var(--b)'],["sC","C",'var(--c)']],yd:[0,1],yt:[0,0.5,1]},
+ {id:"rates",t:"Event rates per update",d:"births per empty cell, Life deaths per live cell, competition (B → A per B cell)",keys:[["birth","births",'var(--c)'],["death","deaths",'var(--b)'],["comp","competition",'var(--a)']]},
+ {id:"cid",t:"Code length (final state)",d:"LZ77 CID and ctx4, normalised by random 4-symbol images",keys:[["K_lz77","CID"],["K_ctx4","ctx4"]],yd:[0,0.8],yt:[0,0.2,0.4,0.6,0.8]},
+ {id:"km",t:"Block survival curves (movies)",d:"fraction of blocks born in the movie still isolated after time t; one curve per movie point",km:true}];
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n||1)));const m=[1,2,2.5,5,10].map(k=>k*st).find(s=>(b-a)/s<=n)||st*10;const o=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-12;v+=m)o.push(+v.toFixed(10));return o}
+function chart(svg,series,o){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const ml=46,mr=o.mr??58,mt=10,mb=32;
+ const lg=o.xlog;const tx=v=>lg?Math.log10(v):v;const sx=v=>ml+(tx(v)-tx(o.xd[0]))/(tx(o.xd[1])-tx(o.xd[0]))*(W-ml-mr),sy=v=>mt+(1-(v-o.yd[0])/(o.yd[1]-o.yd[0]))*(H-mt-mb);let s="";
+ for(const v of o.yt)s+=`<line x1="${ml}" x2="${W-mr}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--rule)"/><text x="${ml-6}" y="${sy(v)+4}" text-anchor="end" font-size="12" fill="var(--ink2)">${v}</text>`;
+ for(const v of o.xt)s+=`<text x="${sx(v)}" y="${H-mb+15}" text-anchor="middle" font-size="12" fill="var(--ink2)">${v}</text>`;
+ s+=`<text x="${(ml+W-mr)/2}" y="${H-2}" text-anchor="middle" font-size="12" fill="var(--ink2)">${o.xl}</text>`;
+ if(o.marks)D.line.s.forEach((x,k)=>{s+=`<line x1="${sx(x)}" x2="${sx(x)}" y1="${mt}" y2="${H-mb}" stroke="var(--red)" stroke-dasharray="3 3"/>`;if(o.labels)s+=`<text x="${sx(x)+3}" y="${mt+11+k*13}" font-size="11" fill="var(--red)">${["long-lived","dies","turnover"][k]}</text>`});
+ const ends=[];for(const se of series){const pts=se.pts.filter(p=>p[1]!=null&&isFinite(p[1])&&p[0]>=o.xd[0]&&p[0]<=o.xd[1]);
+  s+=`<path d="${pts.map((p,k)=>(k?"L":"M")+sx(p[0]).toFixed(1)+" "+sy(Math.min(p[1],o.yd[1])).toFixed(1)).join("")}" stroke="${se.c}" stroke-width="${se.w||2}" fill="none" stroke-dasharray="${se.dash||""}"/>`;
+  if(se.dots)for(const p of pts)s+=`<circle cx="${sx(p[0])}" cy="${sy(Math.min(p[1],o.yd[1]))}" r="3.5" fill="${se.c}" stroke="var(--bg)" stroke-width="1"/>`;
+  const l=pts[pts.length-1];if(l&&se.name)ends.push({y:sy(Math.min(l[1],o.yd[1])),x:sx(l[0]),t:se.name,c:se.c})}
+ ends.sort((a,b)=>a.y-b.y);for(let k=1;k<ends.length;k++)ends[k].y=Math.max(ends[k].y,ends[k-1].y+13);for(const e of ends)s+=`<text x="${e.x+5}" y="${e.y+4}" font-size="12" font-weight="600" fill="${e.c}">${esc(e.t)}</text>`;
+ s+=`<line class="cx" y1="${mt}" y2="${H-mb}" stroke="var(--ink)" visibility="hidden"/>`;svg.innerHTML=s;
+ svg.onmousemove=e=>{const r=svg.getBoundingClientRect(),px=e.clientX-r.left;if(px<ml||px>W-mr){$("tip").hidden=true;return}const xv=lg?10**(tx(o.xd[0])+(px-ml)/(W-ml-mr)*(tx(o.xd[1])-tx(o.xd[0]))):o.xd[0]+(px-ml)/(W-ml-mr)*(o.xd[1]-o.xd[0]);
+  let rows=[],xs=null;for(const se of series){let b=null;for(const p of se.pts)if(p[1]!=null&&(b==null||Math.abs(p[0]-xv)<Math.abs(b[0]-xv)))b=p;if(b){xs=xs??b[0];rows.push(`${esc(se.name||"")}: ${fmt(b[1],o.fd??3)}`)}}
+  if(!rows.length)return;const ln=svg.querySelector(".cx");ln.setAttribute("x1",sx(xs));ln.setAttribute("x2",sx(xs));ln.setAttribute("visibility","visible");
+  const t=$("tip");t.innerHTML=`<b>${o.fx(xs)}</b><br>`+rows.join("<br>");t.hidden=false;t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=(e.clientY-t.offsetHeight-10)+"px"};
+ svg.onmouseleave=()=>{$("tip").hidden=true;const ln=svg.querySelector(".cx");if(ln)ln.setAttribute("visibility","hidden")}}
+function wAt(s){const c=D.line.c,d=D.line.d;const w=c.map((v,k)=>v+s*d[k]);const t=w[0]+w[1]+w[2];return w.map(v=>v/t)}
+function inset(){const svg=$("tri"),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const m=24,side=Math.min(W-2*m,(H-2*m)/S3),ox=(W-side)/2,oy=(H-side*S3)/2+4;
+ const xy=w=>[ox+(w[2]+w[0]/2)*side,oy+(S3-S3*w[0])*side];let s=`<polygon points="${[[1,0,0],[0,1,0],[0,0,1]].map(w=>xy(w).join(",")).join(" ")}" fill="var(--panel)" stroke="var(--ink2)"/>`;
+ const [a0,a1]=D.line.s_range;s+=`<line x1="${xy(wAt(a0))[0]}" y1="${xy(wAt(a0))[1]}" x2="${xy(wAt(a1))[0]}" y2="${xy(wAt(a1))[1]}" stroke="var(--ink)" stroke-width="2"/>`;
+ D.line.points.forEach((w,k)=>{const [x,y]=xy(w);s+=`<circle cx="${x}" cy="${y}" r="5" fill="var(--red)" stroke="var(--bg)" stroke-width="1.5"><title>${esc(D.line.names[k])}</title></circle>`});
+ for(const m_ of D.movies){const [x,y]=xy(m_.w);s+=`<rect x="${x-2.5}" y="${y-2.5}" width="5" height="5" fill="var(--blue)"/>`}
+ for(const [n,w,dx,dy] of [["A",[1,0,0],0,-8],["B",[0,1,0],-10,14],["C",[0,0,1],10,14]]){const [x,y]=xy(w);s+=`<text x="${x+dx}" y="${y+dy}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--${n.toLowerCase()})">${n}</text>`}
+ s+=`<text x="${W/2}" y="${H-2}" text-anchor="middle" font-size="11" fill="var(--ink2)">red: your points · blue: movies</text>`;svg.innerHTML=s}
+function draw(){if(!D)return;const S=D.settings[setting];if(!S)return;const d=S[L]||S[Object.keys(S)[0]];const d2=S["256"];const [s0,s1]=D.line.s_range;
+ for(const P of PANELS){const svg=$("c_"+P.id);if(!svg)continue;
+  if(P.km){const cols=["#b6d5f8","#84b9f3","#519ced","#257de0","#1b64be","#1757ac","#0f4a96","#0e3d7e","#0a2c5c"];
+   const ser=D.movies.map((m,k)=>({name:"s "+m.s.toFixed(2),c:cols[Math.round(k*(cols.length-1)/Math.max(1,D.movies.length-1))],w:1.6,pts:m.km.t.map((t,i)=>[Math.max(t,0.9),m.km.S[i]])}));
+   chart(svg,ser,{xd:[0.9,300],yd:[0,1],yt:[0,0.25,0.5,0.75,1],xt:[1,3,10,30,100,300],xl:"t (updates per cell, log)",xlog:true,mr:66,fx:v=>"t = "+v.toFixed(1),fd:3});continue}
+  if(P.movie){const v=D.movies.map(m=>[m.s,m[P.movie]]);const mx=Math.max(...v.map(p=>p[1]||0))*1.1||1;
+   chart(svg,[{name:"",c:"var(--blue)",w:2,dots:true,pts:v}],{xd:[s0,s1],yd:[0,mx],yt:ticks(0,mx,4),xt:ticks(s0,s1,6),xl:"s along the line",marks:true,mr:16,fx:v=>"s = "+v.toFixed(3)+"  w = ("+wAt(v).map(x=>x.toFixed(2)).join(", ")+")",fd:3});continue}
+  const ser=[];P.keys.forEach(([k,name,col],q)=>{ser.push({name:name+(d2&&L==="512"&&P.keys.length===1?" (512)":""),c:col||(q?"var(--ink2)":"var(--blue)"),w:2.2,pts:d.s.map((s,i)=>[s,d[k][i]])});
+   if(d2&&L==="512"&&P.keys.length===1)ser.push({name:"256",c:"var(--pale)",w:1.4,dash:"4 3",pts:d2.s.map((s,i)=>[s,d2[k][i]])})});
+  let mx=0;for(const se of ser)for(const p of se.pts)if(p[1]!=null&&isFinite(p[1]))mx=Math.max(mx,p[1]);mx=mx*1.08||1;
+  const yd=P.yd||[0,mx];chart(svg,ser,{xd:[s0,s1],yd,yt:P.yt||ticks(0,yd[1],4),xt:ticks(s0,s1,6),xl:"s along the line (left: B-rich edge, right: A–C edge)",marks:true,labels:P.id==="surv",fx:v=>"s = "+v.toFixed(3)+"  w = ("+wAt(v).map(x=>x.toFixed(2)).join(", ")+")",fd:P.id==="chi"?4:3})}
+ for(const b of $("sseg").children)b.setAttribute("aria-pressed",b.dataset.s===setting);for(const b of $("lseg").children)b.setAttribute("aria-pressed",b.dataset.l===L)}
+function init(){const sets=Object.keys(D.settings);$("sseg").innerHTML=sets.map(s=>`<button data-s="${s}">${s==="tilted"?"tilted 0.91/0.70/0.91":"α = "+s}</button>`).join("");
+ $("lseg").innerHTML=["256","512"].map(l=>`<button data-l="${l}">L = ${l}</button>`).join("");
+ $("sseg").onclick=e=>{const b=e.target.closest("button");if(b){setting=b.dataset.s;draw()}};$("lseg").onclick=e=>{const b=e.target.closest("button");if(b){L=b.dataset.l;draw()}};
+ $("grid").innerHTML=PANELS.map(P=>`<div><h3>${P.t}</h3><p>${P.d}</p><div class="ch"><svg id="c_${P.id}"></svg></div></div>`).join("");
+ $("src").textContent=`Sweeps: 61 points, L = 256 and 512, 4 runs each, τ = 2 × 10⁴, start 40 % empty and 20 % each species, final state τ ≥ 10⁴ (10 frames for blocks, events and code lengths); torus. Movies: ${D.movies.length} points, α = 0.91, L = 256, 3000 consecutive steps after 5000 updates per cell.`;
+ inset();draw();const ro=new ResizeObserver(()=>{inset();draw()});ro.observe($("grid"));ro.observe($("tri").parentNode)}
+let IJ=null,ipt=null;
+function idraw(){if(!IJ)return;const pts=[...new Set(IJ.map(r=>r.w.join(",")))];if(ipt==null)ipt=pts[0];
+ const sOf=w=>{const c=D.line.c,d=D.line.d;let a=0,b=0;for(let k=0;k<3;k++){a+=(w[k]-c[k])*d[k];b+=d[k]*d[k]}return a/b};
+ if(!$("iseg").children.length){$("iseg").innerHTML=pts.map(p=>{const w=p.split(",").map(Number);return `<button data-p="${p}">s = ${sOf(w).toFixed(3)}</button>`}).join("");$("iseg").onclick=e=>{const b=e.target.closest("button");if(b){ipt=b.dataset.p;idraw()}}}
+ for(const b of $("iseg").children)b.setAttribute("aria-pressed",b.dataset.p===ipt);
+ const rs=IJ.filter(r=>r.w.join(",")===ipt).sort((a,b)=>(a.blocks??99)-(b.blocks??99));const cols=["#c8dcf2","#9dc8f7","#6aabf1","#338ced","#1b64be","#1757ac","#0f4a96","#0a2c5c"];
+ const col=(r,k)=>r.blocks==null?"var(--red)":cols[Math.min(cols.length-1,k)];
+ const ser=key=>rs.map((r,k)=>({name:r.blocks==null?"real":String(r.blocks),c:col(r,k),w:r.blocks==null?2.6:1.8,dash:r.blocks==null?"5 3":"",pts:r.tau.map((t,i)=>[t,r[key][i]])}));
+ const tx=[1,10,100,1000];
+ chart($("i_P"),ser("P"),{xd:[1,2000],yd:[0,1],yt:[0,0.25,0.5,0.75,1],xt:tx,xl:"τ (updates per cell, log)",xlog:true,mr:42,fx:v=>"τ = "+v.toFixed(0),fd:3});
+ let mx=1;for(const r of rs)for(const v of r.R2)if(v!=null)mx=Math.max(mx,v);
+ const rser=ser("R2").map(se=>({...se,pts:se.pts.map(p=>[p[0],p[1]==null?null:Math.log10(p[1])])}));
+ rser.push({name:"∝ τ",c:"var(--ink2)",w:1,dash:"2 4",pts:[[1,Math.log10(10)],[2000,Math.log10(10*2000)]]},{name:"∝ τ²",c:"var(--ink2)",w:1,dash:"6 4",pts:[[1,Math.log10(10)],[Math.sqrt(mx/10),Math.log10(mx)]]});
+ const ym=Math.ceil(Math.log10(mx));chart($("i_R"),rser,{xd:[1,2000],yd:[0,ym],yt:Array.from({length:ym+1},(_,i)=>i),xt:tx,xl:"τ (log)   ·   y axis: log10 R² (cells²)",xlog:true,mr:42,fx:v=>"τ = "+v.toFixed(0),fd:2});
+ chart($("i_S"),ser("slope"),{xd:[1,2000],yd:[0,2.6],yt:[0,0.5,1,1.5,2,2.5],xt:tx,xl:"τ (log)",xlog:true,mr:42,fx:v=>"τ = "+v.toFixed(0),fd:2});
+ chart($("i_B"),ser("intact"),{xd:[1,2000],yd:[0,1],yt:[0,0.25,0.5,0.75,1],xt:tx,xl:"τ (log)",xlog:true,mr:42,fx:v=>"τ = "+v.toFixed(0),fd:3});
+ $("isrc").textContent=rs.map(r=>`${r.label}: ${r.died}/${r.runs} died, ${r.escaped} reached the edge`).join(" · ")+`. L = ${rs[0].L}, torus; runs end when activity dies or comes within 8 cells of half the lattice width.`}
+fetch("user_line.json").then(r=>r.json()).then(d=>{D=d;init();fetch("inject.json").then(r=>r.json()).then(j=>{IJ=j;idraw();new ResizeObserver(idraw).observe($("i_P").parentNode)}).catch(()=>{})}).catch(e=>{$("src").textContent="Could not load user_line.json: "+e})
+}
+</script>

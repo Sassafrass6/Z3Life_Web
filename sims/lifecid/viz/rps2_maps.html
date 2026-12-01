@@ -1,0 +1,163 @@
+<title>RPS2 fixed-α maps</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research maps compared side by side
+   IDEA paired ternary phase diagrams, as in a petrology atlas: same triangle, two measured layers
+   PICTURE two large triangles at the chosen alpha and L, activity on the left, a code-length layer on the right
+   COLOUR white / night ground, black ink, steel panels, one blue ramp per field, species blue-orange-teal on the vertices
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: controls bar, then two triangles side by side; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#c9d0d5,#3a4147);--panel:light-dark(#eef1f3,#1f2327);--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624);--c:light-dark(#00a383,#00a888)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(16px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1360px;margin:0 auto}
+h1{font:600 clamp(28px,3.4vw,40px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.lede{max-width:82ch;margin:0}
+.src{color:var(--ink2);font-size:13px;margin:6px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;margin-top:16px}
+.bar>div{display:flex;align-items:center;gap:8px}
+.bar label{font-size:13px;color:var(--ink2)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:500 13px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 9px;cursor:pointer;min-height:32px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:hover{border-color:var(--ink)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:16px}
+.panel h2{font:600 18px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+.fig{position:relative;aspect-ratio:1.1/1}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Inter,sans-serif}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin-top:6px}
+.legend i{flex:1;height:10px;border-radius:2px;border:1px solid var(--rule)}
+.chk{font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:7px 9px;border-radius:4px;line-height:1.45;z-index:9;white-space:nowrap}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 28px;margin-top:20px;font-size:14px}
+.notes p{margin:0}
+@media(max-width:860px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band">
+  <h1>RPS2 fixed-α maps</h1>
+  <p class="lede" id="lede">The whole birth-weight triangle on a 40-division grid at fixed synchrony rate, final-state activity beside three computable-information-density layers. At α = 0.91 about 200 of 861 points freeze in every run (about 130 at α = 0.85), in the B-rich lobe. All three code lengths follow the activity closely across the triangle (correlation 0.98–0.99), dropping to 0.04–0.10 where the lattice freezes. With α tilted to 0.70 at the B corner (A and C stay at 0.91), the frozen region shrinks to 77 points: the B corner and the B side of the lobe become active, leaving a band at w<sub>B</sub> ≈ 0.38–0.85, w<sub>A</sub> ≤ 0.125, where the local α is 0.73–0.83. Pick any layer for either triangle; hover a point for every value.</p>
+  <p class="src" id="src">Loading…</p>
+  <div class="bar">
+    <div><label>α</label><div class="seg" id="aseg"></div></div>
+    <div><label>L</label><div class="seg" id="lseg"></div></div>
+    <label class="chk"><input type="checkbox" id="frz" checked> outline points where every run froze</label>
+    <label class="chk"><input type="checkbox" id="med" checked> medians</label>
+    <label class="chk"><input type="checkbox" id="crit" checked> critical lines and crossings (α = 0.91, 0.94)</label>
+    <label class="chk" for="gain">mean-colour gain <input type="range" id="gain" min="1" max="6" step="0.25" value="2.5" style="width:120px"> <span id="gv">2.5×</span></label>
+  </div>
+  <div class="pair">
+    <div class="panel"><h2 id="t0"></h2><div class="seg" id="f0"></div><div class="fig"><svg id="s0" role="img" aria-label="left map"></svg></div><div class="legend"><span id="lo0"></span><i id="lb0"></i><span id="hi0"></span></div></div>
+    <div class="panel"><h2 id="t1"></h2><div class="seg" id="f1"></div><div class="fig"><svg id="s1" role="img" aria-label="right map"></svg></div><div class="legend"><span id="lo1"></span><i id="lb1"></i><span id="hi1"></span></div></div>
+  </div>
+  <h2 style="font:600 22px/1.2 'Inter Tight',Inter,sans-serif;margin:28px 0 6px">Order of the α = 0.91 transition at five crossings</h2>
+  <p class="lede">The red line on the α = 0.91 map is where half of the L = 512 runs are still active at τ = 10⁴; it is one connected boundary, from the A–B edge near B to the B–C edge near C. Each crossing X1–X5 is a short path from the frozen side to the active side (41 points; X1 and X5 run along w<sub>A</sub> at fixed w<sub>C</sub> because they sit near an edge). Distance u is measured along the path from the map's boundary point. Solid lines: dense start (60 % live) at L = 256, 512, 1024; dashed: sparse start (25 % live) at L = 512. The red rule is the transition from the decay drift at L = 1024.</p>
+  <div id="xgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px 24px;margin-top:12px"></div>
+  <div style="overflow-x:auto;margin-top:14px"><table id="xtab" style="border-collapse:collapse;font-size:14px;width:100%"></table></div>
+  <h2 style="font:600 22px/1.2 'Inter Tight',Inter,sans-serif;margin:28px 0 6px">High-symmetry points, α = 0.94 against 0.91</h2>
+  <p class="lede">Raising α from 0.91 to 0.94 freezes the three vertices (plain Life is past its α<sub>c</sub> = 0.911) and spreads the frozen lobe to the C corner, while the active points barely change. Same protocol at both α: L = 1024, 8 runs, τ = 2 × 10⁴, final state τ ≥ 10⁴. At α = 0.94 the map also has a small separate frozen pocket at the A corner (w<sub>A</sub> ≳ 0.875).</p>
+  <div style="overflow-x:auto"><table id="symtab" style="border-collapse:collapse;font-size:14px;width:100%"></table></div>
+  <div class="notes">
+    <p><b>Final state.</b> Torus, 4 runs per point, τ = 10⁴ updates per cell, start 40 % empty and 20 % each species everywhere (edges included). Activity, density and shares are averaged over τ ≥ 5000; absorbed runs count as χ = 0.</p>
+    <p><b>Code lengths.</b> LZ77 (Hilbert scan), ctx4 and ctx12 on 10 evenly spaced frames in the same window, each normalised by uniform random 4-symbol images of the same size; after absorption the frame is the frozen configuration. ctx12 pays a larger learning cost (2<sup>24</sup> contexts), so its values sit above ctx4 on small lattices.</p>
+    <p><b>Tilted setting.</b> α(w) = 0.91 w<sub>A</sub> + 0.70 w<sub>B</sub> + 0.91 w<sub>C</sub>, one rate for every cell of a run. Time is τ = 0.91 × steps at every point, so all points run the same number of steps and B-rich points receive fewer updates per cell (down to 0.77 × τ at the B corner). The hover read-out gives the local α.</p>
+    <p><b>Mean colour.</b> Each point is painted with the average on-screen colour of its final state, using the TriLife browser colours (empty #f6f7f9, A #257de0, B #f47230, C #00b894). The gain slider scales the difference from the empty colour (shown = empty − gain × (empty − mean), clipped to 0–255); gain 1 is the true average. The pixel average is linear in the cell counts, so it equals the colours weighted by the final-state densities, averaged over τ ≥ 5000 and over the 4 runs.</p>
+    <p><b>Isolated blocks.</b> A 2×2 square of live cells whose 12 surrounding cells are all empty, per 1000 cells, averaged over the same 10 final-state frames. In v2 every such block keeps its cells under Life; only 3A+1B (the B converts) and 3B+1C (the C dies) change, and no pincer can reach an isolated block, so every other mixed block is permanently stable. Hover shows the composition counts.</p>
+    <p><b>Scales.</b> Each layer has one colour scale for both α and both L, so colours compare across settings. Maps only; critical lines come next.</p>
+  </div>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+{
+const S3=Math.sqrt(3)/2;
+const FIELDS=[["chi","activity χ"],["surv","runs active"],["rho","density ρ"],["sA","A share"],["sB","B share"],["sC","C share"],["K_lz77","CID (LZ77)"],["K_ctx4","ctx4"],["K_ctx12","ctx12"],["rgb","mean colour"],["B_total","isolated blocks"],["B_mixS","stable mixed blocks"],["B_mixfrac","stable-mixed fraction"],["B_pureA","pure A blocks"],["B_pureC","pure C blocks"]];
+// screen colours of the TriLife browser app (main.js COLORS): empty, A, B, C
+const SCREEN=[[246,247,249],[37,125,224],[244,114,48],[0,184,148]];
+// mean colour of the final state = density-weighted average of the screen colours (exactly the pixel average)
+function mc(k){const L=lay(),r=L.rho?.[k],a=L.sA?.[k],b=L.sB?.[k],c=L.sC?.[k];if(r==null)return null;const f=[1-r,(a??0)*r,(b??0)*r,(c??0)*r];return [0,1,2].map(q=>f.reduce((s_,x,i)=>s_+x*SCREEN[i][q],0))}
+// contrast: push the colour away from the empty colour by `gain` (gain 1 = true average)
+const gained=c=>{const g=+($("gain")?.value||1);return c.map((v,q)=>Math.max(0,Math.min(255,SCREEN[0][q]-g*(SCREEN[0][q]-v))))};
+const hexOf=c=>"#"+c.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+const RAMP=["#eaf3fe","#b6d5f8","#84b9f3","#519ced","#257de0","#1b64be","#0f4a96","#0e3d7e"].map(h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)));
+let D=null,ai=0,li=0,F=["chi","K_lz77"],DOM={},IDX=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(v,d=3)=>v==null||!isFinite(v)?"–":(+v).toFixed(d);
+function rgb(t){t=Math.max(0,Math.min(1,t));const x=t*(RAMP.length-1),i=Math.min(RAMP.length-2,Math.floor(x)),f=x-i;return "rgb("+RAMP[i].map((v,k)=>Math.round(v+(RAMP[i+1][k]-v)*f)).join(",")+")"}
+const lay=()=>D.layers[D.alphas[ai]+"|"+D.Ls[li]];
+function prep(){DOM.rgb=[0,1];IDX=new Map();D.ij.forEach((p,k)=>IDX.set(p[0]+","+p[1],k));
+ for(const [f] of FIELDS.filter(x=>x[0]!=="rgb")){let lo=Infinity,hi=-Infinity;for(const L of Object.values(D.layers))for(const v of L[f]||[])if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  if(f==="surv"||/^s[ABC]$/.test(f)||f==="B_mixfrac"){lo=0;hi=1}if(!isFinite(lo)){lo=0;hi=1}DOM[f]=[lo,hi]}}
+const val=(f,i,j)=>{const k=IDX.get(i+","+j);return k==null?null:(lay()[f]||[])[k]};
+function draw(p){const svg=$("s"+p),W=svg.clientWidth,H=svg.clientHeight;if(!W||!D)return;const f=F[p],n=D.n,[lo,hi]=DOM[f];
+ const m=Math.max(30,W*0.07),side=Math.min(W-2*m,(H-2*m)/S3),ox=(W-side)/2,oy=(H-side*S3)/2+6;
+ const xy=w=>[ox+(w[2]+w[0]/2)*side,oy+(S3-S3*w[0])*side],P=(a,b)=>[a/n,b/n,1-a/n-b/n];
+ const col=v=>v==null?"#d6dade":rgb((v-lo)/(hi-lo||1));const poly=ws=>ws.map(w=>xy(w).map(c=>c.toFixed(1)).join(",")).join(" ");let s="";
+ for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){const tri=(q)=>{let c;if(f==="rgb"){const vs=q.map(([a,b])=>{const k=IDX.get(a+","+b);return k==null?null:mc(k)});c=vs.includes(null)?"#d6dade":"rgb("+gained([0,1,2].map(t=>(vs[0][t]+vs[1][t]+vs[2][t])/3)).map(Math.round).join(",")+")"}
+   else{const vs=q.map(([a,b])=>val(f,a,b));c=col(vs.includes(null)?null:(vs[0]+vs[1]+vs[2])/3)}s+=`<polygon points="${poly(q.map(([a,b])=>P(a,b)))}" fill="${c}" stroke="${c}" stroke-width=".5"/>`};
+  tri([[i,j],[i+1,j],[i,j+1]]);if(i+j+2<=n)tri([[i+1,j],[i,j+1],[i+1,j+1]])}
+ s+=`<polygon points="${poly([[1,0,0],[0,1,0],[0,0,1]])}" fill="none" stroke="var(--ink)" stroke-width="1.3"/>`;
+ if($("med").checked)for(const [a,b] of [[[1,0,0],[0,.5,.5]],[[0,1,0],[.5,0,.5]],[[0,0,1],[.5,.5,0]]])s+=`<polyline points="${poly([a,b])}" stroke="var(--ink)" stroke-opacity=".4" stroke-dasharray="4 4" fill="none"/>`;
+ if($("frz").checked){const sv=lay().surv;D.ij.forEach(([a,b],k)=>{if(sv[k]===0){const [x,y]=xy(P(a,b));s+=`<circle cx="${x}" cy="${y}" r="1.9" fill="var(--ink)"/>`}})}
+ for(const [nm,w,dx,dy] of [["A",[1,0,0],0,-12],["B",[0,1,0],-14,18],["C",[0,0,1],14,18]]){const [x,y]=xy(w);s+=`<text x="${x+dx}" y="${y+dy}" text-anchor="middle" font-size="16" font-weight="600" fill="var(--${nm.toLowerCase()})">${nm}</text>`}
+ {const [x,y]=xy([1/3,1/3,1/3]);s+=`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/>`}
+ const CRa=D.alphas[ai]===0.91?CR:D.alphas[ai]===0.94?CR94:null;
+ if(CRa&&$("crit").checked){for(const seg of (CRa.contour||CRa.contour_survival_half))s+=`<polyline points="${poly(seg)}" stroke="var(--bg)" stroke-width="5" fill="none"/><polyline points="${poly(seg)}" stroke="#d81e12" stroke-width="2.2" fill="none"/>`;
+  for(const c of CRa.crossings){const [x0,y0]=xy(c.frozen_end),[x1,y1]=xy(c.active_end);s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--ink)" stroke-width="3"/><text x="${x1+6}" y="${y1-4}" font-size="12" font-weight="600" fill="var(--ink)">${c.id}</text>`}}
+ s+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;svg.innerHTML=s;svg._g={ox,oy,side};
+ if(f==="rgb"){$("lo"+p).textContent="empty · A · B · C";$("hi"+p).textContent="";$("lb"+p).style.background=`linear-gradient(90deg,${SCREEN.map((c,i)=>`rgb(${c}) ${i*25}% ${(i+1)*25}%`).join(",")})`}
+ else{$("lo"+p).textContent=fmt(lo,2);$("hi"+p).textContent=fmt(hi,2);$("lb"+p).style.background=`linear-gradient(90deg,${RAMP.map(c=>"rgb("+c+")").join(",")})`}
+ $("t"+p).textContent=`${FIELDS.find(x=>x[0]===f)[1]}, ${aLab(D.alphas[ai])}, L = ${D.Ls[li]}`;for(const b of $("f"+p).children)b.setAttribute("aria-pressed",b.dataset.f===f)}
+const aLab=a=>typeof a==="string"?"α on a plane, corners A/B/C = "+a.slice(6):"α = "+a;
+let CR=null,CR94=null,SY=null;
+function symtab(){if(!SY)return;const f=(v,n=3)=>v==null?"–":(+v).toFixed(n);const sub=n=>esc(n).replace(/M_(AB|BC|CA)/,"M<sub>$1</sub>");
+ const cell=(al,nm,k,n)=>{const d=SY.data[`${al}|${nm}|1024`];return d?f(d[k],n):"–"};
+ const hd=["Point","(w<sub>A</sub>, w<sub>B</sub>, w<sub>C</sub>)","active runs 0.94 / 0.91","χ 0.94 / 0.91","isolated blocks /1000, 0.94 / 0.91","A : B : C at 0.94","CID 0.94 / 0.91"];
+ $("symtab").innerHTML=`<tr>${hd.map(h=>`<th style="text-align:left;border-bottom:1px solid var(--ink);padding:5px 8px;font-size:13px;color:var(--ink2)">${h}</th>`).join("")}</tr>`+
+  SY.points.map(nm=>{const d=SY.data[`0.94|${nm}|1024`]||{};const cells=[`<b>${sub(nm)}</b>`,"("+SY.w[nm].map(v=>(+v).toFixed(3)).join(", ")+")",
+   cell(0.94,nm,"surv",2)+" / "+cell(0.91,nm,"surv",2),cell(0.94,nm,"chi",4)+" / "+cell(0.91,nm,"chi",4),cell(0.94,nm,"B_total",2)+" / "+cell(0.91,nm,"B_total",2),
+   [d.sA,d.sB,d.sC].map(v=>f(v,2)).join(" : "),cell(0.94,nm,"K_lz77",3)+" / "+cell(0.91,nm,"K_lz77",3)];
+   return `<tr>${cells.map(v=>`<td style="border-bottom:1px solid var(--rule);padding:5px 8px;font-variant-numeric:tabular-nums">${v}</td>`).join("")}</tr>`}).join("")}
+function xchart(svg,series,o){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const ml=44,mr=10,mt=8,mb=30;
+ const sx=v=>ml+(v-o.xd[0])/(o.xd[1]-o.xd[0])*(W-ml-mr),sy=v=>mt+(1-(v-o.yd[0])/(o.yd[1]-o.yd[0]))*(H-mt-mb);let s="";
+ for(const v of o.yt)s+=`<line x1="${ml}" x2="${W-mr}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--rule)"/><text x="${ml-5}" y="${sy(v)+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${v}</text>`;
+ for(const v of o.xt)s+=`<text x="${sx(v)}" y="${H-mb+14}" text-anchor="middle" font-size="11" fill="var(--ink2)">${v}</text>`;
+ s+=`<text x="${(ml+W-mr)/2}" y="${H-2}" text-anchor="middle" font-size="11" fill="var(--ink2)">${o.xl}</text>`;
+ if(o.uc!=null)s+=`<line x1="${sx(o.uc)}" x2="${sx(o.uc)}" y1="${mt}" y2="${H-mb}" stroke="#d81e12" stroke-dasharray="3 3"/>`;
+ for(const se of series){const pts=se.pts.filter(q=>q[1]!=null);s+=`<path d="${pts.map((q,k)=>(k?"L":"M")+sx(q[0]).toFixed(1)+" "+sy(q[1]).toFixed(1)).join("")}" stroke="${se.c}" stroke-width="${se.w}" fill="none" stroke-dasharray="${se.d||""}"/>`}
+ svg.innerHTML=s}
+function crossings(){if(!CR)return;const g=$("xgrid");const cols={"256":"#9dc8f7","512":"#257de0","1024":"#0e3d7e"};
+ if(!g.children.length)g.innerHTML=CR.crossings.map((c,k)=>`<div><p class="lab" style="margin:0"><span><b>${c.id}</b> at (${c.point.map(v=>v.toFixed(3)).join(", ")})</span></p>
+  <div class="prof" style="position:relative;height:150px"><svg id="xs${k}" style="position:absolute;inset:0;width:100%;height:100%"></svg></div>
+  <div class="prof" style="position:relative;height:150px"><svg id="xc${k}" style="position:absolute;inset:0;width:100%;height:100%"></svg></div></div>`).join("");
+ CR.crossings.forEach((c,k)=>{if(!c.dense)return;const Ls=Object.keys(c.dense).sort((a,b)=>a-b);const all=Ls.map(L=>c.dense[L].u).flat();const xd=[Math.min(...all),Math.max(...all)];
+  const xt=[-0.04,-0.02,0,0.02,0.04].filter(v=>v>=xd[0]-1e-9&&v<=xd[1]+1e-9);
+  const ser=key=>Ls.map(L=>({c:cols[L],w:L==="1024"?2.4:1.6,pts:c.dense[L].u.map((u,i)=>[u,c.dense[L][key][i]])})).concat(c.sparse&&c.sparse["512"]?[{c:"#f47230",w:1.6,d:"4 3",pts:c.sparse["512"].u.map((u,i)=>[u,c.sparse["512"][key][i]])}]:[]);
+  xchart($("xs"+k),ser("surv"),{xd,yd:[0,1],yt:[0,0.5,1],xt,xl:"u — runs still active at τ = 2·10⁴",uc:c.u_c});
+  let mx=0;for(const se of ser("chi_surv"))for(const q of se.pts)if(q[1]!=null)mx=Math.max(mx,q[1]);mx=Math.ceil(mx*100)/100||0.1;
+  xchart($("xc"+k),ser("chi_surv"),{xd,yd:[0,mx],yt:[0,+(mx/2).toFixed(3),mx],xt,xl:"u — activity χ of surviving runs",uc:c.u_c})});
+ const f=(v,n=3)=>v==null?"–":(+v).toFixed(n);const verdict={X1:"next to the B corner, which is itself Life-critical at α = 0.91; exponents distorted",X2:"switch-on narrower than two grid steps; needs a finer path",X3:"continuous, DP-like (β 0.50, onset narrows with L)",X4:"continuous-looking (onset narrows with L), β low",X5:"inconclusive: transition near the end of the path; needs a longer path"};
+ $("xtab").innerHTML=`<tr>${["Crossing","u_c from drift, L = 256 / 512 / 1024","onset width (survival 0.1→0.9)","β (L = 1024)","sparse − dense shift","reading"].map(h=>`<th style="text-align:left;border-bottom:1px solid var(--ink);padding:5px 8px;font-size:13px;color:var(--ink2)">${h}</th>`).join("")}</tr>`+
+  CR.crossings.map(c=>{const Ls=["256","512","1024"];return `<tr>${[`<b>${c.id}</b>`,Ls.map(L=>f(c.dense?.[L]?.u_c_drift)).join(" / "),Ls.map(L=>f(c.dense?.[L]?.onset_width)).join(" / "),f(c.beta,2),f(c.sparse_shift,4),verdict[c.id]||""].map(v=>`<td style="border-bottom:1px solid var(--rule);padding:5px 8px;font-variant-numeric:tabular-nums">${v}</td>`).join("")}</tr>`}).join("")}
+function all(){draw(0);draw(1);crossings();for(const b of $("aseg").children)b.setAttribute("aria-pressed",+b.dataset.i===ai);for(const b of $("lseg").children)b.setAttribute("aria-pressed",+b.dataset.i===li)}
+function hover(p,e){const svg=$("s"+p),g=svg._g;if(!g)return;const r=svg.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+ const y=S3-(py-g.oy)/g.side,x=(px-g.ox)/g.side,wa=y/S3,wc=x-wa/2,wb=1-wa-wc;if(Math.min(wa,wb,wc)<-0.02){$("tip").hidden=true;return}
+ const n=D.n,i=Math.round(Math.max(0,wa)*n),j=Math.min(n-i,Math.round(Math.max(0,wb)*n)),k=IDX.get(i+","+j);if(k==null){$("tip").hidden=true;return}const L=lay();
+ const t=$("tip");t.innerHTML=`<b>w = (${(i/n).toFixed(3)}, ${(j/n).toFixed(3)}, ${((n-i-j)/n).toFixed(3)})</b><br>`+FIELDS.filter(x=>x[0]!=="rgb").map(([f,l])=>`${esc(l)}: ${fmt(L[f]?.[k],f==="chi"?4:3)}`).join("<br>")+(mc(k)?`<br>mean colour: <span style="display:inline-block;width:10px;height:10px;vertical-align:-1px;border:1px solid #fff;background:${hexOf(mc(k))}"></span> ${hexOf(mc(k))}, shown ${$("gain").value}×: <span style="display:inline-block;width:10px;height:10px;vertical-align:-1px;border:1px solid #fff;background:${hexOf(gained(mc(k)))}"></span> ${hexOf(gained(mc(k)))}`:"")+`<br>χ seed sd: ${fmt(L.chi_sd?.[k],4)}`+(L.B_comp?.[k]?`<br><b>blocks per 1000 cells by composition</b><br>`+D.block_comp_labels.map((c,q)=>[c,L.B_comp[k][q]]).filter(x=>x[1]>=0.005).sort((x,y)=>y[1]-x[1]).slice(0,8).map(x=>`${x[0]}: ${x[1].toFixed(3)}`).join(", "):"")+(L.alpha_pt?`<br>α at this point: ${fmt(L.alpha_pt[k],3)}`:"");
+ t.hidden=false;t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=Math.max(8,e.clientY-t.offsetHeight/2)+"px"}
+function init(){prep();const m=D.meta;$("src").textContent=`${D.ij.length} grid points (n = ${D.n}) × settings {${D.alphas.map(a=>typeof a==="string"?"tilted "+a.slice(6):"α "+a).join(", ")}} × L ∈ {${D.Ls.join(", ")}}; ${m.seeds} runs each, τ = ${m.tau_max}, ${m.late}, ${m.late_frames} code-length frames per run.`;
+ ai=Math.max(0,D.alphas.indexOf(0.91));li=D.Ls.length-1;
+ $("aseg").innerHTML=D.alphas.map((a,i)=>`<button data-i="${i}">${typeof a==="string"?"tilted "+esc(a.slice(6)):a}</button>`).join("");$("lseg").innerHTML=D.Ls.map((a,i)=>`<button data-i="${i}">${a}</button>`).join("");
+ $("aseg").onclick=e=>{const b=e.target.closest("button");if(b){ai=+b.dataset.i;all()}};$("lseg").onclick=e=>{const b=e.target.closest("button");if(b){li=+b.dataset.i;all()}};
+ for(const p of [0,1]){$("f"+p).innerHTML=FIELDS.map(([f,l])=>`<button data-f="${f}">${esc(l)}</button>`).join("");
+  $("f"+p).onclick=e=>{const b=e.target.closest("button");if(b){F[p]=b.dataset.f;draw(p)}};
+  $("s"+p).addEventListener("mousemove",e=>hover(p,e));$("s"+p).addEventListener("mouseleave",()=>$("tip").hidden=true)}
+ $("frz").onchange=all;$("crit").onchange=all;$("gain").oninput=()=>{$("gv").textContent=$("gain").value+"×";all()};$("med").onchange=all;all();const ro=new ResizeObserver(all);ro.observe($("s0").parentNode);ro.observe($("s1").parentNode)}
+fetch("rps2_maps.json").then(r=>r.json()).then(d=>{D=d;init();fetch("a094_crossings.json").then(r=>r.json()).then(c=>{CR94=c;all()}).catch(()=>{});fetch("sym_points.json").then(r=>r.json()).then(c=>{SY=c;symtab()}).catch(()=>{});
+  fetch("a091_crossings.json").then(r=>r.json()).then(c=>{CR=c;all();new ResizeObserver(crossings).observe($("xgrid"))}).catch(()=>{})}).catch(err=>{$("src").textContent="Could not load rps2_maps.json: "+err})
+}
+</script>

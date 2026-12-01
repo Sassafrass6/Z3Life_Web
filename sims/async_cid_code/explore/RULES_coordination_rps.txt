@@ -1,0 +1,163 @@
+COORDINATION-ORDER ROCK-PAPER-SCISSORS ON A LIFE BODY
+Specification for a browser implementation (version 2 of the rule)
+====================================================================
+
+OVERVIEW
+--------
+A two-dimensional cellular automaton. Cells are empty or occupied by one of three species,
+A, B and C. Births and deaths follow Conway's Game of Life without regard to species. Each
+newborn's species is drawn at random from three user-set weights. The species also attack one
+another in a cycle, A -> B -> C -> A. Each attack needs a different number of cells to update in
+the same step, so the balance between species depends on how synchronously the grid updates.
+
+There are two user controls:
+  1. a point in a triangle (w_A, w_B, w_C), giving the mix of newborn species;
+  2. a synchrony rate alpha in (0, 1], the probability that each cell is updated in a step.
+Neither control appears inside the local rule. Both act from outside it.
+
+
+1. GRID
+-------
+- Square grid of N x N cells (default N = 128; 256 if performance allows).
+- Periodic (toroidal) boundaries: the right edge wraps to the left, the top to the bottom.
+- Neighbourhood: the Moore neighbourhood, i.e. the 8 cells surrounding a cell (orthogonal and
+  diagonal). A cell is not its own neighbour.
+
+
+2. CELL STATE
+-------------
+Each cell holds one value:
+  0 = empty
+  1 = species A
+  2 = species B
+  3 = species C
+
+Each cell also carries one boolean of bookkeeping, FRESH_C. It is true if and only if the cell
+became C (from any other state) during the most recent step. It is recomputed for every cell
+after every step (see 5.3). It is not shown to the user.
+
+
+3. PARAMETERS
+-------------
+- Birth weights (w_A, w_B, w_C): non-negative and summing to 1. A point in a triangle:
+    vertex A  = (1, 0, 0): every newborn is A
+    vertex B  = (0, 1, 0): every newborn is B
+    vertex C  = (0, 0, 1): every newborn is C
+    edge A-B  = (w, 1-w, 0): newborns are A or B, never C (likewise for the other edges)
+    centre    = (1/3, 1/3, 1/3): each newborn is A, B or C with equal probability
+    interior  = all three, in proportion to the weights
+- Synchrony rate alpha, 0 < alpha <= 1. alpha = 1 updates every cell every step (ordinary
+  synchronous CA); small alpha updates a small random subset each step.
+
+
+4. LOCAL RULE (the proposed next state of a cell)
+-------------------------------------------------
+For a cell X, count from the CURRENT grid (all counts use the state at the start of the step):
+  n     = number of live neighbours (any species, i.e. value 1, 2 or 3)
+  nA    = number of neighbours that are A
+  nB    = number of neighbours that are B
+  PINCER = true if, along at least one of the four axes through X, BOTH opposite neighbours have
+           FRESH_C = true. The four axes (offsets as (row, column)):
+             vertical:       (-1, 0) and (+1, 0)
+             horizontal:     (0, -1) and (0, +1)
+             diagonal:       (-1, -1) and (+1, +1)
+             anti-diagonal:  (-1, +1) and (+1, -1)
+
+Proposed next state of X, rules applied in this order (later rules override earlier ones):
+
+  Step 1. Life body (species-blind):
+    - If X is empty and n == 3:  X is born. Its species is drawn at random:
+                                 A with probability w_A, B with w_B, C with w_C.
+    - If X is empty and n != 3:  X stays empty.
+    - If X is live and n is 2 or 3: X survives and keeps its species.
+    - If X is live and n is anything else: X dies (becomes empty).
+
+  Step 2. Attacks (these override Step 1, and depend on X's CURRENT species):
+    - "A converts B" (needs one update):
+        if X is B and nA >= 3:  X becomes A.
+    - "B kills C" (needs two updates):
+        if X is C and nB >= 3:  X becomes empty.
+        (B can take the freed cell only through a later ordinary birth whose species is drawn
+         from the weights, so this attack completes over two separate updates.)
+    - "C converts A" (needs two simultaneous births, a "pincer"):
+        if X is A and PINCER is true:  X becomes C.
+
+Notes:
+  - All counts and the PINCER test use the grid as it was at the START of the step, never
+    partially updated values. Compute every cell's proposal first, then apply them.
+  - The birth species is drawn independently for each newborn, each time a birth happens.
+
+
+5. ONE TIME STEP
+----------------
+  5.1 For every cell, compute its proposed next state from the current grid (section 4).
+  5.2 For every cell independently, draw a uniform random number u in [0, 1).
+      If u < alpha, the cell takes its proposed state. Otherwise it keeps its current state.
+      (alpha = 1 means every cell takes its proposal.)
+  5.3 For every cell, set FRESH_C = true if its new state is C and its old state was not C;
+      otherwise set FRESH_C = false. Do this for ALL cells, including those not updated in this
+      step (a cell that did not change is not fresh).
+  5.4 The new grid becomes the current grid.
+
+Time unit: one step updates a fraction alpha of the cells on average. To compare runs with
+different alpha, use "updates per cell", tau = alpha * (number of steps). A display of tau is
+recommended alongside the step counter.
+
+
+6. INITIAL CONDITION (default)
+------------------------------
+Each cell independently: empty with probability 0.4, and A, B or C with probability 0.2 each.
+All FRESH_C = false. Offer a "randomise" button; optionally a density slider.
+
+
+7. SUGGESTED CONTROLS
+---------------------
+- Triangle picker: an equilateral triangle with vertex A at the top, B bottom-left, C
+  bottom-right. Clicking a point sets (w_A, w_B, w_C) to its barycentric coordinates. Show the
+  three numbers. Mark the centre.
+- alpha slider from 0.05 to 1.00 (default 0.8).
+- Play / pause / single step / reset buttons; a speed control.
+- Live readouts: densities of A, B and C, total live density, and tau (updates per cell).
+- Optional: a plot of the four densities against tau.
+
+Suggested colours: empty white or very light grey; A blue (#257de0); B orange (#f47230);
+C teal (#00b894). Optionally outline cells with FRESH_C = true for one frame in a darker teal, so
+the pincer mechanism can be seen.
+
+
+8. WHAT TO EXPECT (from simulations at N = 128, 1000 updates per cell)
+---------------------------------------------------------------------
+- alpha = 0.5: an active mixed soup everywhere in the triangle; each species' share roughly
+  follows its birth weight.
+- alpha = 0.8 and 1.0: near the B-C edge (w_A small) the whole mixture collapses into a sparse,
+  nearly frozen state (total density about 0.02-0.03, like Game of Life "ash"). Some runs on the
+  B-C edge die out completely at alpha = 0.8.
+  Increasing w_A restores an active mixture: around w_A = 0.1 at alpha = 0.8 (smooth) and
+  around w_A = 0.22 at alpha = 1.0 (sharper).
+  A acts as a catalyst for activity, and the position of this boundary moves with alpha.
+- At alpha = 1 the plain Game of Life (vertex-like, single species) freezes into ash. The mixed
+  interior can stay active instead.
+These observations are preliminary (single lattice size, 1-2 runs per point).
+
+
+9. EDGE CASES AND CHECKS
+------------------------
+- With w = (1, 0, 0) (vertex A) and an initial grid containing only A, the dynamics must be
+  exactly the Game of Life B3/S23 (with alpha-asynchronous updating if alpha < 1).
+- With alpha = 1 and a grid with no B or C, nothing but Life happens.
+- PINCER only ever triggers on A cells; B and C ignore it.
+- A cell that is B and has nA >= 3 becomes A even if its Life survival condition fails.
+- A C cell with nB >= 3 becomes empty even if it would otherwise survive.
+- Weights of exactly 0 must never produce that species by birth. (Species can still appear by
+  conversion: C through the pincer, A through converting B.)
+
+
+10. VARIANT (version 1, optional toggle)
+---------------------------------------
+Instead of drawing the newborn's species from the weights, each species follows Life using only
+its OWN kind: an empty cell with exactly 3 neighbours of species S is eligible to be born as S
+(and survival needs 2-3 neighbours of its own species). An eligible birth of S succeeds with
+probability p_S = w_S / max(w_A, w_B, w_C). If more than one species' birth succeeds in the same
+cell, the cell stays empty. Attacks are as in section 4.
+In this version the species with the largest weight usually takes over the whole grid, and the
+others survive only near the lines where two weights are equal.
