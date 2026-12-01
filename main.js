@@ -2,10 +2,13 @@
 
 // Cell values
 const EMPTY = 0, A = 1, B = 2, C = 3;
+const O = 4, P = 5, G = 6;   // v5 product types
+const NTYPES = 7;            // number of cell values, including EMPTY
 const SEEDS = 3;   // variant id for Seeds-Life (single species; live cells are stored as 1)
 const V3 = 4;      // variant id for v3: inherited species, weighted attacks
 const V40 = 5;     // v4.0: v2 + (A kills B, loose pincer)
 const V41 = 6;     // v4.1: v3 + (A kills B, loose pincer)
+const V5 = 7;      // v5: v4.1 + product types G, P, O
 
 // ---------- State ----------
 const state = {
@@ -14,6 +17,13 @@ const state = {
   next: null,       // scratch grid
   fresh: null,      // FRESH_C flags for current grid
   nextFresh: null,
+  prodFlags: null,  // v5: per-cell product (G/P/O) status at the start of a step
+  // v5 product options (adjustable in the panel)
+  prodBirth: false, // can products be born from product parents? If not, a product
+                    // parent counts as its own parent species (a G parent counts as A)
+  prodLo: 1,        // a product survives with prodLo..prodHi neighbours of its parent or own type
+  prodHi: 4,
+  prodKill: 2,      // ...and dies with prodKill or more neighbours of its killers
   variant: 4,       // 2 = weighted births (spec v2), 1 = per-species Life (spec v1), SEEDS = Seeds-Life
   alpha: 0.65,
   seedsMix: 0.5,    // Seeds-Life: probability a cell uses Seeds (B2/S) instead of Life (B3/S23)
@@ -50,13 +60,20 @@ function birthV1(cnt) {
   return successes === 1 ? born : EMPTY;
 }
 
-// v3 birth: the newborn copies the majority of its three live parents; a
-// one-of-each tie is broken uniformly at random.
-function inheritSpecies(cnt) {
-  if (cnt[A] >= 2) return A;
-  if (cnt[B] >= 2) return B;
-  if (cnt[C] >= 2) return C;
-  return 1 + Math.floor(Math.random() * 3);
+// v3 birth: the newborn copies the majority of its three live parents. With
+// three different parents, it copies one of them chosen uniformly at random
+// (in v3/v4 that is a uniform pick of A, B or C; in v5 a parent may also be G).
+function inheritSpecies(cnt, cur) {
+  // v5 without product births: a product parent counts as its parent species
+  const fold = state.variant === V5 && !state.prodBirth;
+  if (fold) for (let s = O; s <= G; s++) { cnt[PARENT[s]] += cnt[s]; cnt[s] = 0; }
+  for (let s = 1; s < NTYPES; s++) if (cnt[s] >= 2) return s;
+  let pick = Math.floor(Math.random() * 3);
+  for (let k = 0; k < 8; k++) {
+    const v = cur[nb[k]];
+    if (v !== EMPTY && pick-- === 0) return fold && v > C ? PARENT[v] : v;
+  }
+  return EMPTY; // unreachable: called only with exactly 3 live neighbours
 }
 
 // v3 attack probabilities p_S = w_S / max(w).
@@ -81,20 +98,94 @@ function loosePincer(cur, fr) {
   return false;
 }
 
+// ---------- v5 product types ----------
+// Each of A, B, C has a product type, created when its attack lands:
+//   A attacks B  -> the B becomes G      B attacks C -> the C becomes P
+//   C attacks A (pincer) -> the A becomes O
+// The three products follow the same rules, rotated around the cycle
+// (A->B->C->A, G->P->O->G). For a product X with parent S:
+//   survives only with prodLo..prodHi neighbours that are S or X (default 1-4),
+//     AND fewer than prodKill neighbours of its killers (default 2)
+//     (dies otherwise; ignores the Life body)
+//   is born only if prodBirth is on; otherwise births are always A, B or C
+//   if it survives, converts neighbours of its target species into X
+//   if it survives, converts neighbours of its enemy product (the product that
+//     kills it) back into that product's parent: G turns P back into B,
+//     P turns O back into C, O turns G back into A
+//   (products do not convert their own parent species)
+const PARENT  = [0, 0, 0, 0, C, B, A];            // indexed by type: O<-C, P<-B, G<-A
+const KILLERS = [null, null, null, null, [A, G], [C, O], [B, P]];
+const TARGET  = [0, 0, 0, 0, B, A, C];            // O converts B, P converts A, G converts C
+const REVERTER = [0, 0, 0, 0, P, G, O];           // product whose survivors revert this product: O<-P, P<-G, G<-O
+const SURVIVOR_PRODUCT = [0, P, O, G];            // for s = A, B, C: the product whose survivors convert s
+const ATTACK_PRODUCT = [0, O, G, P];              // for s = A, B, C: what s becomes when attacked
+const P_SURVIVES = 1;
+
+// Status of every product cell, from the grid at the start of the step, so
+// that neighbouring cells can read it.
+const pcnt = new Int32Array(NTYPES);
+function computeProductFlags(cur, flags, n) {
+  const lo = state.prodLo, hi = state.prodHi, kill = state.prodKill;
+  flags.fill(0);
+  for (let y = 0; y < n; y++) {
+    const rowM = ((y - 1 + n) % n) * n, row0 = y * n, rowP = ((y + 1) % n) * n;
+    for (let x = 0; x < n; x++) {
+      const i = row0 + x, t = cur[i];
+      if (t <= C) continue;
+      const xm = x === 0 ? n - 1 : x - 1, xp = x === n - 1 ? 0 : x + 1;
+      pcnt.fill(0);
+      pcnt[cur[rowM + xm]]++; pcnt[cur[rowM + x]]++; pcnt[cur[rowM + xp]]++;
+      pcnt[cur[row0 + xm]]++;                         pcnt[cur[row0 + xp]]++;
+      pcnt[cur[rowP + xm]]++; pcnt[cur[rowP + x]]++; pcnt[cur[rowP + xp]]++;
+      const par = PARENT[t], [k1, k2] = KILLERS[t];
+      const own = pcnt[par] + pcnt[t], killers = pcnt[k1] + pcnt[k2];
+      flags[i] = own >= lo && own <= hi && killers < kill ? P_SURVIVES : 0;
+    }
+  }
+}
+function neighbourWith(cur, flags, type, bit) {
+  for (let k = 0; k < 8; k++) {
+    const j = nb[k];
+    if (cur[j] === type && (flags[j] & bit)) return true;
+  }
+  return false;
+}
+
+// v5 proposal for one cell, replacing the attack step. p is the Life-body proposal.
+const cand = new Int32Array(2);
+function proposeV5(i, s, p, cur, fr, flags, pA, pB, pC) {
+  if (s > C) {                                              // product cell
+    if (neighbourWith(cur, flags, REVERTER[s], P_SURVIVES)) return PARENT[s];  // reverted by its prey
+    return (flags[i] & P_SURVIVES) ? s : EMPTY;
+  }
+  if (s === EMPTY) return p;
+  // Every conversion this A/B/C cell qualifies for; one is picked at random.
+  let k = 0;
+  if (s === B) { if (cnt[A] >= 3 && (pA >= 1 || Math.random() < pA)) cand[k++] = G; }
+  else if (s === C) { if (cnt[B] >= 3 && (pB >= 1 || Math.random() < pB)) cand[k++] = P; }
+  else if (loosePincer(cur, fr) && (pC >= 1 || Math.random() < pC)) cand[k++] = O;
+  if (neighbourWith(cur, flags, SURVIVOR_PRODUCT[s], P_SURVIVES)) cand[k++] = SURVIVOR_PRODUCT[s];
+  if (k === 0) return p;
+  return cand[k === 1 ? 0 : Math.floor(Math.random() * k)];
+}
+
 // One time step (spec section 5). Every count and the pincer test read the
 // grid as it was at the start of the step; results go into separate arrays.
-const cnt = new Int32Array(4);
+const cnt = new Int32Array(NTYPES);
 const nb = new Int32Array(8);
 function step() {
   if (state.variant === SEEDS) return stepSeedsLife();
   const n = state.N, cur = state.cells, nxt = state.next;
   const fr = state.fresh, nf = state.nextFresh;
   const variant = state.variant, alpha = state.alpha, v1 = variant === 1;
-  // v3-style (inherited births, weighted attacks): v3 and v4.1
-  const v3 = variant === V3 || variant === V41;
-  // v4 changes (both v4.0 and v4.1): A kills B instead of converting it, and
-  // the pincer needs only one fresh C opposite any C.
+  const v5 = variant === V5;
+  // v3-style (inherited births, weighted attacks): v3, v4.1, v5
+  const v3 = variant === V3 || variant === V41 || v5;
+  // v4 changes (v4.0, v4.1): A kills B instead of converting it, and the
+  // pincer needs only one fresh C opposite any C. (v5 handles attacks itself.)
   const v4 = variant === V40 || variant === V41;
+  const pf = state.prodFlags;
+  if (v5) computeProductFlags(cur, pf, n);
   // Attack success probabilities: always 1 in v1/v2/v4.0; weighted in v3/v4.1.
   const [pA, pB, pC] = v3 ? attackProbs() : [1, 1, 1];
   const aHit = v4 ? EMPTY : A;
@@ -120,9 +211,9 @@ function step() {
       nb[4] = rowM + xm; nb[5] = rowP + xp;
       nb[6] = rowM + xp; nb[7] = rowP + xm;
 
-      cnt[0] = cnt[1] = cnt[2] = cnt[3] = 0;
+      cnt.fill(0);
       for (let k = 0; k < 8; k++) cnt[cur[nb[k]]]++;
-      const live = cnt[A] + cnt[B] + cnt[C];
+      const live = 8 - cnt[EMPTY];
 
       // Step 1: Life body
       let p;
@@ -130,13 +221,15 @@ function step() {
         if (s === EMPTY) p = birthV1(cnt);
         else p = (cnt[s] === 2 || cnt[s] === 3) ? s : EMPTY;
       } else {
-        if (s === EMPTY) p = live === 3 ? (v3 ? inheritSpecies(cnt) : drawSpecies()) : EMPTY;
+        if (s === EMPTY) p = live === 3 ? (v3 ? inheritSpecies(cnt, cur) : drawSpecies()) : EMPTY;
         else p = (live === 2 || live === 3) ? s : EMPTY;
       }
 
       // Step 2: attacks, based on the cell's current species. In v3 each
       // succeeds with its probability (one draw; a cell faces at most one attack).
-      if (s === B) {
+      if (v5) {
+        p = proposeV5(i, s, p, cur, fr, pf, pA, pB, pC);
+      } else if (s === B) {
         // A converts B (v1-v3) or kills B (v4)
         if (cnt[A] >= 3 && (pA >= 1 || Math.random() < pA)) p = aHit;
       } else if (s === C) {
@@ -190,6 +283,7 @@ function resize(n) {
   state.next = new Uint8Array(n * n);
   state.fresh = new Uint8Array(n * n);
   state.nextFresh = new Uint8Array(n * n);
+  state.prodFlags = new Uint8Array(n * n);
   canvas.width = canvas.height = n;
   image = ctx.createImageData(n, n);
   // Pre-fill alpha channel
@@ -227,19 +321,22 @@ const ctx = canvas.getContext('2d');
 let image;
 const COLORS = [
   [246, 247, 249],  // empty
-  [37, 125, 224],   // A #257de0
-  [244, 114, 48],   // B #f47230
-  [0, 184, 148],    // C #00b894
+  [230, 180, 0],    // A yellow #e6b400
+  [47, 111, 219],   // B blue   #2f6fdb
+  [217, 58, 58],    // C red    #d93a3a
+  [242, 140, 40],   // O orange #f28c28
+  [138, 79, 199],   // P purple #8a4fc7
+  [46, 158, 79],    // G green  #2e9e4f
 ];
-const FRESH_COLOR = [0, 105, 84];
+const FRESH_COLOR = [120, 16, 16];  // dark red
 let showFresh = false;
 
-const samples = [];   // [tau, dA, dB, dC, dLive]
+const samples = [];   // [tau, dA, dB, dC, dLive, dG, dO, dP]
 const MAX_HISTORY = 1500;
 
 function render() {
   const d = image.data, c = state.cells, f = state.fresh;
-  const tally = [0, 0, 0, 0];
+  const tally = new Array(NTYPES).fill(0);
   for (let i = 0, p = 0; i < c.length; i++, p += 4) {
     const v = c[i];
     tally[v]++;
@@ -250,13 +347,17 @@ function render() {
 
   const total = c.length;
   const dA = tally[A] / total, dB = tally[B] / total, dC = tally[C] / total;
-  const dL = dA + dB + dC;
+  const dG = tally[G] / total, dO = tally[O] / total, dP = tally[P] / total;
+  const dL = 1 - tally[EMPTY] / total;
   el.steps.textContent = `Step ${state.steps}`;
   el.tau.textContent = `τ ${state.tau.toFixed(1)}`;
   el.dA.textContent = dA.toFixed(3);
   el.dB.textContent = dB.toFixed(3);
   el.dC.textContent = dC.toFixed(3);
   el.dL.textContent = dL.toFixed(3);
+  el.dG.textContent = dG.toFixed(3);
+  el.dO.textContent = dO.toFixed(3);
+  el.dP.textContent = dP.toFixed(3);
   // Extinction markers: a species is extinct as soon as its count is 0
   el.xA.hidden = tally[A] > 0;
   el.xB.hidden = tally[B] > 0;
@@ -264,7 +365,7 @@ function render() {
 
   const last = samples[samples.length - 1];
   if (!last || last[0] !== state.tau) {
-    samples.push([state.tau, dA, dB, dC, dL]);
+    samples.push([state.tau, dA, dB, dC, dL, dG, dO, dP]);
     if (samples.length > MAX_HISTORY) {
       // Halve resolution, keeping the full time range
       for (let k = 0; k < samples.length / 2; k++) samples[k] = samples[2 * k];
@@ -277,9 +378,12 @@ function render() {
 const plot = document.getElementById('plot');
 const pctx = plot.getContext('2d');
 const PLOT_SERIES = [
-  { idx: 1, color: '#257de0' },
-  { idx: 2, color: '#f47230' },
-  { idx: 3, color: '#00b894' },
+  { idx: 1, color: '#e6b400' },
+  { idx: 2, color: '#2f6fdb' },
+  { idx: 3, color: '#d93a3a' },
+  { idx: 5, color: '#2e9e4f', v5: true },
+  { idx: 6, color: '#f28c28', v5: true },
+  { idx: 7, color: '#8a4fc7', v5: true },
   { idx: 4, color: '#555b66' },
 ];
 function drawPlot() {
@@ -302,6 +406,7 @@ function drawPlot() {
 
   pctx.lineWidth = 2;
   for (const s of PLOT_SERIES) {
+    if (s.v5 && state.variant !== V5) continue;
     pctx.strokeStyle = s.color;
     pctx.beginPath();
     samples.forEach((h, k) => {
@@ -336,6 +441,7 @@ function paint(e) {
   if (x < 0 || y < 0 || x >= n || y >= n) return;
   const i = y * n + x;
   const v = +el.brush.value;
+  if (v > C && state.variant !== V5) return;   // O, P, G only exist in v5
   state.cells[i] = state.variant === SEEDS ? (v ? 1 : 0) : v;
   state.fresh[i] = 0;
   render();
@@ -397,7 +503,7 @@ tri.addEventListener('pointerup', () => { draggingTri = false; });
 // ---------- Controls ----------
 const el = {};
 for (const id of ['steps', 'tau', 'dA', 'dB', 'dC', 'dL', 'wA', 'wB', 'wC', 'brush',
-                  'pA', 'pB', 'pC', 'xA', 'xB', 'xC', 'triLegend']) {
+                  'pA', 'pB', 'pC', 'xA', 'xB', 'xC', 'triLegend', 'dG', 'dO', 'dP']) {
   el[id] = document.getElementById(id);
 }
 
@@ -415,7 +521,7 @@ document.getElementById('reseed').addEventListener('click', reseedMissing);
 // the rule (spec section 6); a lone cell would just die, so clumps are 3x3.
 function reseedMissing() {
   const n = state.N, c = state.cells;
-  const present = [false, false, false, false];
+  const present = new Array(NTYPES).fill(false);
   for (let i = 0; i < c.length; i++) present[c[i]] = true;
   const clumps = Math.max(6, Math.round((n * n) / 1500));
   for (let s = A; s <= C; s++) {
@@ -441,9 +547,16 @@ document.getElementById('variant').addEventListener('change', e => {
   state.variant = +e.target.value;
   const seeds = state.variant === SEEDS;
   document.body.classList.toggle('seeds-mode', seeds);
-  const weightedAttacks = state.variant === V3 || state.variant === V41;
+  const weightedAttacks = state.variant === V3 || state.variant === V41 || state.variant === V5;
+  document.body.classList.toggle('v5-mode', state.variant === V5);
   document.body.classList.toggle('v3-mode', weightedAttacks);
   el.triLegend.textContent = weightedAttacks ? 'Attack strengths' : 'Birth weights';
+  if (state.variant !== V5) {
+    // Only v5 has rules for O, P, G: clear any left over from a v5 run
+    const c = state.cells;
+    for (let i = 0; i < c.length; i++) if (c[i] > C) c[i] = EMPTY;
+  }
+  render();
   if (seeds) {
     // Seeds-Life has one species: fold every live cell into state 1
     const c = state.cells;
@@ -466,13 +579,31 @@ function bindSlider(id, fmt, apply) {
 }
 bindSlider('alpha', v => v.toFixed(2), v => { state.alpha = v; });
 bindSlider('seedsMix', v => v.toFixed(2), v => { state.seedsMix = v; });
+// v5 product options. Keep survive-min <= survive-max by moving the other slider.
+const prodLoIn = document.getElementById('prodLo'), prodHiIn = document.getElementById('prodHi');
+function syncProdRange(changed) {
+  let lo = +prodLoIn.value, hi = +prodHiIn.value;
+  if (lo > hi) { if (changed === 'lo') hi = lo; else lo = hi; }
+  prodLoIn.value = lo; prodHiIn.value = hi;
+  state.prodLo = lo; state.prodHi = hi;
+  document.getElementById('prodLoOut').textContent = lo;
+  document.getElementById('prodHiOut').textContent = hi;
+}
+prodLoIn.addEventListener('input', () => syncProdRange('lo'));
+prodHiIn.addEventListener('input', () => syncProdRange('hi'));
+bindSlider('prodKill', v => String(v), v => { state.prodKill = v; });
+document.getElementById('prodBirth').addEventListener('change', e => { state.prodBirth = e.target.checked; });
 bindSlider('speed', v => String(v), v => { state.speed = v; });
 bindSlider('density', v => String(v), v => { state.density = v / 100; });
 
 // ---------- Init ----------
 resize(state.N);
 setWeights([1 / 3, 1 / 3, 1 / 3]);
-// Browsers may restore form values on reload; sync the rule mode to the drop-down
+// Browsers may restore form values on reload; sync state to the controls
+syncProdRange('lo');
+state.prodKill = +document.getElementById('prodKill').value;
+document.getElementById('prodKillOut').textContent = state.prodKill;
+state.prodBirth = document.getElementById('prodBirth').checked;
 document.getElementById('variant').dispatchEvent(new Event('change'));
 randomize();
 requestAnimationFrame(loop);

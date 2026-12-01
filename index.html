@@ -37,6 +37,7 @@
         </label>
         <label>Rule
           <select id="variant">
+            <option value="7">v5 – v4.1 + O, P, G</option>
             <option value="6">v4.1 – v3 + A kills, loose pincer</option>
             <option value="5">v4.0 – v2 + A kills, loose pincer</option>
             <option value="4" selected>v3 – inherited species</option>
@@ -86,12 +87,31 @@
         </div>
       </fieldset>
 
+      <fieldset class="v5-only products">
+        <legend>Products (O, P, G)</legend>
+        <label class="check"><input id="prodBirth" type="checkbox"> Products can be born</label>
+        <small>Off: a product parent counts as its parent species, so newborns are always A, B or C.</small>
+        <label>Survive with at least <output id="prodLoOut">1</output> parent-or-own neighbours
+          <input id="prodLo" type="range" min="0" max="8" value="1">
+        </label>
+        <label>…and at most <output id="prodHiOut">4</output>
+          <input id="prodHi" type="range" min="0" max="8" value="4">
+        </label>
+        <label>Die with <output id="prodKillOut">2</output> or more killer neighbours
+          <input id="prodKill" type="range" min="1" max="9" value="2">
+        </label>
+        <small>Killers: B or P kill G · C or O kill P · A or G kill O. 9 = never killed.</small>
+      </fieldset>
+
       <fieldset>
         <legend>Densities</legend>
         <div class="dens">
           <span class="a species-only">A <output id="dA">0</output><em id="xA" class="extinct" hidden>extinct</em></span>
           <span class="b species-only">B <output id="dB">0</output><em id="xB" class="extinct" hidden>extinct</em></span>
           <span class="c species-only">C <output id="dC">0</output><em id="xC" class="extinct" hidden>extinct</em></span>
+          <span class="o v5-only">O <output id="dO">0</output></span>
+          <span class="p v5-only">P <output id="dP">0</output></span>
+          <span class="g v5-only">G <output id="dG">0</output></span>
           <span>Live <output id="dL">0</output></span>
         </div>
         <canvas id="plot" width="560" height="220"></canvas>
@@ -102,6 +122,9 @@
           <option value="1">A</option>
           <option value="2">B</option>
           <option value="3">C</option>
+          <option value="4" class="v5-only">O</option>
+          <option value="5" class="v5-only">P</option>
+          <option value="6" class="v5-only">G</option>
           <option value="0">Erase</option>
         </select>
       </label>
