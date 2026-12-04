@@ -184,6 +184,10 @@ pub struct V5SweepOpts {
     pub init_species: u8,
     /// recolour this species (1/2/3) of the initial grid into the other two, picked by their weights (0 = off)
     pub init_drop: u8,
+    /// with init_drop: split the dropped cells 50/50 between the other two species instead of by weight
+    pub init_drop_even: bool,
+    /// start with two straight walls: every live cell in the left half (x < L/2) becomes A, in the right half B
+    pub init_halves: bool,
 }
 
 /// Caged test between two states of one replica (one byte per cell, low 3 bits = type) on an l x l torus.
@@ -419,13 +423,17 @@ pub fn run_sweep(points: &[[f64; 3]], alphas: &[f64], seeds: &[u64], gpu: &Gpu, 
                     let x = v5::init_grid(l, models[k].density, seed_key(gs));
                     if isp > 0 { x.into_iter().map(|v| if v != 0 { isp } else { 0 }).collect() } else { x }
                 });
-                if o.init_drop > 0 {
+                if o.init_halves {
+                    // two straight vertical walls on the torus (at x = 0 and x = L/2): live cells left half A, right half B
+                    let x: Vec<u8> = g.iter().enumerate().map(|(i, &v)| if v == 0 { 0 } else if i % l < l / 2 { 1 } else { 2 }).collect();
+                    cells.extend_from_slice(&x);
+                } else if o.init_drop > 0 {
                     // recolour the dropped species into the other two in proportion to this run's weights
                     let d = o.init_drop as usize;
                     let w = chunk[k].0;
                     let oth: Vec<usize> = (1..=3).filter(|&x| x != d).collect();
                     let (wa, wb) = (w[oth[0] - 1], w[oth[1] - 1]);
-                    let pa = if wa + wb > 0.0 { wa / (wa + wb) } else { 0.5 };
+                    let pa = if o.init_drop_even { 0.5 } else if wa + wb > 0.0 { wa / (wa + wb) } else { 0.5 };
                     let key = seed_key(gs);
                     let x: Vec<u8> = g.iter().enumerate().map(|(i, &v)| {
                         if v as usize != d { return v; }
@@ -755,6 +763,10 @@ pub fn run_sweep(points: &[[f64; 3]], alphas: &[f64], seeds: &[u64], gpu: &Gpu, 
                 m.insert("seed".into(), json!(s));
                 if o.init_drop > 0 {
                     m.insert("init_drop".into(), json!(["", "A", "B", "C"][o.init_drop as usize]));
+                    m.insert("init_drop_even".into(), json!(o.init_drop_even));
+                }
+                if o.init_halves {
+                    m.insert("init_halves".into(), json!(true));
                 }
                 if o.init_species > 0 {
                     m.insert("init_species".into(), json!(["", "A", "B", "C"][o.init_species as usize]));

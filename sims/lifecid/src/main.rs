@@ -214,6 +214,12 @@ enum Cmd {
         /// start with no cells of this species (A, B or C): its initial cells are recoloured as the other two, picked by their weights
         #[arg(long)]
         init_drop: Option<String>,
+        /// with --init-drop: split the dropped species' cells 50/50 between the other two (default: by their weights)
+        #[arg(long)]
+        init_drop_even: bool,
+        /// start with two straight walls: live cells in the left half become A, in the right half B (overrides --init-drop)
+        #[arg(long)]
+        init_halves: bool,
         /// track the clusters of one family (A, B or C: the parent with its product) at every settle check
         #[arg(long)]
         track: Option<String>,
@@ -694,7 +700,7 @@ fn main() {
             let v: Vec<f64> = w.split(',').map(|x| x.trim().parse().unwrap()).collect();
             println!("{}", v5proto::trace(l, alpha, [v[0], v[1], v[2]], seeds, tau_max, checkpoints, v5_rule(&rule).0, v5_rule(&rule).1, v5_rule(&rule).2, v5_rule(&rule).3));
         }
-        Cmd::V5sweep { triangle, weights, weights_file, runs_file, alphas, seeds, l, tau_max, bins, snaps, late_snaps, est_from, late_from, est, no_shuffle, max_mb, series_out, rule, settle_window, settle_frac, stop_mono, grid_div, frame_maps, act_every, save_final, init_species, init_drop, track, track_every, save_frames, switch_to, switch_tau, switch_jitter, switch_alpha, save_all_frames, schedule, stop_caged, caged_reach, caged_prey, out } => {
+        Cmd::V5sweep { triangle, weights, weights_file, runs_file, alphas, seeds, l, tau_max, bins, snaps, late_snaps, est_from, late_from, est, no_shuffle, max_mb, series_out, rule, settle_window, settle_frac, stop_mono, grid_div, frame_maps, act_every, save_final, init_species, init_drop, init_drop_even, init_halves, track, track_every, save_frames, switch_to, switch_tau, switch_jitter, switch_alpha, save_all_frames, schedule, stop_caged, caged_reach, caged_prey, out } => {
             let mut pts = vec![];
             if let Some(n) = triangle {
                 pts.extend(rps::triangle(n));
@@ -771,6 +777,8 @@ fn main() {
                     Some("C") => 3,
                     Some(x) => panic!("--init-drop must be A, B or C, got {x}"),
                 },
+                init_drop_even,
+                init_halves,
                 only,
                 track: track.as_deref().map(|f| match f.trim() {
                     "A" => 0,

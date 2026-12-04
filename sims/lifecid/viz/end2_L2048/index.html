@@ -19,7 +19,7 @@ p{margin:0 0 12px;max-width:84ch}
 .scroll{overflow-x:auto}
 figure{margin:16px 0 0}.wide img{display:block;width:100%;min-width:760px;background:#fff;border:1px solid var(--rule);border-radius:4px}
 figcaption{font-size:14px;color:var(--ink2);margin-top:6px}
-.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
 .shots img{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px;background:#f6f7f9}
 .shots img+img{margin-top:6px}
 @media(max-width:820px){.shots{grid-template-columns:1fr 1fr}}
@@ -28,9 +28,9 @@ th,td{padding:5px 10px;border-bottom:1px solid var(--rule);text-align:right;font
 th{border-bottom:1.5px solid var(--ink);vertical-align:bottom}th:first-child,td:first-child{text-align:left}
 </style>
 <div class="band">
-<h1>At the end-2 point on a 2048 board the A gas holds from α = 1 down to 0.950 and fails at 0.945–0.940</h1>
-<p>v7.4, decay 0, w = (0.1180, 0.1341, 0.7480), usual even A/B/C start (density 0.4), L = 2048, 100,000 steps, 8 seeds at each of α = 1.000, 0.9999, 0.999, 0.9985, 0.9975, 0.995, 0.9925, 0.990 and 0.960, 0.955, 0.950, 0.945, 0.940 (104 runs). Same stop rules as the L = 512 end-2 sweep.</p>
-<div class="scroll wide"><figure><img src="activity.png" alt="Left: activity of all 104 runs against step, log scale: a dip near step 100, a bump near 600, then either a second rise as an A gas takes over (at 2,000-5,000 steps near alpha 1, later and more spread at lower alpha) and a flat plateau to step 100,000, or a fade to near zero. Right: steady activity against alpha: 0.080 at alpha 1, 0.073 at 0.990, 0.045 at 0.960, 0.032 at 0.950, 0.024 for the two surviving runs at 0.945, none at 0.940"><figcaption>Left: changed cells per cell per step for every run. Right: mean over the last 20,000 steps; grey dots are single runs, blue the mean of the runs that hold the A gas (steady activity above 0.015) ± standard error. α = 0.965–0.985 not run.</figcaption></figure></div>
+<h1>At the end-2 point on a 2048 board the A gas holds from α = 1 down to 0.950, fails at 0.945–0.920, and a G-armoured three-species gas lives again from 0.910 down</h1>
+<p>v7.4, decay 0, w = (0.1180, 0.1341, 0.7480), usual even A/B/C start (density 0.4), L = 2048, 100,000 steps, 8 seeds at each of α = 1.000, 0.9999, 0.999, 0.9985, 0.9975, 0.995, 0.9925, 0.990, then 0.960, 0.955, 0.950, 0.945, 0.940, then 0.920, 0.910, 0.905, 0.900, 0.895 and 0.890 (152 runs). Same stop rules as the L = 512 end-2 sweep.</p>
+<div class="scroll wide"><figure><img src="activity.png" alt="Left: activity of all 104 runs against step, log scale: a dip near step 100, a bump near 600, then either a second rise as an A gas takes over (at 2,000-5,000 steps near alpha 1, later and more spread at lower alpha) and a flat plateau to step 100,000, or a fade to near zero. Right: steady activity against alpha: 0.080 at alpha 1, 0.073 at 0.990, 0.045 at 0.960, 0.032 at 0.950, 0.024 for the two surviving runs at 0.945, none at 0.940"><figcaption>Left: changed cells per cell per step for every run. Right: mean over the last 20,000 steps; grey dots are single runs, blue the mean of the runs that hold a gas (steady activity above 0.015) ± standard error; blue = runs whose last frame has G (more than 0.5% of cells), yellow = runs without; large dots are the mean of each kind. A red × at zero marks α values where some runs have no gas (steady activity below 0.015), with the count that do. α = 0.965–0.985 not run.</figcaption></figure></div>
 <h2>What happens</h2>
 <p><b>Every run starts the same way.</b> Activity falls to about 0.005 by step 100 and has a bump near step 600. What follows decides the run: either an A gas takes over the board and the activity rises to a plateau that stays flat to step 100,000, or nothing takes over and the board freezes into B debris and crystal.</p>
 <p><b>The A takeover gets later and rarer as α falls.</b> Near α = 1 it comes at steps 2,000–5,000 in almost every run; at 0.960 around step 10,000; at 0.950 between 10,000 and 20,000, in all 8 runs; at 0.945 in only 2 of 8 runs (seeds 2 and 7, after 20,000 steps); at 0.940 in none. The other runs at 0.945–0.940 met the quiet stop between steps 7,400 and 94,400, or flicker below 0.006.</p>
@@ -50,17 +50,31 @@ th{border-bottom:1.5px solid var(--ink);vertical-align:bottom}th:first-child,td:
 <tr><td>0.955</td><td>8 / 8</td><td>0.0392 ± 0.0006</td><td>16–19%</td><td>4.3</td></tr>
 <tr><td>0.950</td><td>8 / 8</td><td>0.0320 ± 0.0005</td><td>13–15%</td><td>4.5</td></tr>
 <tr><td>0.945</td><td>2 / 8</td><td>0.0235 ± 0.0012</td><td>10–11%</td><td>4.4</td></tr>
-<tr><td>0.940</td><td>0 / 8</td><td>–</td><td>0–1%</td><td>–</td></tr></tbody></table></div>
+<tr><td>0.940</td><td>0 / 8</td><td>–</td><td>0–1%</td><td>–</td></tr>
+<tr><td>0.920</td><td>0 / 8 (all quiet by step 19,600–31,700)</td><td>–</td><td>0–0.2%</td><td>–</td></tr>
+<tr><td>0.910</td><td>5 / 8 with G (+3 Y/B runs at 0.008–0.010)</td><td>0.052 ± 0.001</td><td>–</td><td>4.6</td></tr>
+<tr><td>0.905</td><td>8 / 8: 6 with G, 2 Y/B only</td><td>0.060 (with G) · 0.025 (Y/B)</td><td>–</td><td>4.5</td></tr>
+<tr><td>0.900</td><td>8 / 8: 7 with G, 1 Y/B only</td><td>0.065 · 0.035</td><td>16–32%</td><td>4.6</td></tr>
+<tr><td>0.895</td><td>8 / 8: 6 with G, 2 Y/B only</td><td>0.071 · 0.045</td><td>–</td><td>4.4</td></tr>
+<tr><td>0.890</td><td>8 / 8: 6 with G, 2 Y/B only</td><td>0.076 · 0.053</td><td>–</td><td>4.6</td></tr></tbody></table></div>
 <h2>Boards at the end</h2>
 <div class="shots">
 <figure><img src="a1.0_s0_t100000.png" alt="Whole board, alpha 1, seed 0"><img src="a1.0_s0_t100000_crop.png" alt="Crop"><figcaption>α = 1.000, seed 0: A gas (yellow) around G crystal pieces (green); 12% A, 6% G.</figcaption></figure>
 <figure><img src="a0.950_s0_t100001.png" alt="Whole board, alpha 0.950, seed 0"><img src="a0.950_s0_t100001_crop.png" alt="Crop"><figcaption>α = 0.950, seed 0: the same phase, thinner; 6% A, 1.5% G.</figcaption></figure>
 <figure><img src="a0.945_s7_t100000.png" alt="Whole board, alpha 0.945, seed 7"><img src="a0.945_s7_t100000_crop.png" alt="Crop"><figcaption>α = 0.945, seed 7: one of the two runs where the A gas started.</figcaption></figure>
+<figure><img src="a0.900_s1_t100001.png" alt="Whole board, alpha 0.900, seed 1"><img src="a0.900_s1_t100001_crop.png" alt="Crop"><figcaption>α = 0.900, seed 1: the mixed B/A/C gas below the dead window.</figcaption></figure>
+<figure><img src="a0.920_s0_t31700.png" alt="Whole board, alpha 0.920, seed 0"><img src="a0.920_s0_t31700_crop.png" alt="Crop"><figcaption>α = 0.920, seed 0: frozen B debris, quiet from step 19,900.</figcaption></figure>
 <figure><img src="a0.940_s1_t100001.png" alt="Whole board, alpha 0.940, seed 1"><img src="a0.940_s1_t100001_crop.png" alt="Crop"><figcaption>α = 0.940, seed 1: no takeover; B debris (2%) with traces of A.</figcaption></figure>
 </div>
 <p style="font-size:14px;color:var(--ink2);margin-top:6px">Whole boards shown at 768 px (commonest type per 2 × 2 block); crops are the central 256 × 256 cells at full resolution.</p>
 <h2>What kind of transition</h2>
 <p>Two things happen at once as α falls. The A gas itself gets weaker: its steady activity falls about linearly, and extended in a straight line it would reach zero near α ≈ 0.93. And it gets harder to start: the takeover comes later, and below 0.950 most runs freeze first. At 0.945 the gas that did start still runs at 0.024, well above zero, so the runs die because the gas never starts, not because it fades out. That points to a nucleation-limited (first-order-like) end of the A gas near α ≈ 0.945 at this board size and run length, rather than a critical point with power-law decay.</p>
+<p><b>Below the dead window there are two gases, told apart by G.</b> From α = 0.890 to 0.910 every run keeps a moving gas (spread R 4.4–4.6), and each run settles into one of two kinds (blue and yellow in the plot):</p>
+<ul class="find" style="padding-left:1.2em">
+<li><b>A G-armoured gas of B, Y and R</b> (G 2–4% of cells, R 0.5–2.6%), in 5–7 of 8 runs at each α. Its activity falls smoothly from 0.076 at α = 0.890 to 0.052 at 0.910, then every run is frozen at 0.920: from 0.052 to zero within Δα = 0.01, an abrupt end.</li>
+<li><b>A two-colour Y/B gas with no G and no R</b>, in the other 1–3 runs: plain two-colour asynchronous Life. Its activity falls 0.053, 0.045, 0.035, 0.025 at α = 0.890–0.905 and is 0.008–0.010 at 0.910 (3 runs, still moving): the steady fade into plain Life's α<sub>c</sub> ≈ 0.91.</li>
+</ul>
+<p>Which kind a run gets is decided early, by whether any G survives the first few thousand steps. So at L = 2048 the end-2 point has three active regimes: the Y/B Life gas, which fades out at α<sub>c</sub> ≈ 0.91 like plain Life; the G-armoured three-species gas, which holds its activity up to 0.910 and is gone by 0.920; and, after a frozen window (every run quiet at 0.920 and 0.940), the Y gas around G from about 0.945 up.</p>
 <p>The same picture explains the L = 512 results: a quarter-size board for a fifth of the time gives the A gas far fewer chances to start, so it failed from about 0.94 and only sometimes started near α = 1.</p>
 <p><b>Test that would settle it:</b> take boards that already hold the A gas at α = 0.950 and switch them to α = 0.940, 0.935, 0.930 (the engine's alpha switch). If the gas survives below 0.945 once it exists, the boundary at 0.945 is about starting it (hysteresis), and the gas's own end is lower, near where its activity extrapolates to zero.</p>
 <p style="font-size:14px;color:var(--ink2);margin-top:14px">Runs: configs/end2_test2_L2048.sh and end2_test2b_L2048.sh → D:/TriLife/runs/crit/end2_L2048. Analysis: analysis/end2_L2048.py, analysis/burst_motion.py.</p>

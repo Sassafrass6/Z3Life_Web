@@ -16,8 +16,12 @@ PAGES = [
      "w = (0.1180, 0.1341, 0.7480), the cycling end of the hidden-order line: the gas dies between α = 0.90 and 0.92, every run is "
      "frozen at 0.94, and activity returns from 0.95 toward α = 1.", "sweep.png"),
     ("end2big", "viz/end2_L2048", "End-2 at L 2048",
-     "w = (0.1180, 0.1341, 0.7480) on a 2048 board for 100,000 steps: a steady moving A gas holds from α = 1 down to 0.950 "
-     "and fails at 0.945–0.940 because it no longer gets started, not because it fades.", "a1.0_s0_t100000_crop.png"),
+     "w = (0.1180, 0.1341, 0.7480) on a 2048 board for 100,000 steps: a steady moving A gas holds from α = 1 down to 0.950; "
+     "every run freezes at 0.920–0.940; below that a G-armoured three-species gas and a fading Y/B Life gas.", "a1.0_s0_t100000_crop.png"),
+    ("abcoexist", "viz/ab_coexist_tab", "Blue/yellow coexistence",
+     "Fixed weights, random starts: yellow and blue coexist only where w_C is the largest weight (36 of 23,368 runs, 0 of 34,934 "
+     "elsewhere). On the user's paths, B domains left behind are metastable: fixed size, dying one at a time, half-life ~1,400 steps.",
+     "s882_grid.png"),
     ("densecrit", "viz/densecrit", "Dense α map",
      "The whole v7.4 triangle at α = 0.85–1.0 (dense windows 0.900–0.920 and 0.940–0.960): above plain Life's α_c = 0.910 a third of "
      "runs freeze, the mixed gas thins to a minimum at α ≈ 0.94, then grows back toward α = 1 in a pocket near w ≈ (0.5, 0.1, 0.4).", "map_mixed.png"),
@@ -46,7 +50,7 @@ import re
 
 NAVRE = re.compile(r'<nav class="nav" aria-label="Related pages">.*?</nav>', re.S)
 # artifacts that are tabs here (their originals) and the collection itself: not repeated as external links
-SELF = {"Jv7ctun2kKpz81bxwmi4FJ", "QNtyCN6bHxGzVQYtigi7fY", "TP7PYmQMcjiUj3WyezyrzG", "HKf7yoSS9wNjucoaQW1qEh", "Bxf3thnQM41ipiXfWmWEdu"}
+SELF = {"Jv7ctun2kKpz81bxwmi4FJ", "5kcE1uWYeh1wxEBN2cAThJ", "QNtyCN6bHxGzVQYtigi7fY", "TP7PYmQMcjiUj3WyezyrzG", "HKf7yoSS9wNjucoaQW1qEh", "Bxf3thnQM41ipiXfWmWEdu"}
 EXTERNAL = []   # (label, url) gathered from the pages' own "TriLife v7.4 pages" rows, filled before the bar is drawn
 
 

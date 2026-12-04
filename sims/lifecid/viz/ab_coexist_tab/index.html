@@ -1,0 +1,275 @@
+<title>Blue/yellow coexistence</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research note for the TriLife project
+   IDEA a scientific plate: large figure, numbered findings, callouts in two inks
+   PICTURE the weight triangle with every tested point; the coexistence points sit only in the w_C-largest region
+   COLOUR white ground, ink #10131a, carmine #c1121f for the w_C region / claim, prussian #0b4f8a for data; night #0f1217
+   TYPE Literata 600 display + Inter text
+   LAYOUT laptop: title and key figures across the top, triangle left with stats table right; phone: stacked title, triangle, table */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaef);--mute:light-dark(#555b66,#a3a9b5);--rule:light-dark(#dfe2e8,#2a2f38);--car:light-dark(#c1121f,#ff6b6b);--pru:light-dark(#0b4f8a,#7fb6ea);--panel:light-dark(#f5f7fa,#171b22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:Literata,Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(23px,2.6vw,30px);margin-bottom:12px;max-width:34ch}
+h3{font-size:19px;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:18px;margin-top:14px;max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:12px 24px;margin-top:24px;border-top:1px solid var(--rule);padding-top:16px}
+.figs b{display:block;font-family:Literata,Georgia,serif;font-size:clamp(28px,3.4vw,38px);line-height:1;white-space:nowrap}
+.figs span{color:var(--mute);font-size:14px}
+.car{color:var(--car)}.pru{color:var(--pru)}
+.split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+.plate{background:#fff;border:1px solid var(--rule);border-radius:6px;padding:8px}
+.plate img{display:block;width:100%;height:auto}
+figure{margin:0}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:70ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.hl td{color:var(--car);font-weight:600}
+.alt{background:var(--panel)}
+ol.find{padding-left:1.2em;margin:0}
+ol.find li{margin-bottom:10px;max-width:70ch}
+code{font-size:14px;overflow-wrap:anywhere}
+.note{border-left:3px solid var(--car);padding:4px 0 4px 14px;margin:14px 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<section class="band">
+<div class="wrap">
+<h1>Blue/yellow coexistence needs a dominant w<sub>C</sub></h1>
+<p class="lede">With fixed weights and a random start, yellow A and blue B never coexist for more than about 400 steps unless w<sub>C</sub> is the largest weight. Near the A–B edge, where your paths go, coexistence only exists because the weights changed mid-run.</p>
+<div class="figs">
+<div><b class="car">0 / 34,934</b><span>runs with w<sub>C</sub> not largest that reach 1,000 steps of coexistence</span></div>
+<div><b class="pru">36 / 23,368</b><span>runs with w<sub>C</sub> largest that do</span></div>
+<div><b>p ≈ 5×10⁻¹⁵</b><span>Fisher's exact test, one-sided</span></div>
+<div><b>368 steps</b><span>longest coexistence with w<sub>C</sub> not largest (2,852 with it)</span></div>
+</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap split">
+<figure>
+<div class="plate"><img src="triangle.png" alt="Weight triangle with 5,151 tested points; all 33 points with 1,000-step blue/yellow coexistence lie in the shaded region where w_C is the largest weight, mostly near the line w_A = w_B"></div>
+<figcaption>Each dot is one weight point in the dense α 0.70 map, coloured by the longest coexistence stretch among its seeds. The shaded kite is where w<sub>C</sub> is the largest weight. All 33 coexistence points are inside it, and most sit close to the line w<sub>A</sub> = w<sub>B</sub>.</figcaption>
+</figure>
+<div>
+<h2>The test, region by region</h2>
+<div class="scroll"><table>
+<thead><tr><th>Region</th><th class="n">Runs</th><th class="n">Hits</th><th class="n">95% upper bound</th><th class="n">Points with a hit</th></tr></thead>
+<tbody>
+<tr><td>w<sub>C</sub> largest</td><td class="n">23,368</td><td class="n">36</td><td class="n">—</td><td class="n">33 / 1,700</td></tr>
+<tr class="hl"><td>w<sub>C</sub> not largest</td><td class="n">34,934</td><td class="n">0</td><td class="n">0.009%</td><td class="n">0 / 3,451</td></tr>
+<tr><td>… and w<sub>A</sub> &lt; w<sub>B</sub> (B can compete)</td><td class="n">21,258</td><td class="n">0</td><td class="n">0.014%</td><td class="n">0 / 1,717</td></tr>
+<tr><td>… near the A–B edge (w<sub>C</sub> ≤ 0.15)</td><td class="n">10,736</td><td class="n">0</td><td class="n">0.028%</td><td class="n">0 / 1,496</td></tr>
+</tbody></table></div>
+<p style="margin-top:14px">A <b>hit</b> is one unbroken stretch of at least 1,000 steps in which A and B are both at least 2% of the board, the minority is at least 20% of the majority, everything else is under 25% of A+B, and the board is still changing (activity above 0.02).</p>
+<p>The upper bounds are one-sided 95% Clopper–Pearson limits. The point-level count (0 of 3,451 points, upper bound 0.09%) avoids treating seeds at the same weights as independent. Lowering the bar to 500 steps gives 60 hits with w<sub>C</sub> largest and still 0 without.</p>
+<p>Hits reach right up to the boundary: the margin w<sub>C</sub> − max(w<sub>A</sub>, w<sub>B</sub>) runs from 0.02 to 0.92, median 0.37. This grid can't say whether the cutoff is exactly that line or just inside it.</p>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap split">
+<div>
+<h2>Why w<sub>C</sub> matters even after C is gone</h2>
+<p>Every attack succeeds with probability <i>attacker's weight ÷ largest weight</i> (<code>attackProbs()</code> in main.js). A's attack on B therefore succeeds with w<sub>A</sub> / max(w).</p>
+<ol class="find">
+<li><b>On the A–B edge</b>, max(w) is w<sub>A</sub> or w<sub>B</sub>, so A attacks at full or nearly full strength. Nothing attacks A, because C is missing. A wins.</li>
+<li><b>When w<sub>C</sub> is largest</b>, A's attack drops to w<sub>A</sub> / w<sub>C</sub>, about 0.34 at (0.20, 0.22, 0.58). If C dies out early, no red crystal forms and B can hold its ground.</li>
+<li><b>Coexistence also needs w<sub>A</sub> ≲ w<sub>B</sub></b>, so that B wins one-against-one births. That's why the hits hug the w<sub>A</sub> = w<sub>B</sub> line.</li>
+</ol>
+<p>So the birth contest is piecewise: only the side of each tie line matters. But predation strength varies smoothly through 1/max(w). That smooth dependence is the continuous "field" that a later Ising test can tune.</p>
+</div>
+<figure>
+<div class="plate"><img src="ab_counter.png" alt="Four final frames at step 4,000 with large blue and yellow domains coexisting"></div>
+<figcaption>Fixed-weight runs from a random start at step 4,000 (256²). Left to right: (0.03, 0.03, 0.94), (0.20, 0.22, 0.58), (0.22, 0.37, 0.41) with small G-armoured O+C islands, and (0.24, 0.25, 0.51).</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>How your path reached coexistence: seed 882952</h2>
+<p>Settings: v7.4 rules, 512², α 0.70, δ 0, density 40%. The path's 54 lines (538 steps) were replayed in the app engine, then held at the last point for 5,000 steps.</p>
+<div class="split">
+<figure>
+<div class="plate"><img src="s882_grid.png" alt="Six frames: yellow gas at step 130, blue domains flood in by step 190, yellow retakes at 250, then shrinking blue domains at 538, 1508 and 3306"></div>
+<figcaption>Steps 130, 190, 250 (top) and 538, 1,508, 3,306 (bottom). Pulling toward B floods the board with blue in about 58 steps. Swinging toward A takes it back in about 45 steps. At the end point the blue domains are metastable.</figcaption>
+</figure>
+<div>
+<h3 style="margin-top:0">Counts for checking against the app</h3>
+<div class="scroll"><table>
+<thead><tr><th class="n">Step</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">O</th><th class="n">P</th><th class="n">G</th></tr></thead>
+<tbody>
+<tr><td class="n">50</td><td class="n">74,839</td><td class="n">13,057</td><td class="n">1,183</td><td class="n">2,386</td><td class="n">40</td><td class="n">2,520</td></tr>
+<tr><td class="n">100</td><td class="n">78,690</td><td class="n">4,974</td><td class="n">361</td><td class="n">429</td><td class="n">2</td><td class="n">819</td></tr>
+<tr><td class="n">200</td><td class="n">37,648</td><td class="n">41,633</td><td class="n">86</td><td class="n">29</td><td class="n">1</td><td class="n">93</td></tr>
+<tr><td class="n">250</td><td class="n">64,703</td><td class="n">17,632</td><td class="n">248</td><td class="n">313</td><td class="n">0</td><td class="n">1,944</td></tr>
+<tr><td class="n">538</td><td class="n">71,554</td><td class="n">5,949</td><td class="n">69</td><td class="n">127</td><td class="n">0</td><td class="n">78</td></tr>
+</tbody></table></div>
+<h3>Metastable, not Ising</h3>
+<p>The end point (0.3708, 0.5038, 0.1254) sits in the band w<sub>A</sub> &lt; w<sub>B</sub> &lt; 2w<sub>A</sub>. B domains keep a fixed size of about 25–30 cells and die one at a time (31 → 4) with no merging. B decays exponentially with a half-life of about 1,400 steps, the signature of escape from a metastable state. B also stays proportional to wall length (about 1.2 B cells per wall pixel).</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap split">
+<figure>
+<div class="plate"><img src="b_decay.png" alt="B cells over time on a log scale for four hold weights"></div>
+<figcaption>B cells after the switch (log scale). The three edge runs branch from the same step-197 board, where A ≈ B ≈ 39.5k.</figcaption>
+</figure>
+<div>
+<h2>On the A–B edge the field jumps and never crosses zero</h2>
+<div class="scroll"><table>
+<thead><tr><th>Hold weights</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td>(0.501, 0.499, 0)</td><td>A takes over fast; only A and G left at step 932</td></tr>
+<tr><td>(1/2, 1/2, 0)</td><td>A wins from all three branches (A ahead, equal, B ahead); B extinct by about step 1,600–2,500</td></tr>
+<tr><td>(0.499, 0.501, 0)</td><td>A still gains, then nearly stalls: about a dozen large B domains (~100 cells across), half-life about 9,000 steps</td></tr>
+</tbody></table></div>
+<p style="margin-top:14px">At the exact tie, births are a coin flip but predation still favours A, because nothing on the edge eats A. Moving across the tie changes the <i>speed</i> of A's win by more than ten times; it doesn't change who wins. This is still to be settled: from a random start the edge scan had B winning just below w<sub>A</sub> = 1/2, so that side may be bistable.</p>
+</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap split">
+<div>
+<h2>Seed 866192: a crystal eaten by its own gas</h2>
+<p>Your 103-line path (924 steps) ends with an orange O+C crystal. About 25 red C-gas droplets nucleate in it around steps 840–880, and yellow pockets either turn red or get green G armour. Both phases belong to the C family, so this is an order–disorder transition: crystal versus gas.</p>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Ising at coexistence</th><th>This run (6,000-step hold)</th></tr></thead>
+<tbody>
+<tr><td>Phase fractions</td><td>fixed</td><td>gas 8% → 34%</td></tr>
+<tr><td>Domain count</td><td>falls</td><td>~25 for 2,500 steps, then 12 by merging</td></tr>
+<tr><td>Wall length</td><td>falls as t<sup>−½</sup></td><td>roughly flat</td></tr>
+<tr><td>Losing phase</td><td>—</td><td>O falls linearly, ~6,000 cells per 1,000 τ</td></tr>
+</tbody></table></div>
+<p style="margin-top:14px">A constant conversion rate along a roughly constant wall means fixed-speed walls, about 0.002 cells per step: a field-driven front, not zero-field coarsening.</p>
+</div>
+<figure>
+<div class="plate"><img src="s866_grid.png" alt="Six frames: orange crystal with yellow pockets, then red gas droplets growing and merging"></div>
+<figcaption>Steps 500, 700, 924 (top: end of path) and 2,098, 3,692, 6,924 (bottom: hold at (0.3221, 0.5155, 0.1623)).</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>The Ising test: at zero field the walls behave like Ising walls</h2>
+<p>This is the test the note below put on hold, run on Dec 3. Weights on the line w<sub>A</sub>/w<sub>B</sub> = 0.95, so B wins one-against-one births, while raising w<sub>C</sub> weakens A's predation through w<sub>A</sub>/max(w). The field is set by p<sub>A</sub> = w<sub>A</sub>/w<sub>C</sub>, from 0.03 to 0.9. Starts hold A and B only (no C), v7.4 rules, α 0.70, 256² unless stated, browser engine (<code>tools/traj_run.js</code>).</p>
+<ol class="find">
+<li><b>The field is weak, favours A, and never changes sign.</b> After 3,000 steps the order parameter m = (A+G − B−P)/(A+G+B+P) is −0.02 ± 0.24 at p<sub>A</sub> = 0.03 and +0.19 ± 0.15 at p<sub>A</sub> = 0.9 (10 seeds each; Mann–Whitney p ≈ 0.03). No p<sub>A</sub> on the line gives a B-favoured state, so there is no crossing to sit on. The zero-field end is p<sub>A</sub> → 0, where A barely preys on B: two-colour asynchronous Life with majority inheritance.</li>
+<li><b>There, domains coarsen like Ising, not like a voter model.</b> On 512² boards (6 seeds, 20,000 steps) the domain length grows as a power of time, with a local exponent that rises from 0.27 (100–1,000 steps) to 0.35 (1,000–5,000) and 0.38 ± 0.04 (3,000–20,000). It is still rising toward the Ising ½ at the end of the runs; a voter model would give a length growing only like ln t.</li>
+<li><b>Droplets shrink by surface tension.</b> A disc of one colour placed in the other shrinks and vanishes; its lifetime grows as R<sub>0</sub><sup>1.69</sup> over R<sub>0</sub> = 20–50 (15 of 16 droplets finished). Curvature-driven, non-conserved (Ising model A) dynamics gives R<sub>0</sub><sup>2</sup>; conserved dynamics gives R<sub>0</sub><sup>3</sup>. T/R<sub>0</sub><sup>2</sup> stays at 5–8 while T/R<sub>0</sub><sup>3</sup> falls fourfold, so model A fits.</li>
+</ol>
+<div class="split" style="margin-top:18px">
+<figure><div class="plate"><img src="ising_coarsen.png" alt="Domain length against step on log axes for six 512 by 512 runs at zero field, bending upward from slope 0.27 to 0.38, below the t to the one-half Ising line"></div>
+<figcaption>Domain length L<sub>w</sub> = 2/(wall density) of the coarse colour field against step, 512², p<sub>A</sub> = 0.03, 6 seeds. Dashed: t<sup>½</sup>.</figcaption></figure>
+<figure><div class="plate"><img src="ising_droplets.png" alt="Droplet lifetime against initial radius, log axes: the mean follows R0 to the power 1.69, between the R0 squared Ising guide and the R0 cubed conserved guide"></div>
+<figcaption>Lifetime of a disc of one colour in the other against its starting radius, 256², p<sub>A</sub> = 0.03, A and B discs, 2 seeds each.</figcaption></figure>
+</div>
+<div class="split" style="margin-top:18px">
+<figure><div class="plate"><img src="ising_field.png" alt="m after 3000 steps against p_A: single seeds scattered between minus 0.15 and plus 0.45, pooled means minus 0.02 at p_A 0.03 and plus 0.19 at p_A 0.9"></div>
+<figcaption>m after 3,000 steps against the field p<sub>A</sub>. Grey: single seeds; blue: pooled ends (with standard error).</figcaption></figure>
+<div>
+<h3 style="margin-top:0">How this fits the metastable B domains above</h3>
+<p>Both point the same way: walls between the colours carry a surface tension, so small domains of the losing colour shrink and do not merge. Away from zero field (the seed-882952 end point) the field adds a drive, B domains stop at a fixed size and die one at a time: metastable. At zero field there is no drive, and the domains coarsen with curvature, as in Ising model A.</p>
+<p><b>Still open:</b> 1024² boards and more seeds to pin the coarsening exponent (it had not settled at 0.5 by 20,000 steps); the half-and-half start at (0.499, 0.501, 0) run to 30,000 steps with a random-start control, to test the bistability.</p>
+<p style="font-size:14px;color:var(--mute)">Runs: <code>runs/ising_line</code> (pA*, drift_*, big_pA0.03, life_*). Scripts: <code>analysis/ising_line.py</code>, <code>droplet.py</code>, <code>droplet_life.py</code>, figures <code>ising_line_figs.py</code>. The earlier note gave p = 0.002 for the field test; recomputed here from the same 20 runs, two-sided, p ≈ 0.03.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>A Y/B Ising gas: the weights, then α from 0.85 to 1</h2>
+<p>Dec 4, lifecid GPU engine (not the browser engine used above). Every run starts with Y and B only: the usual 40% random start, with the R cells split 50/50 into Y and B (<code>--init-drop C --init-drop-even</code>), so the start favours neither colour. v7.4, decay 0.</p>
+<h3>Step 1: where Y and B coexist at α = 0.70</h3>
+<div class="split">
+<figure><div class="plate"><img src="yb_search.png" alt="Grid of w_Y/w_B from 0.5 to 1.0 against w_R from 0 to 0.5: B wins at ratio 0.5 (except two points), Y wins at ratio 1.0, all points in between keep both colours with m between +0.23 and +0.55; the point (0.9, 0.5) has the smallest m and is outlined"></div>
+<figcaption>m = (Y+G − B−P)/(Y+G+B+P) after 10,000 steps, mean of 8 seeds at L = 256. B / Y: every seed ended with that colour alone. Outlined: the point used below.</figcaption></figure>
+<div>
+<ol class="find">
+<li><b>Below or on the w<sub>Y</sub> = w<sub>B</sub>/2 vote tie, B wins at once</b> (one colour left within 44–71 steps). <b>On the w<sub>Y</sub> = w<sub>B</sub> tie, Y wins</b> within 800–1,400 steps.</li>
+<li><b>Everywhere between the two ties, both colours last the whole run</b>, but m drifts toward Y (+0.23 to +0.55 by 10,000 steps), and the B minority dies slowly (half-lives 2,000–8,000 steps where a fit works). This band is the metastable region: the same weak, Y-favouring field as on the Ising line above.</li>
+<li><b>w<sub>R</sub> does nothing until it is the largest weight</b> (the rows w<sub>R</sub> = 0–0.3 are identical seed by seed): with no R cells it only enters through max(w). At w<sub>R</sub> = 0.5 the drift is weakest.</li>
+<li>Chosen point: <b>w = (0.2368, 0.2632, 0.5)</b>, w<sub>Y</sub>/w<sub>B</sub> = 0.9, the weakest drift (m +0.11 at 1,000 steps, +0.23 at 10,000).</li>
+</ol>
+</div>
+</div>
+<h3>Step 2: α from 0.850 to 1.000 at that point, L = 1024</h3>
+<figure><div class="plate"><img src="yb_alpha.png" alt="Three panels: (a) activity of all runs against step, flat plateaus at 0.104, 0.077 and 0.038 for alpha 0.85, 0.875 and 0.90 and decay to zero for 0.925 and above; (b) steady activity against alpha dropping to zero between 0.90 and 0.925; (c) end m against alpha: +0.22 at 0.85, then near zero (−0.01 to −0.07) from 0.875 on"></div>
+<figcaption>8 seeds per α, 50,000 steps, stop when one colour is left or the board settles. Dashed: plain asynchronous Life's α<sub>c</sub> = 0.910. Error bars: standard error over seeds.</figcaption></figure>
+<div class="scroll" style="margin-top:14px"><table>
+<thead><tr><th>α</th><th>How runs ended</th><th class="n">Steady activity</th><th class="n">m at the end</th><th class="n">Spread R (gas test)</th></tr></thead>
+<tbody>
+<tr><td>0.850</td><td>8 at the 50k cap</td><td class="n">0.104</td><td class="n">+0.22 ± 0.06</td><td class="n">3.9</td></tr>
+<tr class="hl"><td>0.875</td><td>8 at the cap</td><td class="n">0.077</td><td class="n">−0.01 ± 0.05</td><td class="n">4.2</td></tr>
+<tr class="hl"><td>0.900</td><td>8 at the cap</td><td class="n">0.038</td><td class="n">−0.04 ± 0.05</td><td class="n">4.8</td></tr>
+<tr><td>0.925</td><td>8 settled, steps 10,600–19,000</td><td class="n">0</td><td class="n">−0.07 ± 0.01</td><td class="n">–</td></tr>
+<tr><td>0.950–1.000</td><td>all settled, steps 4,100–8,900</td><td class="n">0</td><td class="n">−0.03 to −0.07</td><td class="n">–</td></tr>
+</tbody></table></div>
+<ol class="find" style="margin-top:14px">
+<li><b>The gas dies between α = 0.900 and 0.925</b>, with plain Life's α<sub>c</sub> ≈ 0.91; from 0.925 every run freezes into Y and B debris (about 1.2–1.5% of cells each). No gas comes back near α = 1 here (the gas that returned near 1 at the end-2 point was Y with G, and there is no G on this board).</li>
+<li><b>The field switches off as α rises.</b> At 0.850 the board ends Y-rich (m = +0.22), as at α = 0.70. At 0.875 and 0.900 m is zero within error while both colours stay in a moving gas (spread R 4.2–4.8: a gas, not oscillators).</li>
+<li><b>So α ≈ 0.875–0.900 is a Y/B Ising gas at effectively zero field, just below where the gas dies</b>: the place for the Ising tests (Binder cumulant against L, coarsening exponent, droplet lifetimes, wall spectra). Why the drift vanishes with asynchrony is not yet understood.</li>
+</ol>
+<p style="font-size:14px;color:var(--mute)">Configs: <code>configs/yb_ising_search.sh</code> (grid <code>yb_ising_grid.txt</code>), <code>configs/yb_ising_alpha.sh</code>. Data: <code>D:/TriLife/runs/yb_ising</code>. Analysis: <code>analysis/yb_search.py</code>, <code>burst_motion.py</code>, figures <code>yb_ising_figs.py</code>. Flat walls: next section.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Flat Y/B walls: a capillary-wave spectrum, but the walls roughen faster than Ising walls</h2>
+<p>To measure the surface tension, each run starts with the left half of the board Y and the right half B (<code>--init-halves</code>): two straight walls on the periodic board. L = 1024, α = 0.70, 16 seeds, 5,000 steps, a frame every ~20 steps, at three fields: the zero-field end of the Ising line (p<sub>Y</sub> = 0.03, the same weights as the droplets above), the point chosen above, and p<sub>Y</sub> = 0.9. Each wall's height h(y) is read row by row from the coarse (9 × 9) colour field.</p>
+<figure><div class="plate"><img src="yb_walls.png" alt="(a) wall-height spectrum on log axes for three fields, all nearly identical: flat at low q, slope close to minus 2 between q 0.05 and 0.2, steeper above; (b) squared wall width against step, growing faster than the Edwards-Wilkinson t to the one-half and close to the KPZ t to the two-thirds guide"></div>
+<figcaption>(a) S(q) = |h<sub>q</sub>|²/L at step 5,000, mean over 16 seeds and both walls; dashed: q<sup>−2</sup>. Shaded: wavelengths below the 9-cell smoothing. (b) Mean squared wall width against step.</figcaption></figure>
+<div class="scroll" style="margin-top:14px"><table>
+<thead><tr><th>Field</th><th class="n">Spectrum slope, q 0.05–0.2</th><th class="n">T<sub>eff</sub>/σ (cells)</th><th class="n">μσ, wall fit (cells²/step)</th><th class="n">Width² growth exponent</th><th class="n">Wall drift (cells/step)</th></tr></thead>
+<tbody>
+<tr><td>p<sub>Y</sub> = 0.03 (0.028, 0.030, 0.942)</td><td class="n">−2.11</td><td class="n">7.2</td><td class="n">0.28</td><td class="n">0.69</td><td class="n">+0.0002</td></tr>
+<tr><td>(0.237, 0.263, 0.5)</td><td class="n">−2.12</td><td class="n">7.7</td><td class="n">0.24</td><td class="n">0.72</td><td class="n">+0.0003</td></tr>
+<tr><td>p<sub>Y</sub> = 0.9 (0.316, 0.333, 0.351)</td><td class="n">−2.07</td><td class="n">8.4</td><td class="n">0.25</td><td class="n">0.74</td><td class="n">+0.0008</td></tr>
+</tbody></table></div>
+<ol class="find" style="margin-top:14px">
+<li><b>The walls carry a surface tension.</b> Over wavelengths of about 30–120 cells the height spectrum falls as q<sup>−2.1</sup>, the capillary-wave form: bending a wall costs in proportion to its stretched length. Longer waves have not filled in by step 5,000 (the flat part at low q), shorter ones are cut by the smoothing. The ratio T<sub>eff</sub>/σ is 7–8 cells at all three fields (fit errors ±0.02 are statistical only).</li>
+<li><b>But the walls roughen faster than an Ising wall.</b> The squared width grows as t<sup>0.69–0.74</sup>, i.e. a growth exponent β ≈ 0.35–0.37. An equilibrium (Edwards–Wilkinson) wall gives β = ¼; the driven, non-equilibrium KPZ class gives ⅓, close to what we see. KPZ walls have the same q<sup>−2</sup> spectrum, so (1) and (2) agree.</li>
+<li><b>Mobility × tension does not match the droplets.</b> Fitting the spectrum's growth with the Edwards–Wilkinson form gives μσ ≈ 0.24–0.28 cells²/step; the shrinking droplets at the same p<sub>Y</sub> = 0.03 weights gave 0.06–0.10 (browser engine, L = 256), three to four times less. For equilibrium Ising model A the two would agree. Since the walls are KPZ-like, the EW fit is only approximate, but a factor 3–4 is beyond that.</li>
+<li><b>Flat walls barely move, even with the field.</b> Wall drift is at most 0.0008 cells/step (4 cells in 5,000 steps) at p<sub>Y</sub> = 0.9. So the Y-favouring drift of mixed starts does not come from straight walls advancing; it must come from curved walls or the dying of small B domains. Not yet tested.</li>
+</ol>
+<p><b>Reading so far:</b> the Y/B interface has a real surface tension, as an Ising wall does, but it is a driven interface (KPZ-like roughening, mobility not matching the droplets). The next checks: the same walls at α = 0.875–0.900 (where the mixed-start field vanished), longer runs so the low-q modes fill in, and droplets in the lifecid engine at L = 1024 so both μσ estimates come from one engine.</p>
+<p style="font-size:14px;color:var(--mute)">Config: <code>configs/yb_walls.sh</code> (engine option <code>--init-halves</code>). Data: <code>D:/TriLife/runs/yb_ising/walls</code>. Analysis: <code>analysis/yb_walls.py</code> (wall heights, spectra, fits), figure <code>yb_walls_fig.py</code>.</p>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Methods, caveats and files</h2>
+<ol class="find">
+<li><b>Data:</b> dense α 0.70 map, 58,302 fixed-weight runs from random starts at 5,151 weight points; v7.4 rules (δ 0), 256², 4,000 or 25,000 steps. Species densities are recorded in 40 log-spaced time bins.</li>
+<li><b>Board size:</b> stretches at 512² should be longer, but the window's location shouldn't move.</li>
+<li><b>Thresholds</b> (2%, 20%, 25%, activity 0.02) are a choice; the 500-step check gives the same split.</li>
+<li><b>Scope:</b> random starts only. States prepared by changing weights mid-run, like your paths, are outside the claim by design.</li>
+<li><b>Path replays:</b> the first seed-886601 path was recorded under different rules and doesn't replay. Seeds 866192 and 882952 were replayed in the app engine (<code>tools/traj_run_frames.js</code>).</li>
+</ol>
+<p style="margin-top:14px"><b>Scripts:</b> <code>analysis/ab_stats.py</code> (statistics), <code>ab_balanced.py</code> and <code>ab_coexist.py</code> (coexistence measures), <code>zero_field.py</code> (A/B domains), <code>ising_check.py</code>, <code>ab_page_figs.py</code>. <b>Runs:</b> <code>runs/s866192</code>, <code>runs/s882952</code>, <code>runs/s882952_half_{190,197,205}</code>, <code>runs/s882952_tie_{m,p}</code>.</p>
+<p class="note"><b>Done (see the Ising test section above):</b> the Ising test. Fix w<sub>A</sub> &lt; w<sub>B</sub> and raise w<sub>C</sub> so A's predation weakens continuously. Find where the blue/yellow front stops, then check for t<sup>½</sup> coarsening there.</p>
+</div>
+</section>
