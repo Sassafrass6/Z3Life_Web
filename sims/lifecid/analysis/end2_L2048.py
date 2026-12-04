@@ -25,9 +25,10 @@ for k, a in enumerate(al):
         h = next((r[x] for x in ("absorbed_step", "settled_step", "mono_step") if r[x] is not None), None)
         st.append(0.0 if h is not None else float(ch[-2000:].mean()))
         ax1.plot(t, ch, color=cm(k / (len(al) - 1)), lw=0.8, alpha=0.8, label=f"α = {a}" if r["seed"] == 0 else None)
-    s = np.array(st); alive = s > 0.03
-    summ[a] = dict(steady=st, mean_alive=float(s[alive].mean()), se=float(s[alive].std() / np.sqrt(alive.sum())), n_alive=int(alive.sum()))
-    ax2.errorbar(float(a), summ[a]["mean_alive"], yerr=summ[a]["se"], fmt="o", color="#1d55a8", ms=5)
+    s = np.array(st); alive = s > 0.015   # A gas; B debris flickers below ~0.011
+    summ[a] = dict(steady=st, mean_alive=float(s[alive].mean()) if alive.any() else 0.0,
+                   se=float(s[alive].std() / np.sqrt(alive.sum())) if alive.sum() > 1 else 0.0, n_alive=int(alive.sum()), mean_all=float(s.mean()))
+    if alive.any(): ax2.errorbar(float(a), summ[a]["mean_alive"], yerr=summ[a]["se"], fmt="o", color="#1d55a8", ms=5)
     ax2.scatter([float(a)] * len(s), s, s=10, color="#9aa4ab", zorder=0)
 ax1.set_xscale("log"); ax1.set_xlabel("step"); ax1.set_ylabel("changed cells per cell per step"); ax1.legend(frameon=False, fontsize=8.5, ncol=2)
 ax1.set_title("Activity of every run (8 seeds per α)", loc="left", fontsize=11)
@@ -37,7 +38,7 @@ for ax in (ax1, ax2):
 fig.tight_layout(); fig.savefig(f"{O}/activity.png", dpi=140)
 json.dump(summ, open(f"{O}/summary.json", "w"))
 for a in al:
-    print(a, f"alive {summ[a]['n_alive']}/8  mean steady activity {summ[a]['mean_alive']:.4f} ± {summ[a]['se']:.4f}")
+    print(a, f"alive {summ[a]['n_alive']}/8  mean steady activity {summ[a]['mean_alive']:.4f} ± {summ[a]['se']:.4f}  all-run mean {summ[a]['mean_all']:.4f}")
 # frames: (alpha, seed, step or None = last)
 def frame(a, s, t=None):
     fs = sorted(((int(re.search(r"_t(\d+)_", p).group(1)), p) for p in glob.glob(f"{D}/frames_a{a}/*_s{s}_t*_L2048.bin")))
@@ -52,5 +53,5 @@ def frame(a, s, t=None):
     comp = np.bincount(x.ravel(), minlength=7)[:7] / x.size
     print(nm, " ".join(f"{c}:{v:.3f}" for c, v in zip("eABCOPG", comp)))
     return nm
-shots = [frame("1.0", 0), frame("0.990", 0), frame("0.999", 6), frame("0.990", 3)]
+shots = [frame("1.0", 0), frame("0.960", 0), frame("0.950", 0), frame("0.945", 7), frame("0.940", 1), frame("0.999", 6)]
 json.dump(shots, open(f"{O}/shots.json", "w"))

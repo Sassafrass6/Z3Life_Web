@@ -16,8 +16,8 @@ PAGES = [
      "w = (0.1180, 0.1341, 0.7480), the cycling end of the hidden-order line: the gas dies between α = 0.90 and 0.92, every run is "
      "frozen at 0.94, and activity returns from 0.95 toward α = 1.", "sweep.png"),
     ("end2big", "viz/end2_L2048", "End-2 at L 2048",
-     "w = (0.1180, 0.1341, 0.7480) at α = 0.990–1.000 on a 2048 board for 100,000 steps: 46 of 48 runs hold a steady moving A gas; "
-     "activity drifts from 0.080 to 0.073 and never decays, so no critical point in this window.", "a1.0_s0_t100000_crop.png"),
+     "w = (0.1180, 0.1341, 0.7480) on a 2048 board for 100,000 steps: a steady moving A gas holds from α = 1 down to 0.950 "
+     "and fails at 0.945–0.940 because it no longer gets started, not because it fades.", "a1.0_s0_t100000_crop.png"),
     ("densecrit", "viz/densecrit", "Dense α map",
      "The whole v7.4 triangle at α = 0.85–1.0 (dense windows 0.900–0.920 and 0.940–0.960): above plain Life's α_c = 0.910 a third of "
      "runs freeze, the mixed gas thins to a minimum at α ≈ 0.94, then grows back toward α = 1 in a pocket near w ≈ (0.5, 0.1, 0.4).", "map_mixed.png"),
