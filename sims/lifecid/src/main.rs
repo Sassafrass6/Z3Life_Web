@@ -12,6 +12,10 @@ mod protocols;
 mod rps;
 mod rule;
 mod spread;
+mod v5;
+mod v5proto;
+mod clusters;
+mod phases;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use engine::{Model, Replica};
@@ -101,6 +105,154 @@ enum Cmd {
         sizes: String,
         #[arg(long, default_value_t = 0.9)]
         alpha: f64,
+    },
+    /// TriLife v5: mean type densities at checkpoints over many starts (CPU; compare with analysis/v5_jscheck.mjs)
+    /// Phase classification of saved frames: each line of --list is "path wA wB wC" (one byte per cell, l*l);
+    /// writes one JSON line per frame with the phases.rs summary under the frame's own weights
+    Classify {
+        #[arg(long, default_value = "v7.4")]
+        rule: String,
+        #[arg(long)]
+        alpha: f64,
+        #[arg(long)]
+        l: usize,
+        #[arg(long)]
+        list: String,
+        #[arg(long)]
+        out: String,
+    },
+    V5trace {
+        #[arg(long, default_value_t = 64)]
+        l: usize,
+        #[arg(long)]
+        alpha: f64,
+        /// attack weights wA,wB,wC
+        #[arg(long)]
+        w: String,
+        #[arg(long, default_value_t = 100)]
+        seeds: u64,
+        #[arg(long, default_value_t = 100.0)]
+        tau_max: f64,
+        #[arg(long, default_value_t = 4)]
+        checkpoints: usize,
+        /// v5, v5.1 (weighted births) or v5.2 (weighted births, plain pincer)
+        #[arg(long, default_value = "v5")]
+        rule: String,
+    },
+    /// TriLife v5: whole-triangle alpha sweep (see v5proto.rs)
+    V5sweep {
+        /// triangle grid with n divisions ((n+1)(n+2)/2 points)
+        #[arg(long)]
+        triangle: Option<usize>,
+        /// explicit points "wA,wB,wC;wA,wB,wC;..."
+        #[arg(long)]
+        weights: Option<String>,
+        /// file with points, one "wA,wB,wC" per line
+        #[arg(long)]
+        weights_file: Option<String>,
+        /// file with individual runs, one "wA,wB,wC,seed" per line (replaces --seeds and the point options)
+        #[arg(long)]
+        runs_file: Option<String>,
+        #[arg(long)]
+        alphas: String,
+        #[arg(long, default_value = "8")]
+        seeds: String,
+        #[arg(long, default_value_t = 256)]
+        l: usize,
+        #[arg(long, default_value_t = 4000.0)]
+        tau_max: f64,
+        #[arg(long, default_value_t = 40)]
+        bins: usize,
+        /// log-spaced frames with estimators
+        #[arg(long, default_value_t = 8)]
+        snaps: usize,
+        /// late frames with estimators (+ shuffled nulls) evenly spaced over [est_from tau_max, tau_max]
+        #[arg(long, default_value_t = 6)]
+        late_snaps: usize,
+        #[arg(long, default_value_t = 0.75)]
+        est_from: f64,
+        /// late window for the density statistics and autocorrelation
+        #[arg(long, default_value_t = 0.5)]
+        late_from: f64,
+        #[arg(long, default_value = "lz77,ctx4,ctx12")]
+        est: String,
+        #[arg(long)]
+        no_shuffle: bool,
+        /// max GPU memory per state buffer (MB)
+        #[arg(long, default_value_t = 600)]
+        max_mb: u64,
+        /// binary file for the late density series (appended)
+        #[arg(long)]
+        series_out: Option<String>,
+        /// v5, v5.1 (weighted births) or v5.2 (weighted births, plain pincer)
+        #[arg(long, default_value = "v5")]
+        rule: String,
+        /// stop a run once at most --settle-frac of its cells differ between states this many steps
+        /// apart (0 = off)
+        #[arg(long, default_value_t = 0)]
+        settle_window: u32,
+        #[arg(long, default_value_t = 0.1)]
+        settle_frac: f64,
+        /// stop a run once it is a monoculture (at most one species, no products)
+        #[arg(long)]
+        stop_mono: bool,
+        /// > 0: seed s uses the initial grid of seed s / grid_div and its own noise (0 = both from s)
+        #[arg(long, default_value_t = 0)]
+        grid_div: u64,
+        /// store the phase block map on every classified frame (snapshots, late frames, final)
+        #[arg(long)]
+        frame_maps: bool,
+        /// store the number of changed cells every this many steps (0 = off)
+        #[arg(long, default_value_t = 0)]
+        act_every: u32,
+        /// save the full final frame of every run
+        #[arg(long)]
+        save_final: bool,
+        /// start with one species only (A, B or C): every live cell of the initial grid gets this type
+        #[arg(long)]
+        init_species: Option<String>,
+        /// start with no cells of this species (A, B or C): its initial cells are recoloured as the other two, picked by their weights
+        #[arg(long)]
+        init_drop: Option<String>,
+        /// track the clusters of one family (A, B or C: the parent with its product) at every settle check
+        #[arg(long)]
+        track: Option<String>,
+        /// tracking interval in steps (default: the settle window)
+        #[arg(long, default_value_t = 0)]
+        track_every: u32,
+        /// directory for the full final frames of runs whose final frame is a coexistence of active and static regions
+        /// (default: D:/TriLife/frames/<out dir>_<out stem>, or <out>_frames without D:/TriLife)
+        #[arg(long)]
+        save_frames: Option<String>,
+        /// weight quench: switch every run to these weights "wA,wB,wC" at --switch-tau (+- --switch-jitter per seed)
+        #[arg(long)]
+        switch_to: Option<String>,
+        #[arg(long, default_value_t = 0.0)]
+        switch_tau: f64,
+        #[arg(long, default_value_t = 0.0)]
+        switch_jitter: f64,
+        /// alpha quench: at --switch-tau (+- --switch-jitter) every run changes its alpha to this value
+        #[arg(long)]
+        switch_alpha: Option<f64>,
+        /// caged stop: stop a run after this many consecutive settle checks at which every changed cell sees only
+        /// its own family within 2 cells, apart from frozen prey (0 = off; needs --settle-window)
+        #[arg(long, default_value_t = 0)]
+        stop_caged: u32,
+        /// reach of the caged test in cells (2 = strict, 1 = direct neighbours only)
+        #[arg(long, default_value_t = 2)]
+        caged_reach: usize,
+        /// caged test: allow frozen prey cells within reach (default strict: no other family at all)
+        #[arg(long)]
+        caged_prey: bool,
+        /// save every snapshot frame, not only final coexistence frames
+        #[arg(long)]
+        save_all_frames: bool,
+        /// multi-stage weights: "STEPS:JITTER>wA,wB,wC;STEPS:JITTER>wA,wB,wC;..." = run the current weights for
+        /// STEPS +- JITTER steps (uniform per seed and stage), then move to the given weights
+        #[arg(long)]
+        schedule: Option<String>,
+        #[arg(long)]
+        out: String,
     },
     /// Quench / decay sweep: binned activity and density, survival, estimator frames
     Sweep {
@@ -259,6 +411,19 @@ enum Cmd {
         #[arg(long)]
         l: usize,
     },
+}
+
+/// (weighted births, plain pincer, v7.3 roles, v7.4 G not a parent) for --rule v5 | v5.1 | v5.2 | v7.3 | v7.4
+fn v5_rule(rule: &str) -> (bool, bool, bool, bool) {
+    match rule.trim() {
+        "v5" => (false, false, false, false),
+        "v5.1" => (true, false, false, false),
+        "v5.2" => (true, true, false, false),
+        "v7.3" => (true, true, true, false),
+        "v7.4" => (true, true, true, true),
+        r if r.starts_with("lab:") => (true, true, true, false),
+        r => panic!("--rule must be v5, v5.1, v5.2, v7.3, v7.4 or lab:<switches> (decay 0), got {r}"),
+    }
 }
 
 fn parse_list_f64(s: &str) -> Vec<f64> {
@@ -499,6 +664,8 @@ fn bench(sizes: &str, alpha: f64) {
 }
 
 fn main() {
+    // large frames (L = 512) need deep recursion in the phase classifier: give rayon workers 256 MB stacks
+    rayon::ThreadPoolBuilder::new().stack_size(256 << 20).build_global().ok();
     let cli = Cli::parse();
     match cli.cmd {
         Cmd::Info => match gpu::Gpu::new() {
@@ -507,6 +674,146 @@ fn main() {
         },
         Cmd::Validate => validate(),
         Cmd::Bench { sizes, alpha } => bench(&sizes, alpha),
+        Cmd::Classify { rule, alpha, l, list, out } => {
+            let (wb, pp, v7, gnv) = v5_rule(&rule);
+            let lab = rule.trim().strip_prefix("lab:").map(|x| v5::Lab::parse(x).unwrap_or_else(|e| panic!("{e}")));
+            let mut f = std::fs::File::create(&out).expect("out");
+            for line in std::fs::read_to_string(&list).expect("list").lines().map(str::trim).filter(|x| !x.is_empty()) {
+                let parts: Vec<&str> = line.split_whitespace().collect();
+                let w = [parts[1].parse().unwrap(), parts[2].parse().unwrap(), parts[3].parse().unwrap()];
+                let raw = std::fs::read(parts[0]).expect("frame");
+                assert_eq!(raw.len(), l * l, "frame size");
+                let m = v5::V5 { w, weighted_births: wb, plain_pincer: pp, v7, green_no_vote: gnv, lab, ..Default::default() };
+                let (ph, coexist) = phases::classify(&raw, l, &m.thresholds(alpha));
+                use std::io::Write;
+                writeln!(f, "{}", serde_json::json!({"path": parts[0], "w": w, "coexist": coexist, "phase": ph})).unwrap();
+            }
+            eprintln!("[classify] -> {out}");
+        }
+        Cmd::V5trace { l, alpha, w, seeds, tau_max, checkpoints, rule } => {
+            let v: Vec<f64> = w.split(',').map(|x| x.trim().parse().unwrap()).collect();
+            println!("{}", v5proto::trace(l, alpha, [v[0], v[1], v[2]], seeds, tau_max, checkpoints, v5_rule(&rule).0, v5_rule(&rule).1, v5_rule(&rule).2, v5_rule(&rule).3));
+        }
+        Cmd::V5sweep { triangle, weights, weights_file, runs_file, alphas, seeds, l, tau_max, bins, snaps, late_snaps, est_from, late_from, est, no_shuffle, max_mb, series_out, rule, settle_window, settle_frac, stop_mono, grid_div, frame_maps, act_every, save_final, init_species, init_drop, track, track_every, save_frames, switch_to, switch_tau, switch_jitter, switch_alpha, save_all_frames, schedule, stop_caged, caged_reach, caged_prey, out } => {
+            let mut pts = vec![];
+            if let Some(n) = triangle {
+                pts.extend(rps::triangle(n));
+            }
+            if let Some(ws) = &weights {
+                for item in ws.split(';').map(str::trim).filter(|x| !x.is_empty()) {
+                    pts.extend(rps::parse_path(item, 1).unwrap_or_else(|e| panic!("{e}")));
+                }
+            }
+            if let Some(f) = &weights_file {
+                for line in std::fs::read_to_string(f).expect("weights file").lines().map(str::trim).filter(|x| !x.is_empty()) {
+                    let v: Vec<f64> = line.split(',').map(|x| x.trim().parse().expect("wA,wB,wC")).collect();
+                    pts.push([v[0], v[1], v[2]]);
+                }
+            }
+            let mut seed_list = parse_seeds(&seeds);
+            let mut only = None;
+            if let Some(f) = &runs_file {
+                let mut set = std::collections::HashSet::new();
+                let mut sl = std::collections::BTreeSet::new();
+                let mut seen: std::collections::HashSet<String> = pts.iter().map(v5proto::wkey).collect();
+                for line in std::fs::read_to_string(f).expect("runs file").lines().map(str::trim).filter(|x| !x.is_empty()) {
+                    let v: Vec<f64> = line.split(',').map(|x| x.trim().parse().expect("wA,wB,wC,seed")).collect();
+                    let w = [v[0], v[1], v[2]];
+                    let k = v5proto::wkey(&w);
+                    if seen.insert(k.clone()) {
+                        pts.push(w);
+                    }
+                    set.insert((k, v[3] as u64));
+                    sl.insert(v[3] as u64);
+                }
+                seed_list = sl.into_iter().collect();
+                only = Some(set);
+            }
+            assert!(!pts.is_empty(), "give --triangle, --weights, --weights-file or --runs-file");
+            let g = gpu::Gpu::new().expect("v5sweep needs the GPU");
+            let opts = v5proto::V5SweepOpts {
+                l,
+                tau_max,
+                n_bins: bins,
+                n_snaps: snaps,
+                late_snaps,
+                late_from,
+                est_from,
+                estimators: parse_est(&est),
+                shuffle: !no_shuffle,
+                max_bytes: max_mb << 20,
+                series_out,
+                weighted_births: v5_rule(&rule).0,
+                plain_pincer: v5_rule(&rule).1,
+                v7: v5_rule(&rule).2,
+                green_no_vote: v5_rule(&rule).3,
+                // symmetry lab: --rule lab:core | lab:v7.3 | lab:v7.4 | lab:PPP,III,LLL,CCC (parent, pincer, liquid,
+                // cannibal; digits for A+G, B+P, C+O)
+                lab: rule.trim().strip_prefix("lab:").map(|s| v5::Lab::parse(s).unwrap_or_else(|e| panic!("{e}"))),
+                settle_window,
+                settle_frac,
+                stop_mono,
+                grid_div,
+                frame_maps,
+                act_every,
+                save_final,
+                init_species: match init_species.as_deref().map(str::trim) {
+                    None => 0,
+                    Some("A") => 1,
+                    Some("B") => 2,
+                    Some("C") => 3,
+                    Some(x) => panic!("--init-species must be A, B or C, got {x}"),
+                },
+                init_drop: match init_drop.as_deref().map(str::trim) {
+                    None => 0,
+                    Some("A") => 1,
+                    Some("B") => 2,
+                    Some("C") => 3,
+                    Some(x) => panic!("--init-drop must be A, B or C, got {x}"),
+                },
+                only,
+                track: track.as_deref().map(|f| match f.trim() {
+                    "A" => 0,
+                    "B" => 1,
+                    "C" => 2,
+                    x => panic!("--track must be A, B or C, got {x}"),
+                }),
+                track_every,
+                // default: coexistence frames go to D:/TriLife/frames/<out dir>_<out stem> (large data lives on D:),
+                // or next to the output file if there is no D:/TriLife
+                save_frames: Some(save_frames.unwrap_or_else(|| {
+                    let p = std::path::Path::new(&out);
+                    let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("run");
+                    let dir = p.parent().and_then(|d| d.file_name()).and_then(|s| s.to_str()).unwrap_or("runs");
+                    if std::path::Path::new("D:/TriLife").is_dir() { format!("D:/TriLife/frames/{dir}_{stem}") } else { format!("{}_frames", p.with_extension("").display()) }
+                }))
+                .inspect(|d| std::fs::create_dir_all(d).expect("frames dir")),
+                switch_to: switch_to.as_deref().map(|x| {
+                    let v: Vec<f64> = x.split(',').map(|y| y.trim().parse().expect("--switch-to wA,wB,wC")).collect();
+                    [v[0], v[1], v[2]]
+                }),
+                switch_tau,
+                switch_jitter,
+                switch_alpha,
+                save_all_frames,
+                stop_caged,
+                caged_reach,
+                caged_prey,
+                schedule: schedule.as_deref().map(|x| {
+                    x.split(';').map(str::trim).filter(|y| !y.is_empty()).map(|item| {
+                        let (d, w) = item.split_once('>').expect("--schedule STEPS:JITTER>wA,wB,wC");
+                        let (st, j) = d.split_once(':').unwrap_or((d, "0"));
+                        let v: Vec<f64> = w.split(',').map(|z| z.trim().parse().expect("weights")).collect();
+                        (st.trim().parse().expect("steps"), j.trim().parse().expect("jitter"), [v[0], v[1], v[2]])
+                    }).collect()
+                }).unwrap_or_default(),
+            };
+            assert!(opts.track.is_none() || opts.settle_window > 0, "--track needs --settle-window");
+            assert!(opts.stop_caged == 0 || opts.settle_window > 0, "--stop-caged needs --settle-window");
+            let t0 = Instant::now();
+            v5proto::run_sweep(&pts, &parse_list_f64(&alphas), &seed_list, &g, &opts, &out);
+            eprintln!("[v5sweep] done in {:.1}s -> {out}", t0.elapsed().as_secs_f64());
+        }
         Cmd::Sweep { c, tau_max, bins, snaps, late_snaps, late_from, events, blocks, est, no_shuffle, st } => {
             let reps = filter_done(replicas(&c), &c.out, "sweep");
             if reps.is_empty() {

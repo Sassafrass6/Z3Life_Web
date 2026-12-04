@@ -1,0 +1,106 @@
+<title>TriLife v7.4 critical α scan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research note in the v7.4 page family
+   IDEA a lab sheet: one figure, what it shows, what it does not settle yet
+   PICTURE the three-panel scan figure at full width
+   COLOUR white / night ground, ink; blues for α, red for the candidate α_c (from the figure)
+   TYPE Inter Tight 600 + Inter
+   LAYOUT title and finding, the figure across the width, then reading notes and settings in two columns; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#d5dbe0,#363d43);--panel:light-dark(#f4f6f8,#1e2226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:600 clamp(28px,3.6vw,42px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;max-width:30ch}
+h2{font:600 20px/1.25 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+p{margin:0 0 12px;max-width:80ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:4px 22px;margin-top:16px;border-top:2px solid var(--ink);padding-top:10px}
+.figs b{display:block;font:600 28px/1.1 "Inter Tight",Inter,sans-serif}.figs span{font-size:14px;color:var(--ink2)}
+figure{margin:22px 0 0}.scroll{overflow-x:auto}
+figure img{display:block;width:100%;min-width:760px;background:#fff;border:1px solid var(--rule);border-radius:4px}
+figcaption{font-size:14px;color:var(--ink2);margin-top:6px;max-width:100ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 36px;margin-top:28px;border-top:1px solid var(--rule);padding-top:16px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.note{background:var(--panel);border-left:3px solid #d93a3a;padding:10px 14px;font-size:15px}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:12px}
+.gal figure{margin:0}.gal img{width:100%;min-width:0;aspect-ratio:1;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px;display:block;background:#f6f7f9}
+.gal figcaption{font-size:14px}
+.surv{border-collapse:collapse;font-size:14px;margin-top:10px}.surv th,.surv td{padding:5px 10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.surv th:first-child,.surv td:first-child{text-align:left}.surv th{border-bottom:1.5px solid var(--ink)}
+</style>
+<div class="band">
+<h1>Free Life goes critical at α ≈ 0.910; at this point G hotspots keep the gas alive above it</h1>
+<p>v7.4 at attack probabilities p = (0.05, 0.05, 1), i.e. w = (0.0455, 0.0455, 0.9091), L = 512, every run capped at 5,000 steps. Scanned from α = 0.70 upward: coarse steps of 0.02 (32 seeds), then 0.880–0.940 in steps of 0.005 (64 seeds), all at L = 512 with a 5,000-step cap; then L = 1024 at α = 0.895–0.915 (32 seeds) run to 20,000 steps. The longer runs overturned the first estimate: the decay seen at L = 512 was a transient.</p>
+<div class="figs">
+<div><b>0.910</b><span>critical α of plain asynchronous Life in this engine (0.910–0.911 at L = 512 and 1024): one straight decay, slope −0.42, from 3,000 to 40,000 steps</span></div>
+<div><b>22%</b><span>runs still holding a gas at α = 0.935 after 40,000 steps, all pinned to G patches</span></div>
+<div><b>0.92–0.93</b><span>where the averaged activity extrapolates to zero: withdrawn, it mixes dead runs with pinned survivors</span></div>
+<div><b>0 of 160</b><span>L = 1024 runs at α = 0.895–0.915 that died; all level off by 5,000–8,000 steps</span></div>
+<div><b>0.903</b><span>first estimate from L = 512, 5,000 steps: superseded (a transient, not the critical decay)</span></div>
+<div><b>≈ 0.906</b><span>known critical α of asynchronous Game of Life, for comparison</span></div>
+</div>
+<h2 style="margin-top:26px">The whole range, α = 0.70 to 0.935 at L = 1024</h2>
+<p>From α = 0.70 up to the plain-Life critical point the TriLife point sits in one active phase: every run holds a board-filling gas, and its steady activity and active area fall smoothly as α rises (activity 0.17 at 0.70, 0.024 at 0.910), with no jumps. The gas is led by B at low α (B ≈ 0.20, A ≈ 0.10 at 0.70); B thins faster, the two are equal from about 0.86, and a small G population (about 1% of cells) appears from 0.86 on, the G that later carries the hotspots. Near 0.90–0.91 the TriLife gas is a little more active than plain Life at the same α, and above 0.910 only the G-pinned survivors remain.</p>
+<div class="scroll"><figure><img src="full_scan.png" alt="Three panels against alpha from 0.70 to 0.935: steady activity falls smoothly from 0.17 to near zero at 0.92; active area falls from 0.92 while every run keeps a gas up to 0.910, after which the share drops to 0.22 for TriLife and to 0 for plain Life; composition shows B falling from 0.20 to A's level near 0.86 and G rising to about 0.01"><figcaption>(a) Steady activity (mean of the last 5,000 steps, ± s.e.) for the TriLife point (green; 16 seeds at 0.70–0.89, 32 at 0.895–0.935; 20,000 steps, 40,000 from 0.915) and plain asynchronous Life (grey, A only). (b) End active area and the share of runs still holding a gas; plain Life's share drops from 1 to 0 between 0.910 and 0.915. (c) End densities of A, B and G. Dashed line: plain-Life α<sub>c</sub> ≈ 0.910.</figcaption></figure></div>
+<h2 style="margin-top:30px">The A/B switch near 0.87: no hysteresis, and not a steady state</h2>
+<p>At L = 1024 after 20,000 steps the end composition m = (A − B)/(A + B) looked like a transition near α ≈ 0.87: every run B-rich below about 0.85, runs split into A-rich and B-rich above. To test it, runs were prepared for 10,000 steps at α = 0.84 (below) or 0.90 (above) and then switched to a target α between 0.84 and 0.90 for 30,000 more steps, with the same 32 seeds from both sides (L = 256 and 512).</p>
+<p><b>No hysteresis.</b> At every target α the two preparation sides end with the same share of A-rich runs within the seed noise (L = 512: 0.4–0.8 from either side), and the Binder cumulant stays between 0.1 and 0.35 with no negative dip. <b>No steady state either:</b> the composition keeps drifting from B to A through the whole run, even with no change of α at all:</p>
+<div class="scroll"><table class="surv"><thead><tr><th>L = 512, prepared → target</th><th>2k</th><th>5k</th><th>10k</th><th>20k</th><th>30k</th><th>40k steps</th></tr></thead><tbody>
+<tr><td>0.84 → 0.84 (no change)</td><td>−0.54 (3%)</td><td>−0.49 (3%)</td><td>−0.36 (3%)</td><td>−0.09 (34%)</td><td>+0.13 (69%)</td><td>+0.38 (88%)</td></tr>
+<tr><td>0.84 → 0.87</td><td>−0.54 (3%)</td><td>−0.49 (3%)</td><td>−0.35 (3%)</td><td>−0.11 (28%)</td><td>+0.11 (59%)</td><td>+0.23 (69%)</td></tr>
+<tr><td>0.90 → 0.87</td><td>−0.45 (9%)</td><td>−0.38 (9%)</td><td>−0.27 (19%)</td><td>−0.12 (25%)</td><td>+0.04 (50%)</td><td>+0.15 (59%)</td></tr>
+<tr><td>0.90 → 0.90 (no change)</td><td>−0.45 (9%)</td><td>−0.38 (9%)</td><td>−0.26 (19%)</td><td>−0.09 (34%)</td><td>0.00 (41%)</td><td>+0.10 (47%)</td></tr></tbody></table></div>
+<p class="cap" style="font-size:14px;color:var(--ink2)">Mean m over 32 runs, with the share of A-rich runs in brackets.</p>
+<p>Every run starts B-rich (B wins the early race out of the G crystal) and A then slowly takes the board over. On L = 256 the takeover is complete by 40,000 steps in most runs: 72–84% end as A alone. The "transition" at 0.87 is therefore a snapshot of this slow takeover at one observation time and board size, not a phase transition: the drift is still running at 40,000 steps on both sides. What would characterise it is the takeover time (when m crosses zero) against α and board size, and whether the late state is A alone everywhere below α ≈ 0.91.</p>
+<div class="scroll"><figure><img src="hysteresis.png" alt="Three panels against target alpha 0.84 to 0.90: share of A-rich runs, mean composition and Binder cumulant for L 256 and 512, prepared at 0.84 and at 0.90; the two preparation sides overlap at each size"><figcaption>(a) Share of runs ending A-rich, (b) mean m (± s.e.), (c) Binder cumulant, against the target α, for runs prepared at 0.84 (blue) and 0.90 (red); L = 256 dashed, L = 512 solid. The two sides overlap at each size. At L = 256 most runs have already become A alone.</figcaption></figure></div>
+<h2 style="margin-top:30px">Up to α = 0.935 at 40,000 steps: runs keep a gas only around G hotspots</h2>
+<p>L = 1024 at α = 0.915–0.935, 32 seeds each, run to 40,000 steps. Each run either loses its gas between about 5,000 and 15,000 steps or keeps it to the end; the share of runs with a gas stops falling after 20,000 steps, and the surviving gas is about as active at every α. That is not the smooth decay of a critical point: the averaged activity falls because fewer runs keep a gas, not because each gas fades.</p>
+<div class="scroll"><table class="surv"><thead><tr><th>α</th><th>gas at 5k</th><th>10k</th><th>20k</th><th>40k steps</th><th>activity of survivors</th></tr></thead><tbody>
+<tr><td>0.915</td><td>100%</td><td>100%</td><td>94%</td><td>78%</td><td>0.021</td></tr>
+<tr><td>0.920</td><td>100%</td><td>75%</td><td>41%</td><td>41%</td><td>0.015</td></tr>
+<tr><td>0.925</td><td>100%</td><td>47%</td><td>38%</td><td>38%</td><td>0.011</td></tr>
+<tr><td>0.930</td><td>100%</td><td>31%</td><td>28%</td><td>31%</td><td>0.011</td></tr>
+<tr><td>0.935</td><td>72%</td><td>22%</td><td>25%</td><td>22%</td><td>0.010</td></tr></tbody></table></div>
+<p style="margin-top:12px">The final frames show why. In every surviving run the live A gas sits only around small patches of G crystal; the rest of the board is frozen A and B ash. A run keeps going as long as one G patch keeps feeding A activity at its edge.</p>
+<div class="gal">
+<figure><img src="surv/a0.920_s5.png" alt="Whole board, alpha 0.920 seed 5: sparse frozen yellow and blue ash with clusters of yellow gas around small green patches"><figcaption><b>α = 0.920, seed 5, survived.</b> Whole 1024 × 1024 board (half resolution) at step 40,000: A gas only around green G islands.</figcaption></figure>
+<figure><img src="surv/a0.920_s5_zoom.png" alt="Zoom: a striped green labyrinth crystal with a halo of yellow A gas around its edge"><figcaption><b>Zoom on its largest hotspot</b> (256 × 256, full resolution): a striped G labyrinth crystal with the A gas living in a halo at its edge.</figcaption></figure>
+<figure><img src="surv/a0.920_s7.png" alt="Whole board, alpha 0.920 seed 7: a few green hotspots with yellow halos near the edges"><figcaption><b>α = 0.920, seed 7, survived:</b> the same picture with fewer hotspots.</figcaption></figure>
+<figure><img src="surv/a0.920_s0_dead.png" alt="Whole board, alpha 0.920 seed 0: uniform sparse frozen ash, almost no green"><figcaption><b>α = 0.920, seed 0, gas died:</b> frozen ash with only tiny G remnants and no halos.</figcaption></figure>
+<figure><img src="surv/a0.935_s4_alive.png" alt="Whole board, alpha 0.935 seed 4: about a dozen green hotspots each with a yellow halo"><figcaption><b>α = 0.935, seed 4, survived:</b> about a dozen G hotspots, each with an A halo.</figcaption></figure>
+</div>
+<p style="margin-top:12px">Colours: A yellow, B blue, G green, empty white.</p>
+<h2 style="margin-top:30px">Control: plain asynchronous Life is critical at α ≈ 0.910</h2>
+<p>The same engine and board (L = 1024, 16 seeds, 40,000 steps) started with A only, which is plain asynchronous Game of Life. At α = 0.910 the activity follows t<sup>−0.451</sup>, the directed-percolation decay, over more than a decade (3,000–40,000 steps) with every run alive; at 0.905 and below it levels off; from 0.915 every run dies (by 40,000 steps at 0.915, by 8,000–20,000 steps above). So free Life has α<sub>c</sub> ≈ 0.910, a sharp, textbook critical point.</p>
+<p>The TriLife point follows free Life up to α ≈ 0.910, where its gas is an A+B Life gas. Above it, free Life dies in every run, but at the TriLife point 22–78% of runs keep a gas to the end, always around G crystal patches. The G patches turn the sharp transition into a smeared one: activity survives locally where free Life would die. That is the signature of rare-region (Griffiths-like) effects rather than a new critical point.</p>
+<div class="scroll"><figure><img src="lifeA_control.png" alt="Left: activity against steps for plain asynchronous Life at alpha 0.900 to 0.935; alpha 0.910 follows the t to the minus 0.451 line from 3000 to 40000 steps, higher alphas die off. Right: share of runs with a gas at the end, plain Life drops from 1 to 0 between 0.910 and 0.915 while the TriLife point falls only gradually to 0.22 at 0.935"><figcaption>(a) Plain asynchronous Life, seed-mean activity (16 seeds); red: α = 0.910 with the DP line t<sup>−0.451</sup>. (b) Share of runs still holding a gas (active-block fraction ≥ 0.02) at the end: plain Life (grey) against the TriLife point (green; 40,000 steps for α ≥ 0.915, 20,000 for α ≤ 0.910).</figcaption></figure></div>
+<h2 style="margin-top:30px">Plain Life α<sub>c</sub> pinned to 0.910–0.911 at two board sizes</h2>
+<p>A-only start, α = 0.908–0.913 in steps of 0.001, 40,000 steps; L = 512 (32 seeds) and L = 1024 (16 seeds). The critical α is where the activity decays as one straight power law across the whole late window. At α = 0.910 both sizes do (slope −0.41 to −0.43 over steps 3,000–40,000, the smallest scatter about a straight line); at 0.911 the L = 512 curve is still straight but the L = 1024 curve bends down (−0.57 late), and from 0.912 both bend down and runs start to die. So α<sub>c</sub> ≈ 0.910, just below 0.911. The measured slope −0.42 is a little below the 2D directed-percolation value 0.451, as expected with corrections to scaling at these times.</p>
+<div class="scroll"><table class="surv"><thead><tr><th>α</th><th>L</th><th>dead / runs</th><th>activity at 40k</th><th>slope 3k–10k</th><th>slope 10k–40k</th><th>scatter about one line</th></tr></thead><tbody>
+<tr><td>0.908</td><td>512 · 1024</td><td>0/32 · 0/16</td><td>0.015 · 0.015</td><td>−0.34 · −0.36</td><td>−0.11 · −0.11</td><td>0.045 · 0.039</td></tr>
+<tr><td>0.909</td><td>512 · 1024</td><td>0/32 · 0/16</td><td>0.011 · 0.012</td><td>−0.40 · −0.32</td><td>−0.30 · −0.23</td><td>0.054 · 0.044</td></tr>
+<tr><td><b>0.910</b></td><td>512 · 1024</td><td>2/32 · 0/16</td><td>0.009 · 0.009</td><td>−0.45 · −0.41</td><td>−0.43 · −0.41</td><td><b>0.032 · 0.023</b></td></tr>
+<tr><td>0.911</td><td>512 · 1024</td><td>5/32 · 0/16</td><td>0.007 · 0.006</td><td>−0.47 · −0.50</td><td>−0.42 · −0.57</td><td>0.032 · 0.068</td></tr>
+<tr><td>0.912</td><td>512 · 1024</td><td>11/32 · 0/16</td><td>0.004 · 0.004</td><td>−0.49 · −0.51</td><td>−0.84 · −0.79</td><td>0.081 · 0.069</td></tr>
+<tr><td>0.913</td><td>512 · 1024</td><td>12/32 · 3/16</td><td>0.002 · 0.002</td><td>−0.64 · −0.60</td><td>−1.08 · −1.23</td><td>0.115 · 0.141</td></tr></tbody></table></div>
+<h2 style="margin-top:30px">G hotspot lifetimes: not settled yet</h2>
+<p>Tracking 818 G patches with an active halo from step 20,000 to 40,000 (α = 0.925 and 0.935, 32 runs each): 87–100% stay hot to the end in every size class, so no size dependence can be read off. The halo test used the phase map, which marks cells that could change, not cells that did: four runs that had already stopped as quiet still counted as hot. A rerun saving frame pairs 50 steps apart will count a patch as hot only where cells actually change.</p>
+<h2 style="margin-top:26px">L = 1024, run to 20,000 steps: the activity levels off</h2>
+<div class="scroll"><figure><img src="alpha_scan_L1024.png" alt="Left: activity against steps at L 1024 for alpha 0.895 to 0.915, falling after a peak near step 1200 and levelling off from about step 5000; L 512 curves cut off at 5000 steps shown dashed. Right: steady activity against alpha with three fits reaching zero between 0.918 and 0.925"><figcaption>(a) Seed-mean activity at L = 1024 (solid, 32 seeds, to 20,000 steps) and at L = 512 (dashed, 64 seeds, to 5,000 steps). After the gas peak near step 1,200 the activity falls and then holds steady; the L = 512 runs stopped before the plateau. (b) Steady activity (mean over steps 15,000–20,000, ±1 s.e. over seeds) with fits ρ = A(α<sub>c</sub> − α)<sup>β</sup>: β free gives α<sub>c</sub> = 0.924 ± 0.010 (β = 0.95 ± 0.54, poorly fixed); the DP value β = 0.583 gives 0.918; β = 1 gives 0.925. All five points are on the active side, so α<sub>c</sub> is an extrapolation.</figcaption></figure></div>
+<h2 style="margin-top:26px">First pass: L = 512, cap 5,000 steps</h2>
+<div class="scroll"><figure><img src="alpha_scan.png" alt="Three panels: activity against steps for alpha 0.880 to 0.940; late decay slope against alpha crossing −0.451 near 0.903; active-block fraction against alpha falling to near zero at 0.94"><figcaption>(a) Seed-mean activity (changed cells per cell and step); shaded: the fitting window; red: α = 0.905. (b) Late log-log slope against α for two fitting windows, ±1σ from a bootstrap over seeds; shaded band: 95% range of the crossing. (c) Active-block fraction at step 5,000; runs that halted count as 0.</figcaption></figure></div>
+<div class="two">
+<div>
+<h2>What the curves show</h2>
+<p>Every run starts the same way: the board falls into a G crystal (activity drops to about 0.3% by step 200), then an A+B Life gas breaks out of it and spreads, peaking around step 1,200. What happens next depends on α: at 0.88 the gas holds at about 6% activity; from 0.90 upward it decays, faster the higher α. The active area falls continuously, with no jump, as expected for an absorbing-state transition.</p>
+<p>Above 0.94 the active area rises again slightly (0.04–0.07 at α = 0.96–1.00): oscillators that survive in the frozen crystal when updates are nearly synchronous. That is not the transition.</p>
+</div>
+<div>
+<h2>What changed with L = 1024, and what is still open</h2>
+<p class="note">The decay fitted at L = 512 (slope −0.45 at α = 0.903) was the relaxation from the gas peak, cut off by the 5,000-step cap. Run to 20,000 steps, every α from 0.895 to 0.915 levels off at a steady activity of 2–5% and no run dies, so all of them are on the active side. The steady level falls toward zero with α and extrapolates to zero at α ≈ 0.92–0.93, a little above asynchronous Life (≈ 0.906). Still open: runs at α = 0.915–0.935 long enough (≈ 40,000 steps) to see the steady level vanish, a straight power-law decay at α<sub>c</sub>, and the seed-to-seed spread peak (already wide at 0.915: end activity 0.004–0.048 across seeds).</p>
+<p>At L = 512, 9–20% of runs at every α freeze in the G crystal within about 300 steps, before the gas spreads (a separate branch, counted as zero activity). At L = 1024 none did.</p>
+<p style="color:var(--ink2);font-size:14px">Runs: configs/crit_alpha_p005.sh and crit_alpha_p005_fine.sh (lifecid v5sweep, v7.4, decay 0, density 0.4; halts: frozen, ≤0.1% of cells changed over 100 steps, or one species left). L = 1024: configs/crit_alpha_p005_L1024_down.sh (0.70–0.89), crit_alpha_p005_L1024.sh (20,000 steps) and crit_alpha_p005_L1024b.sh (40,000 steps); Life control configs/crit_lifeA_L1024.sh. Data: D:/TriLife/runs/crit/p005, p005fine and p005_L1024. Hysteresis: configs/hyst_p005.sh (lifecid --switch-alpha), analysis/hyst.py. Analysis: analysis/crit_alpha_scan.py; figures analysis/crit_alpha_fig.py and crit_alpha_fig_L1024.py.</p>
+</div>
+</div>
+</div>

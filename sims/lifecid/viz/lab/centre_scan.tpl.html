@@ -1,0 +1,161 @@
+<title>TriLife symmetry lab: the centre scan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: lab notebook for the researcher
+   IDEA the order parameter against alpha, read like a phase-diagram cut: one window, two edges, three rules
+   PICTURE rho_b(alpha) for the symmetric core and the core plus each break, the active window shaded
+   COLOUR white / night ground, ink text, three validated categorical slots for the three rules
+   TYPE Inter Tight 600 + Inter
+   LAYOUT title, key findings, hero chart, two supporting charts side by side, overview, table */
+.viz-root{color-scheme:light;--bg:#ffffff;--ink:#191919;--ink2:#666666;--rule:#d9dce1;--grid:#eceef1;--panel:#f5f6f8;--win:#eef3fc;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--rule:#3a3d42;--grid:#2a2c30;--panel:#222428;--win:#1c2433;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--rule:#3a3d42;--grid:#2a2c30;--panel:#222428;--win:#1c2433;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;overflow-x:clip}
+.viz-root{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;min-height:100vh}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:600 clamp(28px,3.6vw,42px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+h2{font:600 19px/1.25 "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+.lede{max-width:80ch;margin:0;font-size:16px}
+.src{color:var(--ink2);font-size:13px;margin:8px 0 0;max-width:100ch}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 26px;margin-top:20px}
+.keys div{border-top:2px solid var(--ink);padding-top:8px;font-size:14px}
+.keys b{display:block;font:600 15px/1.3 "Inter Tight",Inter,sans-serif;margin-bottom:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:8px 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px}
+.fig{position:relative}
+.fig svg{display:block;width:100%;height:auto;overflow:visible}
+.desc{font-size:13px;color:var(--ink2);margin:0 0 4px;max-width:90ch}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:26px}
+section+section{margin-top:28px}
+svg text{font-family:Inter,sans-serif;font-size:12px;fill:var(--ink2)}
+svg .lab{fill:var(--ink);font-weight:500}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:7px 9px;border-radius:4px;line-height:1.45;z-index:9;max-width:340px}
+table{border-collapse:collapse;font-size:12.5px;width:100%}
+th,td{padding:4px 7px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{font-weight:600;color:var(--ink)}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto;max-height:520px;border:1px solid var(--rule);border-radius:4px}
+thead th{position:sticky;top:0;background:var(--panel)}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+button{font:500 13px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:5px 9px;cursor:pointer;min-height:30px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px 28px;font-size:13.5px;margin-top:26px;color:var(--ink)}
+.notes p{margin:0}
+@media(max-width:780px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="viz-root">
+<div class="band">
+  <h1>Symmetry lab at the centre: one active window, two kinds of edge</h1>
+  <p class="lede">At w = (1/3, 1/3, 1/3), the only weights the A → B → C rotation leaves fixed, the symmetric core freezes into a balanced three-family crystal for almost every α, except in a window α ≈ 0.867–0.925. The window opens abruptly and closes smoothly. Of the two breaks still active at the centre, “G not a parent” favours family A and keeps the lattice active all the way to α = 1, while “C pincer” shifts the window down by about 0.015 and keeps both kinds of edge.</p>
+  <p class="src">lifecid v5sweep --rule lab:… at the centre, 64 seeds per α, L = 256 torus, 40% live start, cap 25 000 steps, decay 0; fine scan α 0.800–1.000 by 0.005, overview α 0.05–1.00 by 0.05. Single lattice size: the size test that decides first versus second order has not been run yet.</p>
+  <div class="keys">
+    <div><b>Lower edge ≈ 0.867: abrupt</b>ρ<sub>b</sub> jumps from 0.02 to 0.36 between α = 0.865 and 0.870, out of a balanced crystal (|m| ≈ 0.02). A first-order candidate.</div>
+    <div><b>Upper edge ≈ 0.925: smooth</b>ρ<sub>b</sub> falls steadily from 0.43 to 0 over about 0.05 in α, close to Life’s own α<sub>c</sub> ≈ 0.91. A continuous candidate.</div>
+    <div><b>Inside: Z3 broken, no favourite</b>Each seed is dominated by one family (|m| ≈ 0.45–0.55), but the directions spread evenly over A, B, C: consistency 0.03–0.2, within noise.</div>
+    <div><b>Breaks act as fields</b>With a break on, nearly every seed leans the same way (consistency 0.8–1.0), toward A. G not a parent removes the upper edge.</div>
+  </div>
+
+  <section style="margin-top:30px">
+    <h2>Order parameter ρ<sub>b</sub> across the window</h2>
+    <p class="desc">ρ<sub>b</sub> = fraction of the lattice in 8×8 blocks where at least 10% of cells could change (spreading activity; isolated flickers do not count). Mean over 64 seeds of the late window; bars are ±1 standard error. Shaded: the symmetric core’s active window.</p>
+    <div class="legend" id="lg-hero"></div>
+    <div class="fig" id="hero"></div>
+  </section>
+
+  <div class="pair">
+    <section style="margin:0">
+      <h2>Family imbalance |m|</h2>
+      <p class="desc">m = (ρ<sub>A+G</sub> + ω ρ<sub>B+P</sub> + ω² ρ<sub>C+O</sub>) / live, ω = e<sup>2πi/3</sup>; |m| = 0 balanced, 1 one family. Mean over seeds of the final frame.</p>
+      <div class="fig" id="mabs"></div>
+    </section>
+    <section style="margin:0">
+      <h2>Do the seeds lean the same way?</h2>
+      <p class="desc">Consistency = |mean m| / mean |m|: 0 if seeds pick directions evenly, 1 if all pick the same family. Dashed: the level 1/√64 ≈ 0.125 that random directions give.</p>
+      <div class="fig" id="bias"></div>
+    </section>
+  </div>
+
+  <div class="pair">
+    <section style="margin:0">
+      <h2>Seeds frozen by the cap</h2>
+      <p class="desc">Fraction of the 64 seeds in which no cell could change before 25 000 steps.</p>
+      <div class="fig" id="frozen"></div>
+    </section>
+    <section style="margin:0">
+      <h2>Overview, α 0.05–1.00</h2>
+      <p class="desc">ρ<sub>b</sub> on the coarse scan, including v7.4 at the centre (both breaks). The window is the only active region; below α ≈ 0.3 the 25 000-step cap is short in τ (25 000 α), so slow runs stay unfinished.</p>
+      <div class="legend" id="lg-over"></div>
+      <div class="fig" id="over"></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>All numbers</h2>
+    <div class="seg" id="tsel"></div>
+    <div class="scroll"><table id="tab"></table></div>
+  </section>
+
+  <div class="notes">
+    <p><b>Rules.</b> The symmetric core gives every family the same rules: products count as parents of their family, every family attacks the next by 3+ neighbours, no liquid range and no cannibalism. “G not a parent” and “C pincer” are the two v7.4 breaks that act at the centre; the B-family liquid range and cannibalism need w<sub>B</sub> &gt; 1/3 and are exactly off here. The engine passes an exact rotation test: relabelling the grid and rotating weights and switches reproduces the run cell for cell.</p>
+    <p><b>Direction.</b> The angle of mean m points to the favoured family: 0° = A, 120° = B, −120° = C. With G not a parent it sits at 0° (A); with the C pincer it swings from about −100° (between A and C) at the lower edge to about 0° (A) at the upper edge, and the crystals below the window lean slightly away from A (about 180°).</p>
+    <p><b>Caveats.</b> One lattice size (256²) and a finite cap, so an abrupt jump here may round off or sharpen on larger lattices, and the ordering inside the window may be slow coarsening rather than lasting order. Next: the same cuts at L = 128, 256 and 512 with α steps of 0.001.</p>
+  </div>
+</div>
+<div id="tip" hidden></div>
+</div>
+<script>
+{
+const D=__DATA__;
+const $=id=>document.getElementById(id);
+const S={core:{name:"Symmetric core",c:"var(--s1)"},gnp:{name:"+ G not a parent",c:"var(--s2)"},pin:{name:"+ C pincer",c:"var(--s3)"},v74:{name:"v7.4 (both breaks)",c:"var(--s4)"}};
+const fam=a=>{const d=((a%360)+540)%360-180;const near=[[0,"A"],[120,"B"],[-120,"C"]].map(([x,n])=>[Math.abs(((d-x)%360+540)%360-180),n,x]).sort((p,q)=>p[0]-q[0])[0];return near[0]<25?`toward ${near[1]}`:`${d.toFixed(0)}° (between)`};
+const tip=$("tip");
+function legend(el,keys){el.innerHTML=keys.map(k=>`<span><i style="background:${S[k].c}"></i>${S[k].name}</span>`).join("")}
+function chart(el,{data,keys,y,yLab,dom,band,ref,h=300,err,fmt=v=>v.toFixed(3)}){
+  const W=Math.max(320,el.clientWidth),H=h,ml=46,mr=14,mt=10,mb=34;
+  const xs=data[keys[0]].map(r=>r.a),x0=Math.min(...xs),x1=Math.max(...xs);
+  const X=a=>ml+(a-x0)/(x1-x0)*(W-ml-mr),Y=v=>mt+(1-(v-dom[0])/(dom[1]-dom[0]))*(H-mt-mb);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${yLab} against alpha">`;
+  if(band)s+=`<rect x="${X(band[0])}" y="${mt}" width="${X(band[1])-X(band[0])}" height="${H-mt-mb}" fill="var(--win)"/>`;
+  for(let k=0;k<=4;k++){const v=dom[0]+(dom[1]-dom[0])*k/4;s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end">${+v.toFixed(2)}</text>`}
+  const step=(x1-x0)>0.5?0.1:0.02;for(let a=Math.ceil(x0/step-1e-9)*step;a<=x1+1e-9;a+=step)s+=`<text x="${X(a)}" y="${H-12}" text-anchor="middle">${a.toFixed(2)}</text>`;
+  s+=`<text x="${W-mr}" y="${H-0}" text-anchor="end">α</text>`;
+  s+=`<line x1="${ml}" x2="${W-mr}" y1="${H-mb}" y2="${H-mb}" stroke="var(--rule)"/>`;
+  if(ref!=null)s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="var(--ink2)" stroke-dasharray="4 4"/>`;
+  for(const k of keys){const d=data[k];
+    if(err)for(const r of d){const e=r[err];if(e>0)s+=`<line x1="${X(r.a)}" x2="${X(r.a)}" y1="${Y(Math.max(dom[0],r[y]-e))}" y2="${Y(Math.min(dom[1],r[y]+e))}" stroke="${S[k].c}" stroke-width="1.2" opacity=".6"/>`}
+    s+=`<polyline points="${d.map(r=>X(r.a).toFixed(1)+","+Y(r[y]).toFixed(1)).join(" ")}" fill="none" stroke="${S[k].c}" stroke-width="2" stroke-linejoin="round"/>`;
+    s+=d.map(r=>`<circle cx="${X(r.a)}" cy="${Y(r[y])}" r="2.6" fill="${S[k].c}" stroke="var(--bg)" stroke-width="1"/>`).join("")}
+  s+=`<line id="${el.id}-x" x1="0" x2="0" y1="${mt}" y2="${H-mb}" stroke="var(--ink2)" visibility="hidden"/><rect x="${ml}" y="${mt}" width="${W-ml-mr}" height="${H-mt-mb}" fill="transparent" data-hit="1"/></svg>`;
+  el.innerHTML=s;
+  const svg=el.querySelector("svg"),hit=el.querySelector("[data-hit]"),xl=el.querySelector(`#${el.id}-x`);
+  hit.addEventListener("mousemove",e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)*W/b.width;const a=x0+(px-ml)/(W-ml-mr)*(x1-x0);
+    const i=xs.reduce((bi,v,j)=>Math.abs(v-a)<Math.abs(xs[bi]-a)?j:bi,0);xl.setAttribute("x1",X(xs[i]));xl.setAttribute("x2",X(xs[i]));xl.setAttribute("visibility","visible");
+    tip.innerHTML=`<b>α = ${xs[i].toFixed(3)}</b><br>`+keys.map(k=>{const r=data[k][i];return `<span style="color:${S[k].c}">■</span> ${S[k].name}: ${yLab} ${fmt(r[y])}${err?" ± "+fmt(r[err]):""} · frozen ${Math.round(r.fz*r.n)}/${r.n} · ${fam(r.ang)}`}).join("<br>");
+    tip.hidden=false;tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px";tip.style.top=(e.clientY+14)+"px"});
+  hit.addEventListener("mouseleave",()=>{tip.hidden=true;xl.setAttribute("visibility","hidden")})}
+const F=D.fine,C=D.coarse,K3=["core","gnp","pin"],K4=["core","gnp","pin","v74"];
+legend($("lg-hero"),K3);legend($("lg-over"),K4);
+function draw(){
+  chart($("hero"),{data:F,keys:K3,y:"rb",yLab:"ρ_b",dom:[0,0.6],band:[0.8675,0.925],err:"rbe",h:340});
+  chart($("mabs"),{data:F,keys:K3,y:"m",yLab:"|m|",dom:[0,1],band:[0.8675,0.925],err:"me",fmt:v=>v.toFixed(2)});
+  chart($("bias"),{data:F,keys:K3,y:"bias",yLab:"consistency",dom:[0,1],band:[0.8675,0.925],ref:0.125,fmt:v=>v.toFixed(2)});
+  chart($("frozen"),{data:F,keys:K3,y:"fz",yLab:"frozen",dom:[0,1],band:[0.8675,0.925],fmt:v=>v.toFixed(2)});
+  chart($("over"),{data:C,keys:K4,y:"rb",yLab:"ρ_b",dom:[0,0.6],err:"rbe"})}
+let T="core";
+function table(){const fine=F[T]||C[T],src=F[T]?"fine scan":"overview";
+  $("tab").innerHTML=`<thead><tr><th>α (${src})</th><th>ρ_b</th><th>± se</th><th>frozen</th><th>quiet</th><th>one species</th><th>at cap</th><th>|m|</th><th>consistency</th><th>direction</th><th>families alive at the end</th></tr></thead><tbody>`+
+  fine.map(r=>`<tr><td>${r.a.toFixed(3)}</td><td>${r.rb.toFixed(3)}</td><td>${r.rbe.toFixed(3)}</td><td>${Math.round(r.fz*r.n)}</td><td>${Math.round(r.qu*r.n)}</td><td>${Math.round(r.mo*r.n)}</td><td>${Math.round(r.cap*r.n)}</td><td>${r.m.toFixed(2)}</td><td>${r.bias.toFixed(2)}</td><td>${fam(r.ang)}</td><td style="text-align:left">${Object.entries(r.oc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" ×"+v).join(", ")}</td></tr>`).join("")+"</tbody>"}
+$("tsel").innerHTML=K4.map(k=>`<button aria-pressed="${k===T}" data-k="${k}">${S[k].name}</button>`).join("");
+$("tsel").addEventListener("click",e=>{const k=e.target.dataset?.k;if(!k)return;T=k;[...$("tsel").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));table()});
+draw();table();
+let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(draw,80)}).observe($("hero"));
+}
+</script>

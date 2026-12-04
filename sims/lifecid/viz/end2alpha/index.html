@@ -1,0 +1,58 @@
+<title>TriLife end-2 point α sweep</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research note in the v7.4 page family
+   IDEA a lab sheet for one point: the α sweep figure, the full table, and what the board looks like along the way
+   PICTURE the three-panel sweep figure with the frozen gap shaded
+   COLOUR white / night ground, ink; species colours only in the frames and the composition panel
+   TYPE Inter Tight 600 + Inter
+   LAYOUT title and key figures, the figure across the width, table, then a grid of six final frames; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#d5dbe0,#363d43);--panel:light-dark(#f4f6f8,#1e2226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:600 clamp(28px,3.6vw,42px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;max-width:32ch}
+h2{font:600 20px/1.25 "Inter Tight",Inter,sans-serif;margin:28px 0 6px}
+p{margin:0 0 12px;max-width:82ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:4px 22px;margin-top:16px;border-top:2px solid var(--ink);padding-top:10px}
+.figs b{display:block;font:600 28px/1.1 "Inter Tight",Inter,sans-serif}.figs span{font-size:14px;color:var(--ink2)}
+.scroll{overflow-x:auto}
+figure{margin:18px 0 0}.wide img{display:block;width:100%;min-width:760px;background:#fff;border:1px solid var(--rule);border-radius:4px}
+figcaption{font-size:14px;color:var(--ink2);margin-top:6px}
+table{border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{padding:5px 10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{border-bottom:1.5px solid var(--ink);vertical-align:bottom}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.gal figure{margin:0}.gal img{width:100%;aspect-ratio:1;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px;display:block;background:#f6f7f9}
+.note{background:var(--panel);border-left:3px solid #d93a3a;padding:10px 14px;font-size:15px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 6px}}
+</style>
+<div class="band">
+<h1>Two transitions at one point: the gas dies near α ≈ 0.91, and activity returns from α ≈ 0.95</h1>
+<p>v7.4 at w = (0.1180, 0.1341, 0.7480), attack probabilities p = (0.158, 0.179, 1): end 2 of the hidden-order line, where B gas, G crystal and C gas chase each other in a cycle at α = 0.70. L = 512, 32 seeds per α, cap 20,000 steps; a run stops when frozen, quiet (≤ 0.1% of cells changing over 100 steps) or down to one species.</p>
+<div class="figs">
+<div><b>0.90 → 0.92</b><span>the gas collapses: activity 0.037 → 0.0008; close to where plain asynchronous Life dies (α<sub>c</sub> ≈ 0.910)</span></div>
+<div><b>0.94</b><span>every run frozen but one</span></div>
+<div><b>0.95 → 1.0</b><span>activity returns: 7 of 32 runs active at 0.95, 32 of 32 at 0.998</span></div>
+</div>
+<div class="scroll wide"><figure><img src="sweep.png" alt="Three panels against alpha 0.70 to 1.0: activity falls to near zero between 0.90 and 0.94 then rises again toward 1; active area and the share of active runs follow the same dip; phases at the end shift from B gas with G and C gas to A gas with G above 0.95"><figcaption>(a) Steady activity (mean of the last 5,000 steps, ± s.e.). (b) End active area and the share of runs still active at 20,000 steps. (c) Phases in the end frame (8 × 8 block classifier). Shaded: the frozen gap.</figcaption></figure></div>
+<h2>What happens along the sweep</h2>
+<p>At α = 0.70 the board runs the cycle of phases (B gas, G crystal, C gas). As α rises the C gas fades and A gas joins the B gas; between 0.90 and 0.92 the gas collapses and by 0.94 every run but one is frozen. From 0.95 a new active state appears and grows toward α = 1. In the frames it takes two forms: an A gas living around G labyrinth patches (as at the previous point) and, very close to α = 1, gas pockets moving through frozen B ash.</p>
+<h2>The returning activity is a moving gas, not oscillators</h2>
+<p>Near α = 1 almost every cell updates every step, so oscillators left in the ash (blinkers and the like) could look like activity. To tell them apart, the same runs were repeated exactly (32 of 32 halts identical) with 20 full frames over the last ~100 steps of each active run. Two numbers per run: the spread R, all cells that changed at any time divided by the cells changing per 5-step interval, and the share of changing cells that flip in at least half of the intervals. Oscillators touch the same cells again and again (R near 1, share near 1); a gas keeps moving (R several times larger, share near 0).</p>
+<div class="scroll"><table><thead><tr><th style="text-align:left">case</th><th>spread R</th><th>repeat share</th></tr></thead><tbody>
+<tr><td style="text-align:left">plain Life ash at α = 1 (oscillators, control)</td><td>1.4</td><td>1.00</td></tr>
+<tr><td style="text-align:left">this point, α = 0.85–0.90 (gas, reference)</td><td>3.9–4.9</td><td>0.04–0.06</td></tr>
+<tr><td style="text-align:left">this point, α = 0.95–1.0 (the returning activity)</td><td>4.1–5.7</td><td>0.02–0.07</td></tr></tbody></table></div>
+<p style="margin-top:10px">Every active run above 0.95 behaves like the gas below the gap. The frozen gap between about 0.92 and 0.94 followed by a returning gas is a real re-entrant transition; what is still open is where it starts and how sharp it is.</p>
+<p class="note">The share of active runs above 0.95 jumps around between neighbouring α values (16, 9 and 26 of 32 at 0.99, 0.993 and 0.996), so 32 seeds on L = 512 are not enough to place the re-entry precisely. A dense whole-triangle sweep across both windows (0.900–0.920 and 0.940–0.960, step 0.002) is running.</p>
+<h2>Every α in the sweep</h2>
+<div class="scroll"><table><thead><tr><th>α</th><th>active runs<br>(of 32)</th><th>steady<br>activity</th><th>active<br>area</th><th>B gas</th><th>A gas</th><th>C gas</th><th>G crystal</th></tr></thead><tbody><tr><td>0.7</td><td>24</td><td>0.1040</td><td>0.563</td><td>0.719</td><td>0.000</td><td>0.051</td><td>0.144</td></tr><tr><td>0.8</td><td>25</td><td>0.1063</td><td>0.542</td><td>0.641</td><td>0.024</td><td>0.027</td><td>0.019</td></tr><tr><td>0.85</td><td>30</td><td>0.0944</td><td>0.451</td><td>0.376</td><td>0.053</td><td>0.051</td><td>0.017</td></tr><tr><td>0.9</td><td>31</td><td>0.0367</td><td>0.166</td><td>0.135</td><td>0.024</td><td>0.012</td><td>0.010</td></tr><tr><td>0.92</td><td>10</td><td>0.0008</td><td>0.003</td><td>0.002</td><td>0.001</td><td>0.000</td><td>0.000</td></tr><tr><td>0.94</td><td>1</td><td>0.0002</td><td>0.001</td><td>0.001</td><td>0.001</td><td>0.000</td><td>0.000</td></tr><tr><td>0.95</td><td>7</td><td>0.0085</td><td>0.033</td><td>0.003</td><td>0.030</td><td>0.000</td><td>0.007</td></tr><tr><td>0.96</td><td>7</td><td>0.0102</td><td>0.045</td><td>0.001</td><td>0.043</td><td>0.000</td><td>0.011</td></tr><tr><td>0.97</td><td>10</td><td>0.0166</td><td>0.072</td><td>0.000</td><td>0.069</td><td>0.000</td><td>0.022</td></tr><tr><td>0.98</td><td>12</td><td>0.0223</td><td>0.097</td><td>0.000</td><td>0.092</td><td>0.000</td><td>0.029</td></tr><tr><td>0.985</td><td>9</td><td>0.0194</td><td>0.083</td><td>0.000</td><td>0.079</td><td>0.000</td><td>0.030</td></tr><tr><td>0.99</td><td>16</td><td>0.0313</td><td>0.133</td><td>0.000</td><td>0.126</td><td>0.000</td><td>0.046</td></tr><tr><td>0.993</td><td>9</td><td>0.0121</td><td>0.051</td><td>0.001</td><td>0.047</td><td>0.000</td><td>0.020</td></tr><tr><td>0.996</td><td>26</td><td>0.0273</td><td>0.114</td><td>0.003</td><td>0.104</td><td>0.000</td><td>0.041</td></tr><tr><td>0.998</td><td>32</td><td>0.0276</td><td>0.115</td><td>0.016</td><td>0.093</td><td>0.000</td><td>0.038</td></tr><tr><td>1</td><td>13</td><td>0.0313</td><td>0.131</td><td>0.009</td><td>0.125</td><td>0.000</td><td>0.050</td></tr></tbody></table></div>
+<p style="font-size:14px;color:var(--ink2);margin-top:6px">Phase columns: share of the board in the end frame, averaged over the 32 runs.</p>
+<h2>Final frames</h2>
+<p>Whole 512 × 512 boards at the end of one run each (a run still active where there is one). Colours: A yellow, B blue, C red, O orange, P purple, G green, empty white.</p>
+<div class="gal"><figure><img src="frames/a0.70_s0.png" alt="Final frame at alpha 0.70, seed 0"><figcaption><b>α = 0.70, seed 0</b>, step 20,001: the cycle: B gas with G crystal islands and C gas.</figcaption></figure><figure><img src="frames/a0.85_s0.png" alt="Final frame at alpha 0.85, seed 0"><figcaption><b>α = 0.85, seed 0</b>, step 20,000: B gas filling most of the board.</figcaption></figure><figure><img src="frames/a0.90_s0.png" alt="Final frame at alpha 0.90, seed 0"><figcaption><b>α = 0.90, seed 0</b>, step 20,001: B and A gas enclosed in frozen ash.</figcaption></figure><figure><img src="frames/a0.94_s27.png" alt="Final frame at alpha 0.94, seed 27"><figcaption><b>α = 0.94, seed 27</b>, step 20,001: almost all frozen; the one run still active keeps a small A pocket.</figcaption></figure><figure><img src="frames/a0.97_s7.png" alt="Final frame at alpha 0.97, seed 7"><figcaption><b>α = 0.97, seed 7</b>, step 20,001: A gas around G labyrinth patches, frozen A ash elsewhere.</figcaption></figure><figure><img src="frames/a0.998_s0.png" alt="Final frame at alpha 0.998, seed 0"><figcaption><b>α = 0.998, seed 0</b>, step 20,001: frozen B ash with small gas pockets moving through it.</figcaption></figure></div>
+<p style="font-size:14px;color:var(--ink2);margin-top:18px">Runs: configs/crit_end2_sweep.sh (lifecid v5sweep, v7.4, decay 0, density 0.4). Data: D:/TriLife/runs/crit/end2. Summary: analysis/end2_sweep.py. Gas-or-oscillator test: configs/end2_burst.sh, analysis/burst_motion.py.</p>
+</div>

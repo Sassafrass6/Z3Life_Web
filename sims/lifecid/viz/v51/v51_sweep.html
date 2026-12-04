@@ -1,0 +1,168 @@
+<title>TriLife v5.1 α sweep</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research maps, same family as the RPS2 map pages
+   IDEA ternary phase-diagram atlas: one attack-weight triangle per alpha, two measured layers side by side
+   PICTURE two large triangles at the chosen alpha; clicking a point opens its final grid and density history
+   COLOUR white / night ground, black ink, one blue ramp for magnitudes, the app's own type colours for species
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: controls bar, two triangles, detail row (grid crop, history, seeds); phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#c9d0d5,#3a4147);--panel:light-dark(#eef1f3,#1f2327)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(16px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1360px;margin:0 auto}
+h1{font:600 clamp(28px,3.4vw,40px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+h2{font:600 18px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+.lede{max-width:86ch;margin:0}
+.src{color:var(--ink2);font-size:13px;margin:6px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;margin-top:16px}
+.bar>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bar label{font-size:13px;color:var(--ink2)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:500 13px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 9px;cursor:pointer;min-height:32px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:hover{border-color:var(--ink)}
+select{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;min-height:34px;max-width:100%}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:16px}
+.fig{position:relative;aspect-ratio:1.1/1}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-family:Inter,sans-serif}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin-top:6px;flex-wrap:wrap}
+.legend i{flex:1;min-width:80px;height:10px;border-radius:2px;border:1px solid var(--rule)}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px;border:1px solid var(--rule)}
+.desc{font-size:13px;color:var(--ink2);margin:4px 0 6px;min-height:2.9em}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:7px 9px;border-radius:4px;line-height:1.45;z-index:9;white-space:nowrap}
+.detail{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr) minmax(0,300px);gap:22px;margin-top:22px;border-top:1px solid var(--rule);padding-top:16px}
+#crop{width:100%;aspect-ratio:1;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px;display:block}
+.hist{position:relative;height:260px}
+.hist svg{position:absolute;inset:0;width:100%;height:100%}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{padding:3px 6px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 28px;margin-top:20px;font-size:14px}
+.notes p{margin:0}
+@media(max-width:1000px){.detail{grid-template-columns:minmax(0,220px) minmax(0,1fr)}.detail>div:last-child{grid-column:1/-1}}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}.detail{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band">
+  <h1>TriLife v5.1 across the weight triangle</h1>
+  <p class="lede" id="lede">Weighted births make the cyclic backfire the rule across the triangle: below α ≈ 0.65, 102–125 of the 165 corner-region points are won by the family one step along the cycle (A-leaning weights hand the grid to B+P, B-leaning to C+O, C-leaning to A+G), against 69–94 in v5. The sharp v5 split at α ≈ 0.75–0.8 becomes gradual: products fade from 27% of cells at α = 0.3 to 9% at 0.75 and 2% at 0.95 instead of vanishing by 0.85, and a single family wins outright at 140–150 points from α = 0.75 up. Low-α freezing is stronger than in v5 (about half the runs at α ≤ 0.5) but ends sooner (2% at 0.75); seed sensitivity peaks at α = 0.7 (109 points) and stays at 60–95 points up to α = 1, where v5 had only 7. The freezing at α = 0.95 is Life's own transition, as in v5.</p>
+  <p class="src" id="src">Loading…</p>
+  <div class="bar">
+    <div><label>α</label><div class="seg" id="aseg"></div></div>
+    <label class="legend" for="gain" style="margin:0">mean-colour gain <input type="range" id="gain" min="1" max="6" step="0.25" value="2.5" style="width:110px"> <span id="gv">2.5×</span></label>
+  </div>
+  <div class="pair">
+    <div><select id="f0" aria-label="left layer"></select><p class="desc" id="d0"></p><div class="fig"><svg id="s0" role="img" aria-label="left map"></svg></div><div class="legend" id="lg0"></div></div>
+    <div><select id="f1" aria-label="right layer"></select><p class="desc" id="d1"></p><div class="fig"><svg id="s1" role="img" aria-label="right map"></svg></div><div class="legend" id="lg1"></div></div>
+  </div>
+  <div class="detail">
+    <div><h2 id="dt">Click a point</h2><canvas id="crop" width="64" height="64"></canvas><p class="src">Final grid of seed 0, top-left 64×64 of 256×256, app colours.</p></div>
+    <div><h2>Densities against τ (seed mean)</h2><div class="hist"><svg id="hs"></svg></div><div class="legend" id="hl"></div></div>
+    <div><h2>Point summary</h2><div class="scroll"><table id="tab"></table></div></div>
+  </div>
+  <div class="notes">
+    <p><b>Runs.</b> 231 points (20 divisions), α 0.30–1.00, 8 seeds, L = 256 torus, τ = 4000 updates per cell, start 40% live split equally between A, B, C. Product options as the app: no product births, survive with 1–4 own/parent neighbours and fewer than 2 killers. Attack probability p<sub>S</sub> = w<sub>S</sub>/max w; births go to the highest weighted score among the three parents (products count as their parent species), ties at random. Same seeds as the v5 sweep, so each run starts from the same grid as its v5 counterpart.</p>
+    <p><b>Sensitivity.</b> Seed s uses the same initial grid and the same random numbers at every point and α. Outcome = families (A+G, B+P, C+O) alive at τ = 4000. “Seed spread” is the between-seed sd of late family densities; the ratio divides it by the within-run fluctuation, so values near or above 1 mean seeds settle into different states.</p>
+    <p><b>Late window.</b> Densities, activity and oscillation from τ = 2000–4000 sampled about once per update; compression (normalised by uniform random 7-symbol images, R = K / K of the site-shuffled grid) and isolated 2×2 blocks from 6 frames over τ = 3000–4000.</p>
+  </div>
+</div>
+<div id="tip" hidden></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TC=["#e6b400","#2f6fdb","#d93a3a","#f28c28","#8a4fc7","#2e9e4f"],TN=["A","B","C","O","P","G"];
+const LAY={
+ colour:["Mean colour of the late state","Average of the app's colours over the grid, empty cells white; gain stretches the difference from white.","col"],
+ outcome_mode:["Modal outcome","Families alive at τ = 4000 in most seeds.","cat"],
+ outcome_entropy:["Outcome entropy (bits)","Spread of outcomes over the 8 seeds; 0 = every seed ends with the same families.",[0,1.5]],
+ outcome_agree:["Seeds agreeing with the mode","Fraction of seeds whose outcome is the modal one.",[0.3,1]],
+ sens:["Seed spread of family densities","Between-seed sd of the late mean densities of A+G, B+P, C+O (rms).",null],
+ sens_ratio:["Seed spread / within-run fluctuation","≲ 0.1: self-averaging; ~1 or more: seeds settle into different states.",null,"log"],
+ nbr_div:["Neighbour divergence (same seed)","Mean |Δ family composition| to the 6 lattice neighbours under identical initial grid and noise.",null],
+ live:["Live density","Late mean of all non-empty cells.",null],
+ fam_A:["A + G density","Late mean.",null],fam_B:["B + P density","Late mean.",null],fam_C:["C + O density","Late mean.",null],
+ rho_A:["A density","Late mean.",null],rho_B:["B density","Late mean.",null],rho_C:["C density","Late mean.",null],
+ rho_O:["O density","Late mean (product of C).",null],rho_P:["P density","Late mean (product of B).",null],rho_G:["G density","Late mean (product of A).",null],
+ families_end:["Families alive at the end","Mean over seeds (0–3).",[0,3]],
+ types_end:["Types present at the end","Mean over seeds (0–6).",[0,6]],
+ frozen:["Frozen fraction","Seeds whose grid froze (no cell can change) before τ = 4000.",[0,1]],
+ abs_tau:["Freezing time τ (median of frozen seeds)","",null,"log"],
+ first_ext_tau:["First family extinction τ (median)","Shown where most seeds lose a family.",null,"log"],
+ ext_A:["A+G lost","Fraction of seeds.",[0,1]],ext_B:["B+P lost","Fraction of seeds.",[0,1]],ext_C:["C+O lost","Fraction of seeds.",[0,1]],
+ chi:["Unstable fraction χ","Cells that some outcome of the draws would change; late mean.",null],
+ act:["Changed cells per step","Late mean.",null],
+ osc_peak:["Oscillation strength","Median over seeds of the largest autocorrelation peak of a family density after its first zero.",[0,1]],
+ osc_period:["Oscillation period τ","Median, where at least half of the seeds have a peak above 0.2.",null],
+ lz77:["LZ77 code length","Late frames, normalised.",null],ctx4:["ctx4 code length","Late frames, normalised.",null],ctx12:["ctx12 code length","Late frames, normalised.",null],
+ R_lz77:["R LZ77 = K / K shuffled","",null],R_ctx4:["R ctx4","",null],R_ctx12:["R ctx12","",null],
+ sd_ctx12:["Seed sd of ctx12","Compression as a sensitivity measure.",null],
+ blocks:["Isolated 2×2 blocks per 1000 cells","Late frames.",null],blocks_prod:["Isolated blocks containing a product","Per 1000 cells.",null],blocks_mixed:["Isolated mixed A/B/C blocks","Per 1000 cells.",null]};
+const OC={"ABC":"#3b4249","AB":"#8c9a3a","AC":"#e07a1d","BC":"#8a4fc7","A":"#e6b400","B":"#2f6fdb","C":"#d93a3a","-":"#ffffff"};
+let D=null,S=null,CR=null,A0=null,F=["colour","outcome_entropy"],SEL=null;
+const ramp=t=>{t=Math.max(0,Math.min(1,t));const a=[239,243,255],b=[8,48,107];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(",")})`};
+const fmt=v=>v==null?"–":typeof v!=="number"?String(v):Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=1?v.toFixed(2):v.toPrecision(3);
+function dom(f){const L=LAY[f];if(Array.isArray(L[2]))return L[2];const all=[];for(const a of D.alphas)for(const v of D.layers[f][a]||[])if(typeof v==="number"&&isFinite(v)&&(L[3]!=="log"||v>0))all.push(v);all.sort((x,y)=>x-y);if(!all.length)return[0,1];const q=p=>all[Math.min(all.length-1,Math.floor(p*(all.length-1)))];return[L[3]==="log"?q(0.02):Math.min(0,q(0)),q(0.98)]}
+function colourOf(f,v){if(v==null)return null;const L=LAY[f];
+ if(L[2]==="col"){const g=+$("gain").value;return `rgb(${v.map(c=>Math.round(Math.max(0,Math.min(255,255-(255-c)*g)))).join(",")})`}
+ if(L[2]==="cat")return OC[v]||"#999";
+ const[lo,hi]=DOM[f];const t=L[3]==="log"?(Math.log(Math.max(v,lo))-Math.log(lo))/(Math.log(hi)-Math.log(lo)):(v-lo)/(hi-lo||1);return ramp(t)}
+let DOM={};
+function geom(svg){const W=svg.clientWidth,H=svg.clientHeight,m=26,side=Math.min(W-2*m,(H-2*m-14)/0.866);const x0=(W-side)/2,y0=(H-side*0.866)/2+4;
+ const P=w=>[x0+side*(0.5*w[0]+1*w[2]),y0+side*0.866*(1-w[0])];return{W,H,side,P,s:side/D.n_div,x0,y0}}
+function draw(p){const svg=$("s"+p),f=F[p];if(!D||!svg.clientWidth)return;const g=geom(svg),vals=D.layers[f][A0]||[];
+ const r=g.s/Math.sqrt(3);let h="";
+ D.points.forEach((w,i)=>{const[cx,cy]=g.P(w);const c=colourOf(f,vals[i]);const hex=[...Array(6)].map((_,k)=>{const a=Math.PI/3*k+Math.PI/6;return(cx+r*1.02*Math.cos(a)).toFixed(1)+","+(cy+r*1.02*Math.sin(a)).toFixed(1)}).join(" ");
+  h+=`<polygon points="${hex}" fill="${c||"none"}" stroke="${c?(c==="#ffffff"?"var(--rule)":c):"var(--rule)"}" stroke-width="${c==="#ffffff"?1:.6}" data-i="${i}"${SEL===i?' style="stroke:var(--ink);stroke-width:2.5"':""}/>`});
+ const[ax,ay]=g.P([1,0,0]),[bx,by]=g.P([0,1,0]),[cx,cy]=g.P([0,0,1]);
+ h+=`<polygon points="${ax},${ay} ${bx},${by} ${cx},${cy}" fill="none" stroke="var(--ink)" stroke-width="1" pointer-events="none"/>`;
+ h+=`<text x="${ax}" y="${ay-10}" text-anchor="middle" font-size="14" font-weight="600" fill="${TC[0]}">A</text><text x="${bx-6}" y="${by+16}" text-anchor="end" font-size="14" font-weight="600" fill="${TC[1]}">B</text><text x="${cx+6}" y="${cy+16}" font-size="14" font-weight="600" fill="${TC[2]}">C</text>`;
+ svg.innerHTML=h;legend(p)}
+function legend(p){const f=F[p],L=LAY[f],el=$("lg"+p);$("d"+p).textContent=L[1];
+ if(L[2]==="col"){el.innerHTML=TN.map((t,i)=>`<span><b style="background:${TC[i]}"></b>${t}</span>`).join(" ");return}
+ if(L[2]==="cat"){el.innerHTML=Object.entries(OC).map(([k,c])=>`<span><b style="background:${c}"></b>${k==="-"?"none":k}</span>`).join(" ");return}
+ const[lo,hi]=DOM[f];el.innerHTML=`<span>${fmt(lo)}</span><i style="background:linear-gradient(90deg,${ramp(0)},${ramp(.5)},${ramp(1)})"></i><span>${fmt(hi)}${L[3]==="log"?" (log)":""}</span>`}
+function all(){draw(0);draw(1)}
+function tipFor(i){const w=D.points[i],v=k=>D.layers[k]?.[A0]?.[i];
+ return `w = (${w.map(x=>x.toFixed(2)).join(", ")}) · α ${A0}<br>outcome ${esc(v("outcome_mode"))} (${fmt(v("outcome_agree"))} agree, H ${fmt(v("outcome_entropy"))})<br>live ${fmt(v("live"))} · A+G ${fmt(v("fam_A"))} · B+P ${fmt(v("fam_B"))} · C+O ${fmt(v("fam_C"))}<br>frozen ${fmt(v("frozen"))} · χ ${fmt(v("chi"))} · ctx12 ${fmt(v("ctx12"))}<br>${esc(LAY[F[0]][0])}: ${fmt(Array.isArray(v(F[0]))?null:v(F[0]))} · ${esc(LAY[F[1]][0])}: ${fmt(Array.isArray(v(F[1]))?null:v(F[1]))}`}
+for(const p of[0,1]){const svg=$("s"+p);
+ svg.addEventListener("mousemove",e=>{const i=e.target.dataset?.i;const t=$("tip");if(i==null){t.hidden=true;return}t.innerHTML=tipFor(+i);t.hidden=false;const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8);t.style.left=x+"px";t.style.top=(e.clientY+14)+"px"});
+ svg.addEventListener("mouseleave",()=>$("tip").hidden=true);
+ svg.addEventListener("click",e=>{const i=e.target.dataset?.i;if(i==null)return;SEL=+i;all();detail()});
+ new ResizeObserver(()=>draw(p)).observe(svg);
+ $("f"+p).addEventListener("change",e=>{F[p]=e.target.value;draw(p)})}
+$("gain").addEventListener("input",()=>{$("gv").textContent=(+$("gain").value)+"×";all()});
+function detail(){if(SEL==null||!D)return;const w=D.points[SEL];$("dt").textContent=`w = (${w.map(x=>x.toFixed(2)).join(", ")}), α ${A0}`;
+ const key=A0+"|"+SEL;const cv=$("crop"),cx=cv.getContext("2d");
+ if(CR&&CR[key]){const b=atob(CR[key]),im=cx.createImageData(64,64),C=D.colors;for(let k=0;k<4096;k++){const c=C[(b.charCodeAt(k>>1)>>((k&1)*4))&7]||C[0];im.data.set([c[0],c[1],c[2],255],k*4)}cx.putImageData(im,0,0)}else{cx.clearRect(0,0,64,64)}
+ const rows=[["outcome (mode)","outcome_mode"],["seeds agreeing","outcome_agree"],["outcome entropy","outcome_entropy"],["seed spread","sens"],["spread / fluctuation","sens_ratio"],["neighbour divergence","nbr_div"],["frozen fraction","frozen"],["live","live"],["A / B / C","rho_A","rho_B","rho_C"],["O / P / G","rho_O","rho_P","rho_G"],["χ","chi"],["oscillation peak / period","osc_peak","osc_period"],["LZ77 / ctx4 / ctx12","lz77","ctx4","ctx12"],["R ctx12","R_ctx12"],["2×2 blocks /1000","blocks"]];
+ const v=k=>D.layers[k]?.[A0]?.[SEL];
+ const oc=v("outcomes")||{};
+ $("tab").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r.slice(1).map(k=>esc(fmt(v(k)))).join(" / ")}</td></tr>`).join("")+`<tr><td>outcomes over seeds</td><td>${esc(Object.entries(oc).map(([k,n])=>(k==="-"?"none":k)+" ×"+n).join(", "))}</td></tr>`;
+ hist()}
+function hist(){const svg=$("hs");if(SEL==null||!S)return;const d=S.data[A0+"|"+SEL];if(!d){svg.innerHTML="";return}
+ const W=svg.clientWidth,H=svg.clientHeight,ml=40,mr=12,mt=8,mb=26,tau=S.tau;let ymax=0;d.slice(0,6).forEach(s=>s.forEach(v=>{if(v!=null)ymax=Math.max(ymax,v)}));ymax=Math.max(0.05,Math.ceil(ymax*20)/20);
+ const X=t=>ml+(Math.log10(t)-Math.log10(tau[0]))/(Math.log10(tau.at(-1))-Math.log10(tau[0]))*(W-ml-mr),Y=v=>mt+(1-v/ymax)*(H-mt-mb);
+ let h="";for(let k=0;k<=4;k++){const v=ymax*k/4;h+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)" stroke-width=".6"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--ink2)">${v.toFixed(2)}</text>`}
+ for(const t of[1,10,100,1000]){if(t<tau[0]||t>tau.at(-1))continue;h+=`<text x="${X(t)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--ink2)">${t}</text>`}
+ h+=`<text x="${W-mr}" y="${H-8}" text-anchor="end" font-size="12" fill="var(--ink2)">τ</text>`;
+ d.slice(0,6).forEach((s,q)=>{const pts=s.map((v,b)=>v==null?null:X(tau[b]).toFixed(1)+","+Y(v).toFixed(1)).filter(Boolean);h+=`<polyline points="${pts.join(" ")}" fill="none" stroke="${TC[q]}" stroke-width="2"/>`});
+ svg.innerHTML=h;$("hl").innerHTML=TN.map((t,i)=>`<span><b style="background:${TC[i]}"></b>${t}</span>`).join(" ")}
+new ResizeObserver(hist).observe($("hs"));
+function init(){DOM={};for(const f in LAY)if(D.layers[f]&&!["col","cat"].includes(LAY[f][2]))DOM[f]=dom(f);
+ A0=String(D.alphas.includes(0.65)?0.65:D.alphas[0]);
+ $("aseg").innerHTML=D.alphas.map(a=>`<button aria-pressed="${String(a)===A0}" data-a="${a}">${a.toFixed(2)}</button>`).join("");
+ $("aseg").addEventListener("click",e=>{const a=e.target.dataset?.a;if(!a)return;A0=a;[...$("aseg").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.a===a));all();detail()});
+ for(const p of[0,1]){$("f"+p).innerHTML=Object.keys(LAY).filter(f=>D.layers[f]).map(f=>`<option value="${f}"${f===F[p]?" selected":""}>${esc(LAY[f][0])}</option>`).join("")}
+ $("src").textContent=`${D.points.length} points × ${D.alphas.length} α values × ${D.seeds} seeds · L = 256 · τ = 4000 · lifecid v5sweep --rule v5.1 (GPU), analysis/v5_sweep.py`;
+ SEL=D.points.findIndex(w=>Math.abs(w[0]-1/3)<0.03&&Math.abs(w[1]-1/3)<0.03);if(SEL<0)SEL=0;all();detail()}
+fetch("v5_sweep.json").then(r=>r.json()).then(d=>{D=d;if(d.lede)$("lede").textContent=d.lede;init();
+ fetch("v5_series.json").then(r=>r.json()).then(s=>{S=s;hist()}).catch(()=>{});
+ fetch("v5_crops.json").then(r=>r.json()).then(c=>{CR=c;detail()}).catch(()=>{})}).catch(err=>{$("src").textContent="Could not load v5_sweep.json: "+err})
+}
+</script>

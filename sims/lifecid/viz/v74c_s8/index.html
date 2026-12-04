@@ -1,0 +1,147 @@
+<title>PhaseBorders</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lab viewer for one trajectory
+   IDEA a microscope slide with the phase boundaries inked on, stepped frame by frame
+   PICTURE the annotated lattice frame, large, beside the phase timeline for the whole run
+   COLOUR white ground, ink, the six species colours as outline and line colours
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: frame left, info and timeline right, frame table below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#d5dbe0,#363d43);--panel:light-dark(#f4f6f8,#1e2226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid var(--rule)}.nav span:first-child{color:var(--ink2)}.nav a{color:var(--ink);text-underline-offset:3px}
+h1{font:600 clamp(26px,3.2vw,38px)/1.08 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;max-width:30ch}
+h2{font:600 19px/1.25 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+.lede{max-width:84ch;margin:0}.src{color:var(--ink2);font-size:13px;margin:8px 0 0}
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;margin-top:22px;align-items:start}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
+.frame img{width:100%;aspect-ratio:1;display:block;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px;background:#f6f7f9}
+.fimg{width:100%;aspect-ratio:1;background-repeat:no-repeat;background-size:100% 100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px;background-color:#f6f7f9}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:10px}
+.ctl button{font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:4px;cursor:pointer}
+.ctl input{flex:1}
+.info{background:var(--panel);border-radius:4px;padding:12px 14px;font-size:14px}
+.info b.big{display:block;font:600 22px/1.2 "Inter Tight",Inter,sans-serif;margin-bottom:4px}
+.info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:8px 0 0}.info dt{color:var(--ink2)}.info dd{margin:0;font-variant-numeric:tabular-nums}
+.comp{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-variant-numeric:tabular-nums}
+.comp span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;flex:none}
+.fig{position:relative;height:300px;margin-top:16px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12.5px Inter,sans-serif;fill:var(--ink2);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:12px}.key span{display:inline-flex;align-items:center;gap:6px}
+.ol{display:inline-block;width:16px;height:10px;border:3px solid;outline:2px solid #141618;border-radius:1px}
+section{margin-top:30px;border-top:1px solid var(--rule);padding-top:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{font-weight:600;color:var(--ink2);font-size:13px}
+tr{cursor:pointer}tr.on td{background:var(--panel)}tr:hover td{background:color-mix(in srgb,var(--panel) 60%,transparent)}
+td.lab{white-space:normal}
+.seeds{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;color:var(--ink2)}
+.seeds button{font:600 15px Inter,sans-serif;min-height:40px;min-width:52px;padding:0 12px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:4px;cursor:pointer}
+.seeds button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{max-width:84ch;margin:8px 0 0;font-size:14.5px}
+</style>
+<div class="band">
+<nav class="nav" aria-label="Related pages"><span>TriLife v7.4 pages:</span><a href="https://claude.ai/artifact/L8L2UkxXPYHMb4gEtprqpP">Weight quench</a><a href="https://claude.ai/artifact/TP7PYmQMcjiUj3WyezyrzG">Three-stage schedule</a><a href="https://claude.ai/artifact/QNtyCN6bHxGzVQYtigi7fY">Structures guide</a></nav>
+<h1>Path v74c: the O+C crystal melts into an A gas, then holds</h1>
+<p class="lede">Every saved frame of trajectories along the seed-329377 path (runs/path_v74c: the 35-segment weight path from the app, browser v7.4 engine, α = 0.70, δ = 0, N = 512), with phases detected and their boundaries drawn on. Each run starts from its own random grid (seed 8, seed 17); run 1 of the set starts from the app's seed-329377 grid. Each frame is classified under the weights of the segment it was taken in. The long segment 13 has no saved frames.</p>
+<div class="seeds" role="group" aria-label="Seed"><span>Seed</span><button type="button" data-s="8" aria-pressed="true">8</button><button type="button" data-s="17" aria-pressed="false">17</button><button type="button" data-s="170" aria-pressed="false">17, dense frames</button></div>
+<p class="note" id="snote"></p>
+<p class="src">Classifier: lifecid phases.rs (8 × 8 blocks; a block is active when at least 10% of its cells would change under the rule). Built by analysis/traj_phases.py.</p>
+<div class="key"><span><b class="ol" style="border-color:#ffd60a"></b>A gas boundary</span><span><b class="ol" style="border-color:#ff3c3c"></b>C gas</span><span><b class="ol" style="border-color:#5096ff"></b>B gas</span><span><b class="ol" style="border-color:#ff9628"></b>O</span><span><b class="ol" style="border-color:#3cd264"></b>G</span><span>Inside an outline: active. Outside every outline: frozen. Where a gas covers most of the lattice, its outlines ring the frozen islands.</span></div>
+<div class="main">
+ <div class="frame"><div id="im" class="fimg" role="img" aria-label="Annotated lattice frame"></div><div class="ctl"><button id="pv" type="button">Earlier</button><input id="sl" type="range" min="0" step="1" aria-label="Frame"><button id="nx" type="button">Later</button></div></div>
+ <div>
+  <div class="info" id="info"></div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Active area and species densities for every frame, by frame number"></svg></div>
+ </div>
+</div>
+<section id="front"><h2>The C to G conversion front, steps 4 405–4 640 (seed 17)</h2>
+<p class="note" style="max-width:90ch">The large C gas region (10 859 cells, holding 3 357 C cells: 31% filled) touches a small G crystal on its lower right at step 4 405. The first new G appears 7 steps later; every C next to a surviving G becomes G (chance 1 per update), and every newly made G does the same to its C neighbours. One nucleus only: up to step 4 465 all new G is one connected cluster, nothing nucleates ahead of the front.</p>
+<div class="main" style="margin-top:12px">
+<figure style="margin:0"><img src="front_arrival.png" alt="Arrival-time map of the conversion front" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="src">When each cell turned G: dark green early, light green late (steps 4 412–4 640). Circle: the nucleus, where the C gas met the existing G crystal (solid green, right). Pale yellow: A gas; pink: C left at the end. Crop of 190 × 160 cells.</figcaption></figure>
+<div>
+<div class="fig" id="ffig" style="margin-top:0"><svg id="fsvg" role="img" aria-label="Front radius against steps since contact, mean and furthest sector, with the fastest speed the rules allow"></svg></div>
+<p class="src">Front radius from the nucleus (95th percentile distance of converted cells, per 10° sector): mean over sectors (solid), furthest sector (thin); dashed: the fastest the rules allow, 0.7 cells per step.</p>
+<div class="scroll"><table><tbody>
+<tr><td>Contact to first conversion</td><td>7 steps (τ ≈ 5)</td></tr>
+<tr><td>Fastest possible front</td><td>0.7 cells per step = 1 cell per τ (each cell updates with chance α = 0.7; conversion is certain)</td></tr>
+<tr><td>Fastest sectors</td><td>0.71 cells per step: at the limit</td></tr>
+<tr><td>Median sector</td><td>0.47 cells per step (0.67 cells per τ)</td></tr>
+<tr><td>Early growth (t ≤ 100)</td><td>converted area ∝ t²: 0.12–0.16 × t² cells, a constant-speed front</td></tr>
+<tr><td>Slowdown, t ≈ 80–140</td><td>the front passes the narrow neck in the middle of the region</td></tr>
+<tr><td>C left</td><td>3 400 → 415 cells by t = 220 (τ 154)</td></tr>
+<tr><td>Crystal formed</td><td>5 900 new G cells, 54% of the region: denser than the 31% C gas it replaced (C born at the front is converted too)</td></tr>
+<tr><td>Front roughness</td><td>spread of the front radius across sectors grows from 1.5 to 29 cells; mostly the region's shape, too short and too confined for a KPZ exponent</td></tr>
+</tbody></table></div>
+</div></div></section>
+<section id="zoom"><h2>Close-up: the C gas region, every step from 4 405 to 4 640</h2>
+<p class="note" style="max-width:90ch">A fixed window of 190 × 160 cells (rows 36–195, columns 262–451) on seed 17, one frame per simulation step, cells only (no outlines). The front starts at the small G crystal on the right edge and sweeps left through the red gas.</p>
+<div class="main" style="margin-top:12px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+<div><div id="zv" class="fimg" role="img" aria-label="Close-up of the C gas region" style="aspect-ratio:190/160"></div>
+<div class="ctl"><button id="zp" type="button">Earlier</button><button id="zplay" type="button">Play</button><input id="zs" type="range" min="0" step="1" aria-label="Step"><button id="zn" type="button">Later</button></div></div>
+<div class="info" id="zi"></div>
+</div></section>
+<section><h2>All frames</h2><div class="scroll"><table><thead><tr><th>#</th><th>τ</th><th>Segment</th><th>w (A, B, C)</th><th>Active</th><th>Phase label</th></tr></thead><tbody id="tb"></tbody></table></div></section>
+</div>
+<script>
+{
+const COL={A:'#e6b400',B:'#2f6fdb',C:'#d93a3a',O:'#f28c28',P:'#8a4fc7',G:'#2e9e4f'},T=['A','B','C','O','P','G'];
+const $=id=>document.getElementById(id);const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let D,i=0,B='';
+const NOTE={170:'Seed 17 rerun with 451 frames: steps 0–10 every 2, step 15, every 20 steps to 2 500, every 50 to 3 000, every 5 to 3 250 (τ 2 275), every 5 steps over τ 3 003–3 248, and every single step from 4 405 to 4 640 (τ 3 083.5–3 248); identical to the original run (all 228 series rows match). The dense frames catch the melt in segment 13 (w = 0.385, 0.488, 0.127): from τ 98 to 420 the A gas grows from 6% to 29%, O falls from 22% to 1.2%, the active area rises from 26% to 89%, and 265 separate gas pockets merge into 6. After that the A gas holds at about 91% while the last O and G drain away. A second rerun adds every 5th step from τ 3 003 to 3 248 (steps 4 290–4 640, 71 frames, also identical to the original): there the last C gas region touches surviving G and turns green. From τ ≈ 3 115 C falls from 3 323 cells to 204 and G grows from 871 to 4 944 in about 190 steps, a steady conversion sweeping through the region.',8:'Seed 8: segment 1 leaves C and B gases on an O+C crystal (55% active); by τ 100 the crystal closes in (30%). After segment 13 an A gas fills 84–88% of the lattice. It enters the last segment with O 1.6%, C 1.7%, G 2.4%; the O blobs melt into C vapour, but G-armoured islands hold, and at τ 6 000 C is still 2.2% and O 0.4%.',17:'Seed 17: the same opening (56% active at τ 62, 29% by τ 87). It enters the last segment with less of everything: O 0.6%, C 0.8%, G 0.9%. With little G armour every O blob melts, the C vapour dies out, and by τ 6 000 only A gas and G are left (O 0.03%, C 0.01%), one connected gas region.'};
+function show(){const f=D.frames[i],el=$('im');
+ if(f.sheet){el.style.backgroundImage=`url(${B+f.sheet})`;el.style.backgroundSize=`${f.cells*100}% 100%`;el.style.backgroundPosition=`${f.cells>1?f.cell/(f.cells-1)*100:0}% 0`;}
+ else{el.style.backgroundImage=`url(${B+f.img})`;el.style.backgroundSize='100% 100%';el.style.backgroundPosition='0 0';}$('sl').value=i;
+ $('info').innerHTML=`<b class="big">${esc(f.label)}</b>frame ${i+1} of ${D.frames.length}<dl><dt>τ</dt><dd>${f.tau}${f.step!=null?' (step '+f.step+')':''}</dd><dt>Segment</dt><dd>${f.seg} of ${D.segments.length}, w = (${f.w.join(', ')})</dd><dt>Active area</dt><dd>${(f.active*100).toFixed(1)}%</dd><dt>Unstable cells</dt><dd>${(f.chi*100).toFixed(1)}% (outside active blocks ${(f.flicker*100).toFixed(2)}%)</dd><dt>Gas regions</dt><dd>${f.regions}${f.enclosed?', enclosed':''}</dd></dl><div class="comp">${T.map((t,k)=>f.rho[k]>=0.0005?`<span><b class="sw" style="background:${COL[t]}"></b>${t} ${(f.rho[k]*100).toFixed(1)}%</span>`:'').join('')}</div>`;
+ document.querySelectorAll('#tb tr').forEach((r,k)=>r.classList.toggle('on',k===i));draw();}
+function draw(){const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W||!D)return;const F=D.frames,n=F.length,m={l:40,r:34,t:12,b:30};
+ const X=k=>m.l+k/(n-1)*(W-m.l-m.r),Y=v=>H-m.b-v*(H-m.t-m.b);let g='';
+ [0,.25,.5,.75,1].forEach(v=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`;});
+ const ticks=[0,1,Math.round(n*0.2),Math.round(n*0.45),Math.round(n*0.7),n-1].filter((k,j,a)=>k<n&&a.indexOf(k)===j);ticks.forEach(k=>{g+=`<text x="${X(k)}" y="${H-m.b+17}" text-anchor="middle">τ ${Math.round(F[k].tau)}</text>`;});
+ const ser=(fn,col,w,dash)=>`<polyline fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="5 4"':''} points="${F.map((f,k)=>X(k)+','+Y(fn(f))).join(' ')}"/>`;
+ g+=ser(f=>f.active,'var(--ink)',2.5);T.forEach((t,k)=>{if(Math.max(...F.map(f=>f.rho[k]))>0.01)g+=ser(f=>f.rho[k]*2,COL[t],1.8,true);});
+ g+=`<text x="${W-m.r+4}" y="${Y(F[n-1].active)+4}" style="fill:var(--ink)">active</text>`;
+ g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1.2"/>`;
+ g+=`<rect id="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent" style="cursor:pointer"/>`;
+ s.innerHTML=g;s.querySelector('#hit').onclick=e=>{const b=s.getBoundingClientRect();i=Math.max(0,Math.min(n-1,Math.round((e.clientX-b.left-m.l)/(W-m.l-m.r)*(n-1))));show();};}
+
+const FR=[[7, 0, 0, 1], [11, 0, 0, 10], [15, 0, 0, 25], [19, 0, 0, 35], [23, 0, 0, 51], [27, 0, 0, 66], [31, 13.1, 13.6, 89], [35, 15.2, 17.1, 130], [39, 17.6, 19.7, 175], [43, 20.0, 22.2, 211], [47, 22.8, 25.8, 259], [51, 25.2, 29.1, 326], [55, 27.9, 32.6, 421], [59, 30.5, 34.7, 517], [63, 32.5, 37.5, 604], [67, 35.2, 40.4, 715], [71, 36.9, 42.4, 813], [75, 38.7, 45.3, 906], [79, 39.5, 47.2, 1006], [83, 40.8, 48.4, 1102], [87, 41.7, 51.5, 1220], [91, 42.8, 53.3, 1322], [95, 44.1, 56.1, 1457], [99, 45.4, 58.7, 1532], [103, 46.8, 59.1, 1607], [107, 47.7, 60.6, 1653], [111, 48.6, 63.7, 1709], [115, 49.5, 67.1, 1767], [119, 50.1, 68.6, 1810], [123, 51.3, 70.5, 1883], [127, 52.8, 72.4, 1949], [131, 53.8, 77.2, 2033], [135, 54.7, 80.3, 2147], [139, 55.6, 83.2, 2255], [143, 56.6, 86.6, 2349], [147, 60.6, 89.9, 2487], [151, 61.5, 93.6, 2636], [155, 62.7, 94.7, 2786], [159, 63.5, 96.4, 2907], [163, 67.3, 99.3, 3042], [167, 68.5, 101.2, 3178], [171, 70.0, 102.9, 3318], [175, 71.5, 106.2, 3503], [179, 72.6, 109.1, 3696], [183, 77.1, 112.3, 3876], [187, 78.5, 114.5, 4039], [191, 79.7, 116.4, 4215], [195, 80.9, 117.7, 4429], [199, 81.6, 120.6, 4622], [203, 84.6, 123.0, 4802], [207, 86.7, 123.5, 5005], [211, 87.6, 124.0, 5179], [215, 88.1, 125.8, 5356], [219, 86.8, 127.8, 5498], [223, 87.1, 129.1, 5626], [227, 87.9, 131.1, 5781], [231, 88.8, 133.1, 5869], [235, 88.9, 134.9, 5901]];
+function fdraw(){const s=$('fsvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:40,r:20,t:12,b:30};
+ const X=t=>m.l+t/240*(W-m.l-m.r),Y=v=>H-m.b-v/170*(H-m.t-m.b);let g='';
+ [0,50,100,150].forEach(v=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;});
+ [0,60,120,180,240].forEach(t=>{g+=`<text x="${X(t)}" y="${H-m.b+17}" text-anchor="middle">${t}</text>`;});
+ g+=`<text x="${W-m.r}" y="${H-2}" text-anchor="end">steps since contact</text>`;
+ g+=`<line x1="${X(7)}" y1="${Y(0)}" x2="${X(240)}" y2="${Y(0.7*233)}" stroke="var(--ink2)" stroke-dasharray="5 4"/>`;
+ g+=`<polyline fill="none" stroke="#2e9e4f" stroke-width="1.2" points="${FR.map(r=>X(r[0])+','+Y(r[2])).join(' ')}"/>`;
+ g+=`<polyline fill="none" stroke="#2e9e4f" stroke-width="2.6" points="${FR.map(r=>X(r[0])+','+Y(r[1])).join(' ')}"/>`;
+ g+=`<text x="${X(200)}" y="${Y(0.7*193)-8}" text-anchor="middle">limit 0.7 / step</text>`;
+ s.innerHTML=g;}
+new ResizeObserver(fdraw).observe($('ffig'));
+
+let Z=null,zi=0,zt=null;
+function zshow(){if(!Z)return;const f=Z.frames[zi],el=$('zv');el.style.backgroundImage=`url(${f.sheet})`;el.style.backgroundSize=`${f.cells*100}% 100%`;el.style.backgroundPosition=`${f.cells>1?f.cell/(f.cells-1)*100:0}% 0`;$('zs').value=zi;
+ $('zi').innerHTML=`<b class="big">step ${f.step}</b>τ ${f.tau} · ${f.step-4405} steps since contact<dl><dt>C in window</dt><dd>${f.C.toLocaleString()} cells</dd><dt>G in window</dt><dd>${f.G.toLocaleString()} cells</dd><dt>A in window</dt><dd>${f.A.toLocaleString()} cells</dd></dl><div class="comp"><span><b class="sw" style="background:#d93a3a"></b>C ${(f.C/Z.frames[0].C*100).toFixed(0)}% of start</span><span><b class="sw" style="background:#2e9e4f"></b>G ×${(f.G/Z.frames[0].G).toFixed(1)}</span></div>`;}
+const zstep=d=>{if(!Z)return;zi=Math.max(0,Math.min(Z.frames.length-1,zi+d));zshow();};
+$('zp').onclick=()=>zstep(-1);$('zn').onclick=()=>zstep(1);$('zs').oninput=e=>{zi=+e.target.value;zshow();};
+$('zplay').onclick=()=>{if(zt){clearInterval(zt);zt=null;$('zplay').textContent='Play';return;}if(Z&&zi>=Z.frames.length-1)zi=0;$('zplay').textContent='Pause';zt=setInterval(()=>{if(zi>=Z.frames.length-1){clearInterval(zt);zt=null;$('zplay').textContent='Play';return;}zstep(1);},90);};
+fetch('zoom/zoom.json').then(r=>r.json()).then(d=>{Z=d;$('zs').max=d.frames.length-1;[...new Set(d.frames.map(f=>f.sheet))].forEach(u=>{const im=new Image();im.src=u;});zshow();}).catch(e=>{$('zi').textContent='Could not load the close-up: '+e;});
+const step=d=>{i=Math.max(0,Math.min(D.frames.length-1,i+d));show();};
+$('pv').onclick=()=>step(-1);$('nx').onclick=()=>step(1);$('sl').oninput=e=>{i=+e.target.value;show();};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const z=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#zoom');if(e.key==='ArrowLeft')(z?zstep:step)(-1);if(e.key==='ArrowRight')(z?zstep:step)(1);});
+new ResizeObserver(()=>draw()).observe($('fig'));
+function load(seed){B=seed===17?'s17/':seed===170?'s17f/':'';document.querySelectorAll('.seeds button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===seed)));$('snote').textContent=NOTE[seed];
+ fetch(B+'data.json').then(r=>r.json()).then(d=>{D=d;$('sl').max=d.frames.length-1;
+ $('tb').innerHTML=d.frames.map((f,k)=>`<tr data-k="${k}"><td>${k+1}</td><td>${f.tau}</td><td>${f.seg}</td><td>${f.w.join(', ')}</td><td>${(f.active*100).toFixed(0)}%</td><td class="lab">${esc(f.label)}</td></tr>`).join('');
+ i=Math.min(11,d.frames.length-1);show();}).catch(e=>{$('info').textContent='Could not load data: '+e;});}
+$('tb').onclick=e=>{const r=e.target.closest('tr');if(r){i=+r.dataset.k;show();window.scrollTo({top:0,behavior:'smooth'});}};
+document.querySelectorAll('.seeds button').forEach(b=>b.onclick=()=>load(+b.dataset.s));
+load(8);
+}
+</script>
+<p class="band src" style="padding-top:0">Chart: active area (solid) and species densities × 2 (dashed), one point per saved frame; frames are spaced by number, not by τ.</p>

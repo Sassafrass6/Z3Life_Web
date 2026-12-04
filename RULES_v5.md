@@ -12,7 +12,7 @@ A two-dimensional cellular automaton with three original species (A, B, C) and t
 | Value | Type  | Colour     | Kind         |
 |-------|-------|------------|--------------|
 | 0     | empty | light grey |              |
-| 1     | A     | yellow     | original     |
+| 1     | A     | neon yellow | original     |
 | 2     | B     | blue       | original     |
 | 3     | C     | red        | original     |
 | 4     | O     | orange     | product of C |

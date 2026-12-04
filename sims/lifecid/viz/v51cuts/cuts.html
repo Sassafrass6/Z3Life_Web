@@ -1,0 +1,94 @@
+<title>TriLife v5.1 boundary cuts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research results sheet, same family as the TriLife map pages
+   IDEA a lab notebook page of finite-size cuts: one plate per boundary, sizes side by side
+   PICTURE stacked outcome shares against distance across the vote line, one panel per lattice size
+   COLOUR white / night ground, black ink, the app's species colours in the plates
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: findings and table on top, then one full-width plate per cut; phone: stacked, plates scroll */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#c9d0d5,#3a4147);--panel:light-dark(#eef1f3,#1f2327)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(16px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1360px;margin:0 auto}
+h1{font:600 clamp(28px,3.4vw,40px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+h2{font:600 20px/1.25 "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+.lede{max-width:84ch;margin:0}
+.src{color:var(--ink2);font-size:13px;margin:6px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;margin-top:20px;align-items:start}
+.top ol{margin:0;padding-left:1.2em}
+.top li{margin-bottom:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{padding:5px 8px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--ink2);font-size:13px}
+.cut{margin-top:30px;border-top:1px solid var(--rule);padding-top:16px}
+.cut p{margin:4px 0 10px;max-width:96ch}
+.plate{background:#fff;border:1px solid var(--rule);border-radius:6px;padding:8px;overflow-x:auto}
+.plate img{display:block;width:100%;min-width:760px;height:auto}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--panel);border:1px solid var(--rule);margin-left:8px;vertical-align:2px}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band">
+  <h1>Five boundaries, four lattice sizes</h1>
+  <p class="lede">Every boundary sits exactly on a vote line, but they behave in two opposite ways as the lattice grows. Crystal|crystal boundaries sharpen into perfect steps. On the gas side of the gas|crystal cut, the gas disappears: the fast single-species takeover that wins on small lattices loses on large ones, first to a slower takeover by the next species in the cycle and then to a crystal. At L = 1024 that gas side is 100% C crystal, and the gas|gas cut is mostly C crystal on both sides: no gas boundary survives.</p>
+  <p class="src">TriLife v5.1, α = 0.59. Each cut is 0.06 long, perpendicular to its vote line and centred on it, with 25 points (spacing 0.0025). Runs stop when settled (≤ 10% of cells changed over 100 steps), frozen, a monoculture (one species, no products: plain Life from then on), or at 60 000 steps.</p>
+
+  <div class="top">
+    <div>
+      <h2>Findings so far</h2>
+      <ol>
+        <li><b>Crystal|crystal is first-order and sits on the rule line.</b> The outcome changes between the point on the line and the next one, 0.0025 away. The jump grows toward 1 with L: SS1 0.91 → 0.99, SS2 0.91 → 1.00, SS3 0.59 → 1.00. Mixed runs and stray outcomes vanish by L = 512.</li>
+        <li><b>The point on the line always takes the first side's crystal.</b> There the birth vote is a coin flip between the two winners, yet the outcome is never the second crystal or a blend.</li>
+        <li><b>Gas outcomes are a race, and size changes the winner.</b> B takes over fastest (≈ 2000 steps) and wins small lattices. A is slower but wins at L = 256–512, and the C crystal takes over at L = 512–1024. The winner moves around the attack cycle (A beats B, C beats A).</li>
+        <li><b>The gas|gas boundary dissolves.</b> On LL1, gas B is gone from both sides by L = 1024; what remains is C crystal (62% and 98%) and some gas A on the B side.</li>
+        <li><b>Gas|crystal becomes crystal|crystal at large L.</b> On LS1 the gas side's share of crystal runs goes 0.01, 0.07, 0.33, 1.00 for L = 128, 256, 512, 1024. The line now separates a C crystal from a B crystal.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Gas side of LS1 and both sides of LL1</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>cut, side</th><th>L</th><th class="n">gas B</th><th class="n">gas A</th><th class="n">crystal</th></tr></thead>
+        <tbody>
+          <tr><td>LS1, gas side</td><td class="n">128</td><td class="n">0.94</td><td class="n">0.05</td><td class="n">0.01</td></tr>
+          <tr><td></td><td class="n">256</td><td class="n">0.74</td><td class="n">0.19</td><td class="n">0.07</td></tr>
+          <tr><td></td><td class="n">512</td><td class="n">0.28</td><td class="n">0.39</td><td class="n">0.33</td></tr>
+          <tr><td></td><td class="n">1024</td><td class="n">0</td><td class="n">0</td><td class="n">1.00</td></tr>
+          <tr><td>LL1, B side</td><td class="n">128</td><td class="n">0.94</td><td class="n">0.04</td><td class="n">0.02</td></tr>
+          <tr><td></td><td class="n">256</td><td class="n">0.74</td><td class="n">0.23</td><td class="n">0.03</td></tr>
+          <tr><td></td><td class="n">512</td><td class="n">0.29</td><td class="n">0.59</td><td class="n">0.12</td></tr>
+          <tr><td></td><td class="n">1024</td><td class="n">0</td><td class="n">0.38</td><td class="n">0.62</td></tr>
+          <tr><td>LL1, A side</td><td class="n">128</td><td class="n">0.28</td><td class="n">0.69</td><td class="n">0.03</td></tr>
+          <tr><td></td><td class="n">256</td><td class="n">0.01</td><td class="n">0.94</td><td class="n">0.05</td></tr>
+          <tr><td></td><td class="n">512</td><td class="n">0.01</td><td class="n">0.63</td><td class="n">0.36</td></tr>
+          <tr><td></td><td class="n">1024</td><td class="n">0</td><td class="n">0.02</td><td class="n">0.98</td></tr>
+        </tbody>
+      </table></div>
+      <p class="src">Shares of runs, excluding the point on the line. Crystals here are mostly C crystals (O + C). L = 1024 uses 8 seeds per point; L ≤ 512 uses 64.</p>
+    </div>
+  </div>
+
+  <div class="cut"><h2>LS1 · gas | crystal <span class="tag">w<sub>A</sub> = 2w<sub>B</sub></span></h2>
+    <p>Through w = (0.600, 0.300, 0.100). Right of the line every run is a B crystal (P + B) at every size, settling in ≈ 200 steps. On the left the gas B outcome shrinks with size: at L = 1024 all runs settle as a C crystal (≈ 1100 steps).</p>
+    <div class="plate"><img src="LS1.png" alt="LS1 outcome shares and stop times against distance across the vote line, for L = 128, 256, 512, 1024"></div></div>
+
+  <div class="cut"><h2>LL1 · gas | gas <span class="tag">w<sub>A</sub> = w<sub>B</sub></span></h2>
+    <p>Through w = (0.485, 0.485, 0.030). At L = 128 the line separates gas B (left) from gas A (right). As L grows, gas B disappears from both sides, then gas A gives way to the C crystal. At L = 1024 the left side is 62% C crystal and 38% gas A, the right side 98% C crystal: the gas|gas boundary has dissolved.</p>
+    <div class="plate"><img src="LL1.png" alt="LL1 outcome shares and stop times against distance across the vote line, for L = 128, 256, 512, 1024"></div></div>
+
+  <div class="cut"><h2>SS1 · crystal | crystal <span class="tag">w<sub>A</sub> = 2w<sub>C</sub></span></h2>
+    <p>Through w = (0.627, 0.060, 0.313). A pure B crystal on the left, a mixed A + B crystal (P + G) on the right. Mixed outcomes near the line at small L disappear with size.</p>
+    <div class="plate"><img src="SS1.png" alt="SS1 outcome shares and stop times, four lattice sizes"></div></div>
+
+  <div class="cut"><h2>SS2 · crystal | crystal <span class="tag">w<sub>C</sub> = 2w<sub>A</sub></span></h2>
+    <p>Through w = (0.308, 0.076, 0.616). Mixed A + B crystal on one side, pure A crystal (G + A) on the other. At L = 128 a few runs end as gas or as a pure B crystal; none do at L ≥ 256.</p>
+    <div class="plate"><img src="SS2.png" alt="SS2 outcome shares and stop times, four lattice sizes"></div></div>
+
+  <div class="cut"><h2>SS3 · crystal | crystal <span class="tag">w<sub>B</sub> = 2w<sub>C</sub></span></h2>
+    <p>Through w = (0.070, 0.620, 0.310). Pure C crystal (O + C) on one side, mixed A + C crystal on the other. At L = 128 about 30% of the runs right of the line end as a C gas; at L = 256 about 2%, and by L = 512 none.</p>
+    <div class="plate"><img src="SS3.png" alt="SS3 outcome shares and stop times, four lattice sizes"></div></div>
+</div>

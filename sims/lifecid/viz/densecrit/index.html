@@ -1,0 +1,48 @@
+<title>TriLife v7.4 dense α windows</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research note in the v7.4 page family
+   IDEA an atlas page: the same triangle at successive alpha, so the eye follows where the gas survives
+   PICTURE the grid of ternary maps, one per alpha
+   COLOUR white / night ground, ink, one blue ramp for gas area; species letters in their app colours
+   TYPE Inter Tight 600 + Inter
+   LAYOUT title and key figures, the map grid across the width, reading notes and the run table below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#d5dbe0,#363d43);--panel:light-dark(#f4f6f8,#1e2226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:600 clamp(28px,3.6vw,42px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;max-width:32ch}
+h2{font:600 20px/1.25 "Inter Tight",Inter,sans-serif;margin:26px 0 6px}
+p{margin:0 0 12px;max-width:84ch}
+ul{margin:0 0 12px;padding-left:22px;max-width:84ch}li{margin-bottom:4px}
+.note{background:var(--panel);border-left:3px solid #d93a3a;padding:10px 14px;font-size:15px}
+.scroll{overflow-x:auto}
+figure{margin:16px 0 0}figure img{display:block;width:100%;min-width:760px;background:#fff;border:1px solid var(--rule);border-radius:4px}
+figcaption{font-size:14px;color:var(--ink2);margin-top:6px}
+table{border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{padding:5px 10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{border-bottom:1.5px solid var(--ink);vertical-align:bottom}th:first-child,td:first-child{text-align:left}
+</style>
+<div class="band">
+<h1>Above plain Life's α<sub>c</sub> a third of the triangle's runs freeze; the mixed gas bottoms out at α ≈ 0.94 and grows back toward α = 1</h1>
+<p>v7.4 (no decay), whole triangle: 231 points × 8 seeds, L = 256, density 0.4, capped at 25,000 steps. Dense windows α = 0.900–0.920 and 0.940–0.960 in steps of 0.002; α = 0.85 and 1.0 come from the earlier sweep with the same settings.</p>
+<div class="scroll"><figure><img src="endings.png" alt="Left: share of runs that froze rises from 10% at alpha 0.906 to 33% at 0.940 and stays flat; one-species endings fall from 61% to 41%; still-mixed runs stay near 27-31%. Right: mean gas area of the still-mixed runs falls from 0.17 at 0.900 to a minimum of 0.10 at 0.940, then rises to 0.155 at 0.960 and 0.17 at 1.0"><figcaption>Left: how runs ended. Right: mean end gas area (share of 8 × 8 blocks that are gas) of the runs still holding two or more species at the end. Dashed line: plain asynchronous Life's α<sub>c</sub> = 0.910. Grey band: not run.</figcaption></figure></div>
+<h2>What changes across α</h2>
+<p><b>Freezing switches on at α = 0.910.</b> Up to 0.908 about 10% of runs freeze. From 0.910 the share climbs steadily to 33% by 0.940, then stays flat to 0.960. The runs that freeze are ones that used to end as a single species (61% → 41%), so above α<sub>c</sub> the board crystallises before one species can take over.</p>
+<p><b>The mixed gas has a minimum, not a cut-off.</b> In the runs still mixed at the end (27–31% of runs at every α), the gas area falls smoothly from 0.17 at α = 0.900 to 0.10 at 0.940, then rises in every step to 0.155 at 0.960 and 0.17 at α = 1. None of the triangle shows a sharp death of the mixed gas at L = 256. So the re-entry seen at the end-2 point is a triangle-wide trend.</p>
+<p><b>Where the gas survives</b> (mixed runs, map below):</p>
+<ul>
+<li><b>α = 0.94</b>: the A–C edge around w = (0.40, 0, 0.60) and a band near (0.3, 0.2, 0.5), with 33–42% gas.</li>
+<li><b>From α ≈ 0.95</b>: a pocket in the lower left around w ≈ (0.5, 0.1, 0.4) grows to the strongest, with 46% gas at 0.960 and 57% at 1.0.</li>
+<li><b>Near the end-2 point</b> (grid point (0.10, 0.20, 0.70)): at α = 1 one of 8 seeds stayed mixed with 58% gas; the other 7 ended as one species within ~800 steps. At 0.94–0.96 there is hardly any gas there on L = 256, where the L = 512 end-2 runs did show it.</li>
+</ul>
+<div class="scroll"><figure><img src="map_mixed.png" alt="Grid of ternary maps, one per alpha, mixed runs only: gas thins between 0.90 and 0.94, then a pocket in the lower left near w = (0.5, 0.1, 0.4) grows toward alpha 1"><figcaption>Runs still mixed at the end only: mean end gas area per point. Grey: no seed stayed mixed. Corners: A bottom left, C bottom right, B top.</figcaption></figure></div>
+<h2>All runs, single-species endings included</h2>
+<p>Most runs end as one species, which is plain asynchronous Life from then on. Those runs stop when they reach one species, so their fate is assumed: alive below α = 0.910, dead above. That assumption builds a cliff into this map at 0.910 (gas on 77% of points at 0.908, 14% at 0.910). Read the drop as plain Life's transition, not as a v7.4 one; the mixed-only maps above are the v7.4 signal.</p>
+<div class="scroll"><figure><img src="map.png" alt="Grid of ternary maps, one per alpha, all runs: most of the triangle holds gas up to 0.908, then only pockets from 0.910"><figcaption>All runs: froze or settled counts 0; one-species runs count their gas below α = 0.910 and 0 above.</figcaption></figure></div>
+<h2>Caveats</h2>
+<p>Small boards (L = 256) and a 25,000-step cap. A smooth fade with a minimum can be a smeared (Griffiths-like) transition or runs not finished by the cap. The re-entry at the end-2 point depended on board size. The follow-up runs (bigger boards, longer runs, chosen points) are meant to separate these.</p>
+<p style="font-size:14px;color:var(--ink2);margin-top:14px">Runs: configs/v74_sweep_dense_crit.sh → runs/v74/sweep_dense_crit.jsonl; earlier sweep runs/v74/sweep_all2.jsonl. Maps: analysis/densecrit_map.py (--mixed); summary: analysis/densecrit_endings.py.</p>
+</div>

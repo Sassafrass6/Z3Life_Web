@@ -1,0 +1,180 @@
+<title>TriLife v7.4 path runs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lab notebook page for one experiment
+   IDEA a contact sheet: every run as a strip of frames through time, one frame enlarged on the light table
+   PICTURE the enlarged lattice beside its composition-vs-time trace, switch marked
+   COLOUR white ground, ink, the species colours of the app as the only hues
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: viewer | chart side by side under the title, strips below; phone: title, viewer, chart, strips */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#d5dbe0,#363d43);--panel:light-dark(#f4f6f8,#1e2226);--sel:light-dark(#111416,#ffffff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:600 clamp(28px,3.6vw,42px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;max-width:24ch}
+h2{font:600 19px/1.25 "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+.lede{max-width:80ch;margin:0}
+.src{color:var(--ink2);font-size:13px;margin:8px 0 0}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:14px;margin-top:18px}
+.tally div{border-top:2px solid var(--ink);padding-top:6px}
+.tally b{display:block;font:600 30px/1.1 "Inter Tight",Inter,sans-serif}
+.tally span{color:var(--ink2);font-size:14px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;margin-top:26px;align-items:start}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}}
+.view canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;display:block;border:1px solid var(--rule);border-radius:3px;background:#f6f7f9}
+.vhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:baseline;margin-bottom:8px}
+.vhead b{font:600 17px "Inter Tight",Inter,sans-serif}
+.vhead span{color:var(--ink2);font-size:14px}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:10px}
+.ctl button{font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:4px;cursor:pointer}
+.ctl button:hover{border-color:var(--ink2)}
+.ctl input{flex:1}
+.comp{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.comp span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px}
+.fig{position:relative;height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--ink2);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.note{background:var(--panel);border-radius:4px;padding:12px 14px;margin-top:12px;font-size:14px}
+.note p{margin:0 0 6px}.note p:last-child{margin:0}
+section{margin-top:30px;border-top:1px solid var(--rule);padding-top:16px}
+.d{margin:0 0 12px;color:var(--ink2);max-width:90ch}
+.strips{overflow-x:auto;padding-bottom:4px}
+.row{display:grid;grid-template-columns:4.2em repeat(var(--n),minmax(46px,1fr));gap:3px;align-items:center;min-width:calc(4.2em + var(--n)*49px)}
+.row.hd{font-size:13px;color:var(--ink2);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.row.hd span{text-align:center;white-space:nowrap}
+.row .sd{font-size:14px;font-weight:500}
+.th{aspect-ratio:1;background-repeat:no-repeat;image-rendering:pixelated;border:1px solid var(--rule);border-radius:2px;cursor:pointer;padding:0}
+.th:hover{outline:2px solid var(--ink2)}
+.th.on{outline:3px solid var(--sel);outline-offset:-1px}
+.row+.row{margin-top:3px}
+.gap{border-left:2px dashed var(--ink2)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:12px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+#tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 9px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid var(--rule)}.nav span:first-child{color:var(--ink2)}.nav a{color:var(--ink);text-underline-offset:3px}.nav b{font-weight:600}
+</style>
+
+<div class="band">
+<nav class="nav" aria-label="Related pages"><span>TriLife v7.4 pages:</span><a href="https://claude.ai/artifact/L8L2UkxXPYHMb4gEtprqpP">Weight quench</a><a href="https://claude.ai/artifact/TP7PYmQMcjiUj3WyezyrzG">Three-stage schedule</a><a href="https://claude.ai/artifact/N3tAKgt1PacJothhdZ1C19">Schedule to the centre</a><b>Path runs (α 0.70, N 512)</b><a href="https://claude.ai/artifact/QNtyCN6bHxGzVQYtigi7fY">Structures guide</a><a href="https://claude.ai/artifact/Bxf3thnQM41ipiXfWmWEdu">Frames from runs still moving</a><a href="https://claude.ai/artifact/MeyjhBvEGdfC7KypyV8vCG">Dense map, α 0.70</a></nav>
+<h1>On a nearby path the A gas wins segment 2, then O+C grows back</h1>
+<p class="lede">The browser app's v7.4 engine (tools/traj_run.js), α = 0.70, δ = 0, N = 512, 25 seeds. Segment 1: w = (0.312, 0.445, 0.243) for 94.5 ± 14 τ. Segment 2: w = (0.356, 0.499, 0.146) for 388 ± 58 τ. Segment 3: w = (0.239, 0.519, 0.242) for 414 ± 62 τ, so the runs end at τ ≈ 830–990. This is a close cousin of the three-stage schedule (α = 0.59), run much shorter. No control runs. Pick any frame below to enlarge it.</p>
+<p class="src">Runs: TriLife/runs/path_v74 (config.json, one folder per seed with series.csv and snapshots), converted by tools/page_from_runner.py. Outcomes are named by the C+O share at the end.</p>
+<div class="tally" id="tally"></div>
+
+<div class="main">
+ <div class="view">
+  <div class="vhead"><b id="vt">Seed</b><span id="vs"></span></div>
+  <canvas id="cv" width="256" height="256" aria-label="Enlarged lattice frame"></canvas>
+  <div class="ctl"><button id="prev" type="button">Earlier</button><input id="fr" type="range" min="0" max="0" step="1" aria-label="Frame"><button id="next" type="button">Later</button></div>
+  <div class="comp" id="vc"></div>
+ </div>
+ <div>
+  <div class="vhead"><b>Composition over time</b><span id="ch">density of each type, log τ</span></div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Density of each type against log time for the selected run, weight changes marked"></svg><div id="tip" hidden></div></div>
+  <div class="note" id="note"></div>
+ </div>
+</div>
+<div class="key"><span><b class="sw" style="background:#e6b400"></b>A</span><span><b class="sw" style="background:#2f6fdb"></b>B</span><span><b class="sw" style="background:#d93a3a"></b>C</span><span><b class="sw" style="background:#f28c28"></b>O</span><span><b class="sw" style="background:#8a4fc7"></b>P</span><span><b class="sw" style="background:#2e9e4f"></b>G</span><span><b class="sw" style="background:#f6f7f9;border:1px solid var(--rule)"></b>empty</span></div>
+
+<div id="groups"></div>
+</div>
+
+<script>
+{
+const COL={A:'#e6b400',B:'#2f6fdb',C:'#d93a3a',O:'#f28c28',P:'#8a4fc7',G:'#2e9e4f'};
+const T=['A','B','C','O','P','G'];
+const ORDER=['Large O+C crystals regrowing','O+C islands regrowing','O+C nearly gone'];const CORDER=[];const HEAD=['start','end of 1','end of 2','+100','+200','+300','end'];
+const DESC={
+ 'Large O+C crystals regrowing':'Segment 1 builds an O+C crystal (C about 20%, O 13%) with some G. In segment 2 (w_C = 0.146) an A gas eats it down to about 2% C+O. In segment 3 the surviving O+C islands grow back into the A gas; here C+O is back to 12–25% by the end, and still rising.',
+ 'O+C islands regrowing':'The same path, with fewer O+C survivors: C+O regrows to 3–12% of the lattice by the end.',
+ 'O+C nearly gone':'Segment 2 leaves almost no O+C, and segment 3 cannot rebuild it: C+O stays under 3% and the A gas (about 28%) holds with its G.'};
+let D,cur={set:'q',seed:0,i:0},imgs={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const run=()=>D[cur.set].find(r=>r.seed===cur.seed);
+const fmt=t=>t>=1000?(t/1000).toFixed(t>=10000?0:1)+'k':Math.round(t);
+function img(set,seed){const k=set+seed;if(!imgs[k]){imgs[k]=new Image();imgs[k].src=k+'.png';}return imgs[k];}
+
+function tally(){
+ const q=D.q,cnt=o=>q.filter(r=>r.outcome===o).length;
+ $('tally').innerHTML=[
+  [cnt('Large O+C crystals regrowing')+' of 25','end with C+O at 12–25% and rising'],
+  [cnt('O+C islands regrowing')+' of 25','end with C+O at 3–12%'],
+  [cnt('O+C nearly gone')+' of 25','end with C+O under 3%, the A gas holding']
+ ].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+function groups(){
+ const blocks=[];
+ const add=(title,set,runs)=>{
+  if(!runs.length)return;
+  const fr=runs[0].frames,n=fr.length;
+  const hd=`<div class="row hd" style="--n:${n}"><span></span>${fr.map((f,i)=>`<span>${HEAD[i]||'τ '+fmt(f.tau)}</span>`).join('')}</div>`;
+  const cols=r=>(r.switches||[]).map(t=>r.frames.findIndex(f=>f.tau>t));
+  const rows=runs.map(r=>{const sc=cols(r);return `<div class="row" style="--n:${n}"><span class="sd">s${r.seed}</span>${r.frames.map((f,i)=>`<button type="button" class="th${sc.includes(i)?' gap':''}" data-set="${set}" data-seed="${r.seed}" data-i="${i}" aria-label="Seed ${r.seed}, tau ${f.tau}" style="background-image:url(${set}${r.seed}.png);background-size:${n*100}% 100%;background-position:${n>1?i/(n-1)*100:0}% 0"></button>`).join('')}</div>`;}).join('');
+  blocks.push(`<section><h2>${esc(title)} <span style="color:var(--ink2);font-weight:500">(${runs.length})</span></h2><p class="d">${esc(DESC[title])}${set==='q'?' Columns: the start, the ends of segments 1 and 2, then 100, 200 and 300 τ into segment 3, and the end. Dashed edges mark the frame at each weight change (segment 2 starts at τ ≈ 81–108, segment 3 at τ ≈ 437–528).':''}</p><div class="strips">${hd}${rows}</div></section>`);
+ };
+ for(const o of ORDER){add(o,'q',D.q.filter(r=>r.outcome===o));}
+ for(const o of CORDER){add(o,'c',D.c.filter(r=>r.outcome===o));}
+ $('groups').innerHTML=blocks.join('');
+ $('groups').addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;cur={set:b.dataset.set,seed:+b.dataset.seed,i:+b.dataset.i};show();$('cv').scrollIntoView({behavior:'smooth',block:'nearest'});});
+}
+
+function show(){
+ const r=run(),f=r.frames[cur.i],im=img(cur.set,r.seed);
+ const paint=()=>{const c=$('cv').getContext('2d');c.imageSmoothingEnabled=false;const L=D.meta.L||256;const cv=$('cv');if(cv.width!==L){cv.width=L;cv.height=L;}const c2=cv.getContext('2d');c2.imageSmoothingEnabled=false;c2.drawImage(im,cur.i*L,0,L,L,0,0,L,L);};
+ if(im.complete&&im.naturalWidth)paint();else im.onload=paint;
+ $('vt').textContent=(cur.set==='q'?'Quench':'Control')+', seed '+r.seed;
+ const st=(r.switches||[]).filter(t=>f.tau>t+1).length+1;const phase='segment '+Math.min(st,3);
+ $('vs').textContent='τ '+f.tau+' (step '+f.step+'), '+phase;
+ $('fr').max=r.frames.length-1;$('fr').value=cur.i;
+ $('vc').innerHTML=f.rho?T.map((t,k)=>f.rho[k]>=0.0005?`<span><b class="sw" style="background:${COL[t]}"></b>${t} ${(f.rho[k]*100).toFixed(1)}%</span>`:'').join('')+(f.rho_b!=null?`<span style="color:var(--ink2)">active area ${(f.rho_b*100).toFixed(0)}%</span>`:f.frozen!=null?`<span style="color:var(--ink2)">frozen ${(f.frozen*100).toFixed(0)}% of cells</span>`:''):'';
+ $('note').innerHTML=`<p><b>${esc(r.outcome)}</b>${r.stop_tau?' · stopped at τ '+r.stop_tau:' · ran to the end of segment 3'}${r.switches&&r.switches.length?' · weight changes at τ '+r.switches.join(' and '):''}</p><p>${esc(DESC[r.outcome])}</p><p style="color:var(--ink2)">Final phase label: ${esc(r.label||'none')}</p>`;
+ document.querySelectorAll('.th.on').forEach(b=>b.classList.remove('on'));
+ const b=document.querySelector(`.th[data-set="${cur.set}"][data-seed="${cur.seed}"][data-i="${cur.i}"]`);if(b)b.classList.add('on');
+ draw();
+}
+
+function draw(){
+ const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const r=run(),S=r.series,m={l:44,r:30,t:14,b:34};
+ const tmax=Math.max(...S.tau,...r.frames.map(f=>f.tau)),x0=Math.log10(Math.max(1,Math.min(...S.tau)*0.8)),x1=Math.log10(tmax*1.05);
+ const ymax=Math.max(0.1,...T.flatMap(t=>S[t].filter(v=>v!=null)))*1.08;
+ const X=t=>m.l+(Math.log10(t)-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-v/ymax*(H-m.t-m.b);
+ let g='';
+ const yt=ymax>0.3?[0,.1,.2,.3,.4]:[0,.05,.1];
+ yt.filter(v=>v<=ymax).forEach(v=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;});
+ [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000].filter(t=>Math.log10(t)>=x0&&Math.log10(t)<=x1).filter((t,k,a)=>a.length<8||[1,10,100,1000,10000].includes(t)).forEach(t=>{g+=`<text x="${X(t)}" y="${H-m.b+18}" text-anchor="middle">${t>=1000?t/1000+'k':t}</text>`;});
+ g+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end">τ</text>`;
+ (r.switches||[]).forEach((t,k)=>{const xs=X(t);g+=`<line x1="${xs}" x2="${xs}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink2)" stroke-dasharray="4 4"/><text x="${xs+5}" y="${m.t+12}">stage ${k+2}</text>`;});
+ if(r.stop_tau){const xs=X(r.stop_tau);g+=`<line x1="${xs}" x2="${xs}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)"/><text x="${xs-5}" y="${m.t+12}" text-anchor="end">stop</text>`;}
+ const f=r.frames[cur.i],fx=X(Math.max(f.tau,10**x0));g+=`<line x1="${fx}" x2="${fx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1.5"/>`;
+ T.forEach(t=>{const pts=S.tau.map((x,k)=>S[t][k]==null?null:[X(x),Y(S[t][k])]).filter(Boolean);
+  if(!pts.length||Math.max(...S[t].filter(v=>v!=null))<0.005)return;
+  g+=`<polyline fill="none" stroke="${COL[t]}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+  const last=pts[pts.length-1];g+=`<text x="${Math.min(last[0]+5,W-m.r+4)}" y="${last[1]+4}" style="fill:var(--ink)">${t}</text>`;});
+ g+=`<rect id="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent"/><line id="cx" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink2)" visibility="hidden"/>`;
+ s.innerHTML=g;
+ const hit=s.querySelector('#hit'),cx=s.querySelector('#cx'),tip=$('tip');
+ hit.onpointermove=e=>{const bx=s.getBoundingClientRect(),px=e.clientX-bx.left;
+  let k=0,best=1e9;S.tau.forEach((t,j)=>{const d=Math.abs(X(t)-px);if(d<best){best=d;k=j;}});
+  if(T.every(t=>S[t][k]==null)){tip.hidden=true;cx.setAttribute('visibility','hidden');return;}
+  cx.setAttribute('x1',X(S.tau[k]));cx.setAttribute('x2',X(S.tau[k]));cx.setAttribute('visibility','visible');
+  tip.innerHTML=`τ ≈ ${fmt(S.tau[k])}<br>`+T.filter(t=>S[t][k]>=0.0005).map(t=>`<b class="sw" style="background:${COL[t]}"></b> ${t} ${(S[t][k]*100).toFixed(1)}%`).join('<br>');
+  tip.hidden=false;tip.style.left=Math.min(px+12,W-130)+'px';tip.style.top=m.t+'px';};
+ hit.onpointerleave=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden');};
+}
+
+function step(d){const n=run().frames.length;cur.i=Math.max(0,Math.min(n-1,cur.i+d));show();}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('fr').oninput=e=>{cur.i=+e.target.value;show();};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);});
+const ro=new ResizeObserver(()=>D&&draw());ro.observe($('fig'));
+
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;tally();groups();const s0=D.q.find(r=>r.seed===1);cur={set:'q',seed:1,i:s0.frames.length-1};show();})
+ .catch(e=>{$('note').textContent='Could not load data.json: '+e;});
+}
+</script>

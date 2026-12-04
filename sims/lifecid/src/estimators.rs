@@ -470,14 +470,29 @@ pub fn bernoulli_ref(e: Static, l: usize) -> f64 {
     reference(e, l, 2)
 }
 
-/// Mean raw code length of uniform random images with m symbols (m a power of two).
+/// Mean raw code length of uniform random images with m symbols.
 pub fn reference(e: Static, l: usize, m: usize) -> f64 {
     static C: OnceLock<Mutex<HashMap<(Static, usize, usize), f64>>> = OnceLock::new();
     let map = C.get_or_init(|| Mutex::new(HashMap::new()));
     if let Some(&v) = map.lock().unwrap().get(&(e, l, m)) {
         return v;
     }
-    assert!(m.is_power_of_two() && m >= 2);
+    assert!(m >= 2);
+    if !m.is_power_of_two() {
+        // uniform symbols 0..m from 32-bit words (multiply-high)
+        use rayon::prelude::*;
+        let v: f64 = (0..BERNOULLI_SAMPLES)
+            .into_par_iter()
+            .map(|k| {
+                let mut rng = SplitMix(0xB0B0_0000 + k as u64 * 7919 + l as u64 + ((m as u64) << 48));
+                let x: Vec<u8> = (0..l * l).map(|_| (((rng.next_u64() >> 32) * m as u64) >> 32) as u8).collect();
+                e.raw_m(&x, l, m)
+            })
+            .sum::<f64>()
+            / BERNOULLI_SAMPLES as f64;
+        map.lock().unwrap().insert((e, l, m), v);
+        return v;
+    }
     let b = m.trailing_zeros() as usize;
     use rayon::prelude::*;
     let v: f64 = (0..BERNOULLI_SAMPLES)

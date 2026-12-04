@@ -1,0 +1,392 @@
+<title>TriLife v7.4 structures</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a field guide for one cellular automaton
+   IDEA a naturalist's plate: each structure as a specimen frame with its label, plus the life-cycle chart
+   PICTURE the flow diagram of how runs move between states, drawn with real frames as its nodes
+   COLOUR white ground, ink, the six species colours from the app as the only hues
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: title, then the full-width diagram, then specimen cards in 3 columns; phone: one column, diagram scrolls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#d5dbe0,#363d43);--panel:light-dark(#f4f6f8,#1e2226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:600 clamp(28px,3.6vw,42px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;max-width:26ch}
+h2{font:600 21px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+h3{font:600 16px/1.25 "Inter Tight",Inter,sans-serif;margin:0}
+.lede{max-width:82ch;margin:0}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:12px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;flex:none}
+.flow{overflow-x:auto;margin-top:22px;border-top:2px solid var(--ink);padding-top:10px}
+.flow svg{display:block;width:100%;min-width:860px;height:auto}
+.flow text{font:13px Inter,sans-serif;fill:var(--ink2);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.flow .nl{font:600 14px Inter,sans-serif;fill:var(--ink)}
+.flow .ct{font-size:13px;fill:var(--ink2)}
+.flow image{image-rendering:pixelated}
+.cap{color:var(--ink2);font-size:14px;margin:6px 0 0;max-width:100ch}
+section{margin-top:34px;border-top:1px solid var(--rule);padding-top:16px}
+.d{margin:0 0 14px;color:var(--ink2);max-width:90ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px}
+.card{display:flex;flex-direction:column;gap:8px}
+.card img{width:100%;aspect-ratio:1;image-rendering:pixelated;display:block;border:1px solid var(--rule);border-radius:3px}
+.chips{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--ink2)}
+.chips span{display:inline-flex;align-items:center;gap:4px}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;font-size:14px}
+dt{color:var(--ink2)}dd{margin:0}
+.badge{align-self:flex-start;font-size:12.5px;font-weight:500;padding:2px 8px;border-radius:10px;border:1px solid var(--rule);color:var(--ink2)}
+.badge.m{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;max-width:760px}
+.pair img{width:100%;aspect-ratio:1;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px;display:block}
+.pair figcaption{font-size:13px;color:var(--ink2);margin-top:4px}
+figure{margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--ink2);font-size:13px}
+td:first-child{font-weight:500}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0;display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px}.stack td::before{content:attr(data-l);color:var(--ink2);font-weight:400}}
+.nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid var(--rule)}.nav span:first-child{color:var(--ink2)}.nav a{color:var(--ink);text-underline-offset:3px}.nav b{font-weight:600}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px}
+.tcard{border-top:2px solid var(--ink);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.tcard .k{font-size:13px;color:var(--ink2)}
+.tcard p{margin:0;font-size:14.5px}
+.wide img{width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px;display:block}
+.cfig{position:relative;height:280px;margin-top:6px}.cfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.cfig text{font:12.5px Inter,sans-serif;fill:var(--ink2);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.flow .bh{font:600 15px "Inter Tight",Inter,sans-serif;fill:var(--ink)}
+.flow .cl{font:600 15px Inter,sans-serif;fill:#fff;stroke:none}
+td .sw{vertical-align:-1px;margin-right:3px}
+</style>
+
+<div class="band">
+<nav class="nav" aria-label="Related pages"><span>TriLife v7.4 pages:</span><a href="https://claude.ai/artifact/L8L2UkxXPYHMb4gEtprqpP">Weight quench</a><a href="https://claude.ai/artifact/TP7PYmQMcjiUj3WyezyrzG">Three-stage schedule</a><b>Structures guide</b><a href="https://claude.ai/artifact/Bxf3thnQM41ipiXfWmWEdu">Frames from runs still moving</a><a href="https://claude.ai/artifact/MeyjhBvEGdfC7KypyV8vCG">Dense map, α 0.70</a></nav>
+<h1>TriLife v7.4 structures and phase transitions</h1>
+<p class="lede">Most long-lived states are gases sealed inside walls of a product that nothing nearby can kill. The rest are frozen crystals, or a single species left alone. Below the catalogue, every kind of phase transition we have seen is set out with its evidence, followed by the kinds we have not studied yet. Every picture is a frame from our runs: α = 0.70 from the dense map (stage-1 frames at 25 000 steps), α = 0.59 from the quench and schedule experiments, and one example of the symmetric core rules at the centre.</p>
+<div class="key"><span><b class="sw" style="background:#e6b400"></b>A</span><span><b class="sw" style="background:#2f6fdb"></b>B</span><span><b class="sw" style="background:#d93a3a"></b>C</span><span><b class="sw" style="background:#f28c28"></b>O (C's product)</span><span><b class="sw" style="background:#8a4fc7"></b>P (B's product)</span><span><b class="sw" style="background:#2e9e4f"></b>G (A's product)</span><span><b class="sw" style="background:#f6f7f9;border:1px solid var(--rule)"></b>empty</span></div>
+
+<section style="margin-top:22px;border-top:2px solid var(--ink)">
+<h2>How the phases are built</h2>
+<p class="d">The weight triangle is the flowchart. At a corner only one family is left, and it ends as a gas or a liquid; no family makes a crystal on its own. Along an edge two families meet, and every crystal we have found forms there, made by a product that eats the other family's parent; the phase boundaries sit on the ties of the birth vote. In the interior all three compete. It is filled from the dense map at α = 0.70: 4 851 interior grid points (spacing 0.01), 16 seeds each at L = 256, run to 80 000 steps (2 seeds and 4 000 steps where the 16-seed set has no point). Each point shows the most common final state; paler where fewer seeds agree.</p>
+<div class="flow" style="border:0;margin-top:6px;padding-top:0"><svg viewBox="0 0 1180 690" role="img" aria-label="The weight triangle as a map of phases. Corners are single families (A gas, B+P liquid, C gas). Each edge is a band of phases with boundaries at the vote ties 1/3, 1/2 and 2/3, and one absorbing crystal per edge (P+B near A, O+C near B, G near C). The interior is filled from 60 000 runs at alpha 0.70: crystals in the lower half (O+C toward B, O+G in the middle, G toward C), a wedge of A gas from the A-B edge, a band of A gas caged in product walls across the middle, P+B crystal near A, and B gas along the A-C side.">
+<image href="interior.png" x="160" y="125" width="860" height="505" preserveAspectRatio="none"/>
+<polygon points="590.0,125.0 446.7,293.3 423.8,273.9 567.2,105.6" fill="#8a4fc7"/>
+<polygon points="590.0,125.0 446.7,293.3 423.8,273.9 567.2,105.6" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+<text transform="translate(484.8,184.6) rotate(-49.6)" text-anchor="middle" class="ab">P+B crystal (P eats A)</text>
+<polygon points="446.7,293.3 375.0,377.5 352.2,358.1 423.8,273.9" fill="#e6b40066"/>
+<text transform="translate(377.3,310.9) rotate(-49.6)" text-anchor="middle">A gas</text>
+<polygon points="375.0,377.5 303.3,461.7 291.9,451.9 363.6,367.8" fill="#2f6fdb66"/><polygon points="363.6,367.8 291.9,451.9 280.5,442.2 352.2,358.1" fill="#e6b40066"/>
+<text transform="translate(305.7,395.1) rotate(-49.6)" text-anchor="middle">B gas, A dying</text>
+<polygon points="303.3,461.7 237.4,539.1 214.6,519.7 280.5,442.2" fill="#2f6fdb66"/>
+<text transform="translate(236.9,475.9) rotate(-49.6)" text-anchor="middle">B gas</text>
+<polygon points="237.4,539.1 160.0,630.0 148.6,620.3 226.0,529.4" fill="#2f6fdb66"/><polygon points="226.0,529.4 148.6,620.3 137.2,610.6 214.6,519.7" fill="#8a4fc766"/>
+<text transform="translate(165.2,560.0) rotate(-49.6)" text-anchor="middle">B+P liquid</text>
+<line x1="450.5" y1="296.6" x2="420.8" y2="271.3" stroke="var(--bg)" stroke-width="2.5"/>
+<line x1="378.8" y1="380.7" x2="349.1" y2="355.5" stroke="var(--bg)" stroke-width="2.5"/>
+<line x1="307.1" y1="464.9" x2="277.4" y2="439.6" stroke="var(--bg)" stroke-width="2.5"/>
+<polygon points="160.0,630.0 446.7,630.0 446.7,660.0 160.0,660.0" fill="#f28c28"/>
+<polygon points="160.0,630.0 446.7,630.0 446.7,660.0 160.0,660.0" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+<text transform="translate(303.3,678.0) rotate(0.0)" text-anchor="middle" class="ab">O+C crystal (O eats B)</text>
+<polygon points="446.7,630.0 590.0,630.0 590.0,645.0 446.7,645.0" fill="#2f6fdb66"/><polygon points="446.7,645.0 590.0,645.0 590.0,660.0 446.7,660.0" fill="#d93a3a66"/>
+<text transform="translate(518.3,678.0) rotate(0.0)" text-anchor="middle">B, C gases + O</text>
+<polygon points="590.0,630.0 733.3,630.0 733.3,645.0 590.0,645.0" fill="#d93a3a66"/><polygon points="590.0,645.0 733.3,645.0 733.3,660.0 590.0,660.0" fill="#2f6fdb66"/>
+<text transform="translate(661.7,678.0) rotate(0.0)" text-anchor="middle">C gas, B takes over</text>
+<polygon points="733.3,630.0 1020.0,630.0 1020.0,660.0 733.3,660.0" fill="#d93a3a66"/>
+<text transform="translate(876.7,678.0) rotate(0.0)" text-anchor="middle">C gas</text>
+<line x1="446.7" y1="625.0" x2="446.7" y2="664.0" stroke="var(--bg)" stroke-width="2.5"/>
+<line x1="590.0" y1="625.0" x2="590.0" y2="664.0" stroke="var(--bg)" stroke-width="2.5"/>
+<line x1="733.3" y1="625.0" x2="733.3" y2="664.0" stroke="var(--bg)" stroke-width="2.5"/>
+<polygon points="590.0,125.0 733.3,293.3 756.2,273.9 612.8,105.6" fill="#e6b40066"/>
+<text transform="translate(695.2,184.6) rotate(49.6)" text-anchor="middle">A gas</text>
+<polygon points="733.3,293.3 805.0,377.5 816.4,367.8 744.8,283.6" fill="#e6b40066"/><polygon points="744.8,283.6 816.4,367.8 827.8,358.1 756.2,273.9" fill="#d93a3a66"/>
+<text transform="translate(802.7,310.9) rotate(49.6)" text-anchor="middle">A gas + C drops</text>
+<polygon points="805.0,377.5 876.7,461.7 888.1,451.9 816.4,367.8" fill="#e6b40066"/><polygon points="816.4,367.8 888.1,451.9 899.5,442.2 827.8,358.1" fill="#2e9e4f"/>
+<text transform="translate(874.3,395.1) rotate(49.6)" text-anchor="middle">A gas in G cage</text>
+<polygon points="876.7,461.7 1020.0,630.0 1042.8,610.6 899.5,442.2" fill="#2e9e4f"/>
+<polygon points="876.7,461.7 1020.0,630.0 1042.8,610.6 899.5,442.2" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+<text transform="translate(981.8,521.3) rotate(49.6)" text-anchor="middle" class="ab">G crystal (G eats C)</text>
+<line x1="729.5" y1="296.6" x2="759.2" y2="271.3" stroke="var(--bg)" stroke-width="2.5"/>
+<line x1="801.2" y1="380.7" x2="830.9" y2="355.5" stroke="var(--bg)" stroke-width="2.5"/>
+<line x1="872.9" y1="464.9" x2="902.6" y2="439.6" stroke="var(--bg)" stroke-width="2.5"/>
+<polygon points="590,125 160,630 1020,630" fill="none" stroke="var(--ink)" stroke-width="1"/>
+<circle cx="590" cy="125" r="17" fill="#e6b400"/><text x="590" y="130" text-anchor="middle" class="cl">A</text><text x="590" y="97" text-anchor="middle" class="nl">A gas</text>
+<circle cx="160" cy="630" r="17" fill="#2f6fdb"/><text x="160" y="635" text-anchor="middle" class="cl">B</text><text x="136" y="635" text-anchor="end" class="nl">B+P liquid</text>
+<circle cx="1020" cy="630" r="17" fill="#d93a3a"/><text x="1020" y="635" text-anchor="middle" class="cl">C</text><text x="1044" y="635" text-anchor="start" class="nl">C gas</text>
+<text x="20" y="26" text-anchor="start" class="bh">Corners: one family (level 1). Edges: two families (level 2). Interior: three (level 3), filled from the dense map.</text>
+<text x="20" y="46" text-anchor="start" class="ct">Heavy outline: absorbing crystal. Two-colour band: two phases mixed. White ticks: birth-vote ties at 1/3, 1/2 and 2/3 of each edge.</text>
+</svg></div>
+<div class="key" style="margin-top:2px"><span><b class="sw" style="background:#e6b400"></b>A gas, alone (716)</span><span><b class="sw" style="background:#f3dc7a"></b>A gas caged in product walls (709)</span><span><b class="sw" style="background:#2f6fdb"></b>B gas / B+P liquid, alone (791)</span><span><b class="sw" style="background:#d93a3a"></b>C gas, alone (71)</span><span><b class="sw" style="background:#c9c3b0"></b>gas with open crystal islands (41)</span><span><b class="sw" style="background:#f28c28"></b>O+C crystal (636)</span><span><b class="sw" style="background:#8a4fc7"></b>P+B crystal (600)</span><span><b class="sw" style="background:#2e9e4f"></b>G (+A) crystal (294)</span><span><b class="sw" style="background:#8a6d1f"></b>O+G (+C or A) crystal (749)</span><span><b class="sw" style="background:#4a4a4a"></b>crystal with three products (242)</span></div>
+<p class="d" style="margin-top:8px">Numbers are interior grid points (of 4 851) where the class is the most common outcome. Reading the interior:</p>
+<ul class="d" style="margin-top:4px;padding-left:20px">
+<li><b>Crystals take the lower half</b>, where C is heavy: O+C toward B, O+G across the middle, G toward C.</li>
+<li><b>A gas</b> holds a wedge running in from the A–B edge, and <b>A gas caged</b> in G or O+G walls runs as a band across the middle and up the C side. These cages are permanent: nothing next to the walls can kill them.</li>
+<li><b>P+B crystal</b> spreads in from the A corner, as on the A–B edge. A strip of <b>crystals with all three products</b> runs where the P+B, A gas and O+G regions meet.</li>
+<li><b>B gas wins along the A–C side</b> even where w_B is only 0.05: a P+B crystal forms first (P eats A whatever w_B is), then melts by about 12 000 steps and leaves pure B. This is the "B returns" ending, mapped across the region. Exactly on the edge (w_B = 0) no B is ever made, so the band there stays A gas: the switch is discontinuous, as at the corners.</li>
+<li>Only 60 interior points have fewer than half their seeds agreeing; they sit on the boundaries. 5 321 runs (at 1 068 points, mostly w_B &gt; 1/3) were still moving at 80 000 steps and are shown by their last frame.</li>
+</ul>
+
+<div class="flow" style="border:0;margin-top:4px;padding-top:0"><svg viewBox="0 0 1180 250" role="img" aria-label="Parents attack forward around the cycle A eats B eats C eats A; products kill backward, G kills O kills P kills G, and wherever a product is involved the backward cycle wins.">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<g transform="translate(0,-222)">
+<text x="20" y="244" text-anchor="start" class="bh">Why: gases compete forward round the cycle, products backward</text>
+<path d="M242.2,288.7 L274.8,343.6" stroke="var(--ink)" stroke-width="2" fill="none" marker-end="url(#ah2)" style="color:var(--ink)"/>
+<text x="276" y="311" text-anchor="start">eats</text>
+<path d="M264.0,366.0 L198.0,366.0" stroke="var(--ink)" stroke-width="2" fill="none" marker-end="url(#ah2)" style="color:var(--ink)"/>
+<text x="230" y="390" text-anchor="middle">eats</text>
+<path d="M184.2,345.3 L216.8,290.4" stroke="var(--ink)" stroke-width="2" fill="none" marker-end="url(#ah2)" style="color:var(--ink)"/>
+<text x="184" y="311" text-anchor="end">eats</text>
+<circle cx="230" cy="268" r="20" fill="#e6b400"/>
+<text x="230" y="273" text-anchor="middle" class="cl">A</text>
+<circle cx="288" cy="366" r="20" fill="#2f6fdb"/>
+<text x="288" y="371" text-anchor="middle" class="cl">B</text>
+<circle cx="172" cy="366" r="20" fill="#d93a3a"/>
+<text x="172" y="371" text-anchor="middle" class="cl">C</text>
+<text x="230" y="416" text-anchor="middle" class="ct">Parents attack: A eats B, B eats C, C eats A</text>
+<text x="230" y="433" text-anchor="middle" class="ct">chance w_S / max(w)</text>
+<path d="M962.2,288.7 L994.8,343.6" stroke="var(--ink)" stroke-width="2" fill="none" marker-end="url(#ah2)" style="color:var(--ink)"/>
+<text x="996" y="311" text-anchor="start">kills</text>
+<path d="M984.0,366.0 L918.0,366.0" stroke="var(--ink)" stroke-width="2" fill="none" marker-end="url(#ah2)" style="color:var(--ink)"/>
+<text x="950" y="390" text-anchor="middle">kills</text>
+<path d="M904.2,345.3 L936.8,290.4" stroke="var(--ink)" stroke-width="2" fill="none" marker-end="url(#ah2)" style="color:var(--ink)"/>
+<text x="904" y="311" text-anchor="end">kills</text>
+<circle cx="950" cy="268" r="20" fill="#2e9e4f"/>
+<text x="950" y="273" text-anchor="middle" class="cl">G</text>
+<circle cx="1008" cy="366" r="20" fill="#f28c28"/>
+<text x="1008" y="371" text-anchor="middle" class="cl">O</text>
+<circle cx="892" cy="366" r="20" fill="#8a4fc7"/>
+<text x="892" y="371" text-anchor="middle" class="cl">P</text>
+<text x="950" y="416" text-anchor="middle" class="ct">Products kill: G kills O, O kills P, P kills G</text>
+<text x="950" y="433" text-anchor="middle" class="ct">at 2+ neighbours; they also convert, p = 1</text>
+<text x="590" y="296" text-anchor="middle" class="nl">Where a product is involved,</text>
+<text x="590" y="314" text-anchor="middle" class="nl">the backward cycle wins</text>
+<text x="590" y="342" text-anchor="middle">A gas eats the O+C crystal (A kills O)</text>
+<text x="590" y="361" text-anchor="middle">C touching G turns G (G converts C)</text>
+<text x="590" y="380" text-anchor="middle">B gas should eat G walls (B kills G)</text>
+<text x="590" y="399" text-anchor="middle">A touching P turns P (P converts A)</text>
+<text x="590" y="418" text-anchor="middle">B touching O turns O (O converts B)</text>
+<text x="590" y="442" text-anchor="middle" class="ct">reversions (O turns G back to A, …) run forward,</text>
+<text x="590" y="459" text-anchor="middle" class="ct">but need a surviving product; kills usually come first</text>
+</g>
+</svg></div>
+<h3 style="margin-top:18px">3. Competing absorbing phases</h3>
+<p class="d">Two crystals meeting face to face, as the rules predict, and what we have seen. The trajectories you send next fill the last column.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Contact</th><th>Rule prediction</th><th>Seen so far</th><th>Trajectory</th></tr></thead><tbody>
+<tr><td data-l="Contact"><b class="sw" style="background:#2e9e4f"></b> A+G crystal against <b class="sw" style="background:#f28c28"></b> O+C crystal</td><td data-l="Prediction">A+G wins: two G neighbours kill an O; an O that turns a G back into A then has an A, another killer. They can sit side by side only across empty cells.</td><td data-l="Seen">O and G frozen together in the schedule walls, separated by empty cells; one G contact turns a C gas green (quench seed 8).</td><td data-l="Trajectory">wanted</td></tr>
+<tr><td data-l="Contact"><b class="sw" style="background:#f28c28"></b> O+C crystal against <b class="sw" style="background:#8a4fc7"></b> B+P crystal</td><td data-l="Prediction">O+C wins: two O neighbours kill a P; a P that turns O back into C then faces C, another killer of P.</td><td data-l="Seen">Frozen P+B+O+C mosaics (centre schedule seed 23) — contacts not yet examined.</td><td data-l="Trajectory">wanted</td></tr>
+<tr><td data-l="Contact"><b class="sw" style="background:#8a4fc7"></b> B+P crystal against <b class="sw" style="background:#2e9e4f"></b> A+G crystal</td><td data-l="Prediction">B+P wins: two P neighbours kill a G; a G that turns P back into B then faces B, another killer of G.</td><td data-l="Seen">G+P+B+A frozen matrices at α = 0.70 — contacts not yet examined.</td><td data-l="Trajectory">wanted</td></tr>
+<tr><td data-l="Contact">All three crystals together</td><td data-l="Prediction">No crystal beats all others, so a mosaic can freeze with every pair kept apart by empty cells; which mosaic depends on the weights and on the history.</td><td data-l="Seen">Six-type crystal at the centre (all 16 controls); O+G+C crystal at (0.249, 0.472, 0.279).</td><td data-l="Trajectory">wanted</td></tr>
+</tbody></table></div>
+<p class="cap">Next levels, once the absorbing phases are settled: a gas against a crystal (cages, invasions, melting) and gas against gas.</p>
+<h3 style="margin-top:22px">Trajectory log</h3>
+<p class="d">Each weight trajectory you send, reproduced in lifecid (v7.4, δ = 0, α = 0.70, N = 512, 8 seeds from random starts), with where it lands in the levels above.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Trajectory (steps at w)</th><th>What happens</th><th>Lands in</th></tr></thead><tbody>
+<tr><td data-l="#">1</td><td data-l="Trajectory">397 steps at (1, 0, 0)</td><td data-l="What happens">A eats B into G (chance 1); G turns C into G. G peaks at 3.6% by τ ≈ 5. Last C at τ 33–55, last B at τ 57–89; no O or P ever forms (B and C have zero attack chance). G then dies of crowding (more than 4 A or G neighbours). Small green islands remain for a while, depending on the seed: at step 459, 17 of 64 seeds still hold G (median 4 cells); by step 945 none do, through step 4 000. Ends as pure A Life gas: 29.5% A, 91–93% active. In the app some seeds show lasting green islands; to be checked on that exact grid.</td><td data-l="Lands in">Level 1, A gas (not absorbing). The family's product clears the rivals and then dissolves; no A+G crystal forms.</td></tr>
+<tr><td data-l="#">2</td><td data-l="Trajectory">100 steps at (0, 1, 0)</td><td data-l="What happens">B turns C into P and P turns A into P (both with chance 1); A and C are gone by step ~23. Then a steady churn: B touching a surviving P becomes P (cannibalism, chance 1 at this corner), P lives only on 2–3 neighbours here and dies, and the empty cells are reborn B (P counts as a B parent). Steady by step ~90: B 20.2%, P 22.2% (±0.15% over 64 seeds), 99.7% of blocks active. The purple stripes look crystalline, but after 100 steps a P cell is still P with only 22% chance, the same as the P density: no memory left.</td><td data-l="Lands in">Level 1, B family: a B+P liquid, not absorbing and not a crystal. Only the B family has this third state, because only it has cannibalism and a liquid product range.</td></tr>
+<tr><td data-l="#">3</td><td data-l="Trajectory">47 steps at (0, 0, 1)</td><td data-l="What happens">C pincers A into O (chance 1); O turns B into O. A and B are gone by step ~40. O then dies of crowding (more than 4 C or O neighbours): present in all 64 seeds at step 110, half at 179, none from 290 on. Ends as pure C Life gas, 29.5%, active; no lasting islands in any seed.</td><td data-l="Lands in">Level 1, C gas (not absorbing), the mirror of trajectory 1.</td></tr>
+<tr><td data-l="#">4</td><td data-l="Trajectory">the whole edge (1, 0, 0) to (0, 0, 1)</td><td data-l="What happens">Five phases: pure A gas (w_A above 2/3); mixed A gas with C droplets and dying green fragments (1/2 to 2/3, slow); A gas trapped in a G crystal (1/3 to 1/2); solid G crystal (0 to 1/3); pure C gas at the corner. Every boundary sits on a tie of the birth vote. See "The A–C edge" below.</td><td data-l="Lands in">First absorbing phase: the solid G crystal (A+G family, built by eating C). First caged phase: A gas in G crystal.</td></tr>
+<tr><td data-l="#">5</td><td data-l="Trajectory">the B to C edge</td><td data-l="What happens">B+P liquid at the corner; O+C crystal with blinking C for w_B 2/3 to 1; B and C gases with O crystals for 1/2 to 2/3; C gas slowly taken over by B for 1/3 to 1/2 (pure B by 20 000 steps up to w_B = 0.44); pure C gas below 1/3.</td><td data-l="Lands in">Second absorbing phase: the O+C crystal (C+O family, built by eating B). New slow gas-to-gas takeover: B invades C gas.</td></tr>
+<tr><td data-l="#">6</td><td data-l="Trajectory">the A to B edge</td><td data-l="What happens">Pure A gas at the corner; P+B crystal for w_A 2/3 to 1 (B pockets enclosed right next to the corner); pure A gas for 1/2 to 2/3; B gas with a dying A remnant for 1/3 to 1/2; pure B gas down to about 0.2; B+P liquid toward the B corner.</td><td data-l="Lands in">Third absorbing phase: the P+B crystal (B+P family, built by eating A).</td></tr>
+</tbody></table></div>
+
+</section>
+<h2 style="margin-top:30px">History experiments at α = 0.59</h2>
+<div class="flow">
+<svg viewBox="0 0 1180 640" role="img" aria-label="Flow of the history experiments: from a mixed start, runs either freeze directly into crystals, or pass through an O+C crystal into an A gas; the A gas then ends walled by G and O, invaded by a C droplet, or overrun by returning B">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<g style="color:var(--ink2)" stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ah)">
+ <path d="M170,272 C215,240 230,150 264,130"/>
+ <path d="M170,318 C215,350 230,430 264,450"/>
+ <path d="M392,120 L554,120"/>
+ <path d="M620,232 L620,352"/>
+ <path d="M682,82 L894,82"/>
+ <path d="M682,150 C780,170 820,280 894,300"/>
+ <path d="M682,400 C780,390 820,340 894,330"/>
+ <path d="M682,460 C780,470 830,500 894,510"/>
+</g>
+<rect x="20" y="250" width="150" height="90" rx="4" fill="var(--panel)" stroke="var(--rule)"/>
+<text class="nl" x="95" y="285" text-anchor="middle">Mixed start</text>
+<text x="95" y="305" text-anchor="middle">A, B, C at random,</text>
+<text x="95" y="322" text-anchor="middle">40% filled</text>
+<text x="95" y="202" text-anchor="middle">first weights:</text><text x="95" y="219" text-anchor="middle">B wiped out, τ ≲ 60</text>
+<text x="95" y="380" text-anchor="middle">final weights</text><text x="95" y="397" text-anchor="middle">from the start</text>
+<image href="oc_crystal.png" x="270" y="60" width="120" height="120"/><rect x="270" y="60" width="120" height="120" fill="none" stroke="var(--rule)"/>
+<text class="nl" x="330" y="200" text-anchor="middle">O+C crystal</text><text class="ct" x="330" y="217" text-anchor="middle">nearly frozen</text>
+<image href="six_crystal.png" x="270" y="390" width="120" height="120"/><rect x="270" y="390" width="120" height="120" fill="none" stroke="var(--ink)" stroke-width="2"/>
+<text class="nl" x="330" y="530" text-anchor="middle">Frozen crystal</text><text class="ct" x="330" y="547" text-anchor="middle">O+C, O+G+C or six types</text><text class="ct" x="330" y="564" text-anchor="middle">all 48 control runs</text>
+<text x="473" y="96" text-anchor="middle">small w_C:</text><text x="473" y="112" text-anchor="middle">A gas eats it</text>
+<image href="a_gas059.png" x="560" y="60" width="120" height="120"/><rect x="560" y="60" width="120" height="120" fill="none" stroke="var(--rule)"/>
+<text class="nl" x="620" y="200" text-anchor="middle">A gas</text><text class="ct" x="620" y="217" text-anchor="middle">with a few G, O, B left</text>
+<text x="632" y="276">C pincers A, or</text><text x="632" y="293">an O blob melts</text><text x="632" y="310">into C vapour</text>
+<image href="c_droplet.png" x="560" y="360" width="120" height="120"/><rect x="560" y="360" width="120" height="120" fill="none" stroke="var(--rule)"/>
+<text class="nl" x="620" y="500" text-anchor="middle">C droplet in A gas</text><text class="ct" x="620" y="517" text-anchor="middle">O core, grows for</text><text class="ct" x="620" y="534" text-anchor="middle">thousands of τ</text>
+<text x="788" y="70" text-anchor="middle">B traces regrow</text>
+<text x="830" y="200">trace G and O</text><text x="830" y="217">freeze into walls</text>
+<text x="790" y="394" text-anchor="middle">touches surviving G:</text><text x="790" y="411" text-anchor="middle">C turns G, p = 1</text>
+<text x="790" y="507" text-anchor="middle">no G anywhere</text>
+<image href="b_returns.png" x="900" y="22" width="120" height="120"/><rect x="900" y="22" width="120" height="120" fill="none" stroke="var(--ink)" stroke-width="2"/>
+<text class="nl" x="1030" y="60">B returns,</text><text class="nl" x="1030" y="78">all freeze</text><text class="ct" x="1030" y="98">1 of 48 runs</text>
+<image href="a_og_cage.png" x="900" y="240" width="120" height="120"/><rect x="900" y="240" width="120" height="120" fill="none" stroke="var(--ink)" stroke-width="2"/>
+<text class="nl" x="1030" y="278">A gas in</text><text class="nl" x="1030" y="296">G or O+G walls</text><text class="ct" x="1030" y="316">38 of 48 runs</text><text class="ct" x="1030" y="333">permanent</text>
+<image href="c_pure.png" x="900" y="458" width="120" height="120"/><rect x="900" y="458" width="120" height="120" fill="none" stroke="var(--ink)" stroke-width="2"/>
+<text class="nl" x="1030" y="496">Pure C gas</text><text class="ct" x="1030" y="516">8 of 48 runs,</text><text class="ct" x="1030" y="533">1 more heading there</text>
+</svg>
+</div>
+<p class="cap">How the history experiments at α = 0.59 run: the quench (16 runs) and the two three-stage schedules (16 each), 48 runs in all; heavy frames are end states. The 48 control runs, started straight at the final weights, all freeze. Which end a scheduled run reaches is set by the handful of G or B cells it carries into the last stage.</p>
+
+<div id="groups"></div>
+
+
+
+<section id="edges">
+<h2>The three edges: every boundary on a vote tie, one product crystal per edge</h2>
+<p class="d" style="color:var(--ink)">Each edge of the weight triangle scanned at 59 points, 16 seeds each, N = 512, α = 0.70. Two rules organise all three. <b>The phase boundaries sit on ties of the birth vote</b>: one parent against two at 1/3 and 2/3, one against one at 1/2. <b>Each edge has exactly one absorbing crystal</b>, made by the product that converts the species its family is eaten by: P eats A near the A corner, O eats B near the B corner, G eats C near the C corner. It forms whenever the producing species has any weight at all up to 1/3; at the corner, where that weight is zero, no product is made and the switch to the corner's gas or liquid is sharp.</p>
+<h3 style="margin-top:22px">A to B (w_C = 0)</h3><p class="d">Pure A gas at the corner; any w_B above zero builds a P+B crystal (P turns A into P with chance 1, and P can crystallise because w_B ≤ 1/3). The crystal holds to the 2/3 tie, then A gas, then B gas, then the B+P liquid near the B corner.</p>
+<div class="two"><figure style="margin:0"><div class="cfig" id="efAB" style="height:300px"><svg id="esAB" role="img" aria-label="Cover of each type and active area along the A to B (w_C = 0) edge"></svg></div><figcaption class="cap">w_A from 1 (A corner, left) to 0 (B corner, right). Solid: at 3 000 steps; thin: at 300 steps. Dashed: ties at 1/3, 1/2, 2/3.</figcaption></figure>
+<div class="scroll"><table class="stack"><thead><tr><th>Range</th><th>Phase</th><th>Absorbing?</th></tr></thead><tbody><tr><td data-l="Range">1 (corner)</td><td data-l="Phase">Pure A gas.</td><td data-l="Absorbing">no</td></tr><tr><td data-l="Range">2/3 to 1</td><td data-l="Phase"><b>P+B crystal</b>: P 38–39%, B 10–12%, nothing active; within 0.012 of the corner small B gas pockets stay enclosed in it.</td><td data-l="Absorbing">yes</td></tr><tr><td data-l="Range">1/2 to 2/3</td><td data-l="Phase">Pure A gas: B is gone within ~300 steps, single-species stop in 16 of 16. (Your yellow/blue mixture here is the early stage.)</td><td data-l="Absorbing">no</td></tr><tr><td data-l="Range">1/3 to 1/2</td><td data-l="Phase">B gas with a dying A remnant (A 1–3% at step 300, under 1.1% at 3 000).</td><td data-l="Absorbing">no</td></tr><tr><td data-l="Range">about 0.2 to 1/3</td><td data-l="Phase">Pure B gas.</td><td data-l="Absorbing">no</td></tr><tr><td data-l="Range">below about 0.18</td><td data-l="Phase">B+P liquid, P growing toward the B corner (0.5% at w_A = 0.18, 22% at 0) as cannibalism strengthens.</td><td data-l="Absorbing">no</td></tr></tbody></table></div></div><div class="tgrid" style="margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))"><figure style="margin:0"><img src="edge_0.8000_0.2000_0.0000_300.png" alt="w_A 0.8: P+B crystal" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0.8: P+B crystal</figcaption></figure><figure style="margin:0"><img src="edge_0.6000_0.4000_0.0000_300.png" alt="w_A 0.6: A gas" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0.6: A gas</figcaption></figure><figure style="margin:0"><img src="edge_0.4000_0.6000_0.0000_300.png" alt="w_A 0.4: B gas, A remnant" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0.4: B gas, A remnant</figcaption></figure><figure style="margin:0"><img src="edge_0.1000_0.9000_0.0000_300.png" alt="w_A 0.1: B+P liquid" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0.1: B+P liquid</figcaption></figure></div>
+<h3 style="margin-top:22px">B to C (w_A = 0)</h3><p class="d">B+P liquid at the corner; any w_C above zero builds an O+C crystal (O turns B into O with chance 1, and nothing on this edge can kill O: its killers are A and G). The crystal holds to the 2/3 tie, then mixed B and C gases with O crystals, then a slow B takeover of a C gas, then pure C gas below 1/3.</p>
+<div class="two"><figure style="margin:0"><div class="cfig" id="efBC" style="height:300px"><svg id="esBC" role="img" aria-label="Cover of each type and active area along the B to C (w_A = 0) edge"></svg></div><figcaption class="cap">w_B from 1 (B corner, left) to 0 (C corner, right). Solid: at 3 000 steps (20 000 for w_B 0.34–0.50); thin: at 300 steps. Dashed: ties at 1/3, 1/2, 2/3.</figcaption></figure>
+<div class="scroll"><table class="stack"><thead><tr><th>Range</th><th>Phase</th><th>Absorbing?</th></tr></thead><tbody><tr><td data-l="Range">1 (corner)</td><td data-l="Phase">B+P liquid.</td><td data-l="Absorbing">no</td></tr><tr><td data-l="Range">2/3 to 1</td><td data-l="Phase"><b>O+C crystal</b> with blinking C: O 35–38%, C 12–15%, only blinkers move.</td><td data-l="Absorbing">yes, but for the blinkers</td></tr><tr><td data-l="Range">1/2 to 2/3</td><td data-l="Phase">B and C gases with O crystals, about 84% active; not settled at 3 000 steps (B 6–9%, C 20–24%, O 3–4%).</td><td data-l="Absorbing">no</td></tr><tr><td data-l="Range">1/3 to 1/2</td><td data-l="Phase">Starts as C gas (B 3–6% at step 300), then B slowly takes over: pure B gas by 20 000 steps for w_B ≤ 0.44 (14–16 of 16 seeds), still mixing at 0.46–0.50.</td><td data-l="Absorbing">no</td></tr><tr><td data-l="Range">below 1/3</td><td data-l="Phase">Pure C gas within a few hundred steps.</td><td data-l="Absorbing">no</td></tr></tbody></table></div></div><div class="tgrid" style="margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))"><figure style="margin:0"><img src="edge_0.0000_0.8000_0.2000_300.png" alt="w_B 0.8: O+C crystal" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_B 0.8: O+C crystal</figcaption></figure><figure style="margin:0"><img src="edge_0.0000_0.6000_0.4000_3000.png" alt="w_B 0.6: B, C gases + O" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_B 0.6: B, C gases + O</figcaption></figure><figure style="margin:0"><img src="edge_0.0000_0.4000_0.6000_300.png" alt="w_B 0.4, step 300: C gas" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_B 0.4, step 300: C gas</figcaption></figure><figure style="margin:0"><img src="edge_0.0000_0.4000_0.6000_20000.png" alt="w_B 0.4, step 20 000: B gas" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_B 0.4, step 20 000: B gas</figcaption></figure><figure style="margin:0"><img src="edge_0.0000_0.2000_0.8000_300.png" alt="w_B 0.2: C gas" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_B 0.2: C gas</figcaption></figure></div>
+<h3 style="margin-top:22px">A to C (w_B = 0)</h3><p class="d">Pure A gas near the A corner; any w_A above zero (but below 1/3) builds a G crystal (G turns C into G with chance 1). From the A side: A gas, mixed A gas with C droplets and green fragments, A gas trapped in G crystal, solid G crystal, and pure C gas at the corner.</p>
+<div class="two"><figure style="margin:0"><div class="cfig" id="efAC" style="height:300px"><svg id="esAC" role="img" aria-label="Cover of each type and active area along the A to C (w_B = 0) edge"></svg></div><figcaption class="cap">w_A from 1 (A corner, left) to 0 (C corner, right). Solid: at 3 000 steps; thin: at 300 steps. Dashed: ties at 1/3, 1/2, 2/3.</figcaption></figure>
+<div class="scroll"><table class="stack"><thead><tr><th>Range</th><th>Phase</th><th>Absorbing?</th></tr></thead><tbody><tr><td data-l="Range">above 2/3</td><td data-l="Phase">Pure A gas; C and G gone, single-species stop in 15–16 of 16.</td><td data-l="Absorbing">no</td></tr><tr><td data-l="Range">1/2 to 2/3</td><td data-l="Phase">A gas with small C droplets and dying green fragments; slow, not settled at 3 000 steps.</td><td data-l="Absorbing">no</td></tr><tr><td data-l="Range">exactly 1/2</td><td data-l="Phase">G walls form, then melt back over thousands of steps.</td><td data-l="Absorbing">no</td></tr><tr><td data-l="Range">1/3 to 1/2</td><td data-l="Phase">A gas trapped in G crystal: G 22–24%, ~35% active, enclosed in 15–16 of 16; walls thin slowly.</td><td data-l="Absorbing">walls yes</td></tr><tr><td data-l="Range">0 to 1/3</td><td data-l="Phase"><b>Solid G crystal</b>: G 42–44%, a little frozen A.</td><td data-l="Absorbing">yes</td></tr><tr><td data-l="Range">0 (corner)</td><td data-l="Phase">Pure C gas: A cannot attack, so no G.</td><td data-l="Absorbing">no</td></tr></tbody></table></div></div><div class="tgrid" style="margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))"><figure style="margin:0"><img src="edge_0.8000_0.0000_0.2000_300.png" alt="w_A 0.8: A gas" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0.8: A gas</figcaption></figure><figure style="margin:0"><img src="edge_0.5800_0.0000_0.4200_300.png" alt="w_A 0.58, step 300" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0.58, step 300</figcaption></figure><figure style="margin:0"><img src="edge_0.5800_0.0000_0.4200_3000.png" alt="w_A 0.58, step 3 000" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0.58, step 3 000</figcaption></figure><figure style="margin:0"><img src="edge_0.5000_0.0000_0.5000_300.png" alt="w_A 0.5, step 300" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0.5, step 300</figcaption></figure><figure style="margin:0"><img src="edge_0.4000_0.0000_0.6000_300.png" alt="w_A 0.4: A in G crystal" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0.4: A in G crystal</figcaption></figure><figure style="margin:0"><img src="edge_0.2000_0.0000_0.8000_300.png" alt="w_A 0.2: G crystal" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0.2: G crystal</figcaption></figure><figure style="margin:0"><img src="edge_0.0200_0.0000_0.9800_300.png" alt="w_A 0.02: G crystal" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0.02: G crystal</figcaption></figure><figure style="margin:0"><img src="edge_0.0000_0.0000_1.0000_300.png" alt="w_A 0: C gas" loading="lazy" style="width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px"><figcaption class="cap">w_A 0: C gas</figcaption></figure></div>
+<p class="cap">Frames: 192 × 192-cell crops, seed 0. Runs: runs/traj/edge{AB,BC,AC}.jsonl and edgeBC_long.jsonl.</p></section>
+
+<section id="transitions">
+<h2>Phase transitions, by kind</h2>
+<p class="d">Each kind of change we have seen, what drives it, how we measure it, what class it looks like, and what is still missing. "Absorbing" means frozen: once there, the rules can never move it again. The badges mean the same as above.</p>
+<div class="tgrid" id="tgrid"></div>
+</section>
+
+<section>
+<h2>Symmetry breaking at the centre: the closest thing to Ising we have measured</h2>
+<div class="two">
+<div><p class="d" style="color:var(--ink)">Core rules (all three families alike) at w = (1/3, 1/3, 1/3), 64 seeds per point, L = 256. Below α ≈ 0.865 the lattice freezes into a balanced crystal (|m| ≈ 0.025). Inside the active window the gas picks one species to favour, in a random direction for each seed (|m| ≈ 0.46–0.56): a Z3, three-state Potts-like ordering inside a non-equilibrium gas. Above the window it freezes again but keeps the order it had (|m| ≈ 0.2–0.25): order frozen into the crystal, not erased. With G not a parent the same scan acts like a field: |m| goes to 1 (A wins) for α ≥ 0.845.</p>
+<p class="d">What we do not yet have: Binder cumulants and domain coarsening, the tests that would pin this to an Ising, Potts or clock class. They need a trajectory that sits inside the window at several sizes; see the list below.</p></div>
+<figure style="margin:0"><div class="cfig" id="cfig"><svg id="csvg" role="img" aria-label="Active area and order parameter |m| against alpha for the core rules at the centre"></svg></div>
+<figcaption class="cap">Active area ρ_b (solid) and the order parameter |m| (dashed), averaged over 64 seeds; centre fine scan, core rules.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>New: O blobs melt into C vapour</h2>
+<p class="d">Path v74c seed 8 (browser engine, α = 0.70, N = 512), 64 × 64 cells around one pure O blob. The A gas kills O at the surface (two A neighbours kill an O); empty cells next to two O are born C, because O counts as a C parent and 2 × w_C = 0.37 beats w_A = 0.30. Over τ 417–6 000 the O islands fall from 50 to 13 and O cover from 1.9% to 0.4%; the C that hugged the blobs (97% within 3 cells at τ 417) ends as free C gas (only 7% near O), and total C doubles. Blobs with a G rind survive.</p>
+<div class="wide"><img src="melt_strip.png" alt="One O blob melting in A gas, tau 417 to 1468, with C vapour spreading from it" loading="lazy"></div>
+</section>
+
+<section>
+<h2>Kinds of transition we have not studied yet</h2>
+<p class="d">Where each would show up in TriLife, and the measurement that would settle it.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Kind</th><th>Where to look</th><th>Measurement</th></tr></thead><tbody id="miss"></tbody></table></div>
+</section>
+
+<section>
+<h2>The C → G front, before and after</h2>
+<p class="d">Quench seed 8. C had taken 28% of the lattice from the A gas; one contact with surviving G turned every connected C into G, and the A gas is now sealed in green.</p>
+<div class="pair"><figure><img src="front_before.png" alt="Quench seed 8 at tau 14 854: C gas spreading through A gas" loading="lazy"><figcaption>τ ≈ 14 850: A 7%, C 28%, G 0.3%</figcaption></figure><figure><img src="front_after.png" alt="Quench seed 8 at tau 29 500: green walls around A gas, no C left" loading="lazy"><figcaption>τ ≈ 29 500: A 4%, C 0, G 41%</figcaption></figure></div>
+</section>
+
+<section>
+<h2>Transitions</h2>
+<p class="d">What moves a region from one structure to another, and the rule behind it (RULES_v7.3.md, unchanged in v7.4 except that G is not a parent).</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Transition</th><th>Rule behind it</th><th>Kind</th><th>Example</th></tr></thead><tbody id="tr"></tbody></table></div>
+</section>
+<p class="cap" style="margin-top:22px">Badges: <b>measured</b> = followed over time in the run records; <b>seen in frames</b> = present in saved frames, not followed over time; <b>from the rules</b> = argued from the rules, not yet measured. Built from analysis/structures_page.py.</p>
+</div>
+
+<script>
+{
+const COL={A:'#e6b400',B:'#2f6fdb',C:'#d93a3a',O:'#f28c28',P:'#8a4fc7',G:'#2e9e4f'};
+const GROUPS=[
+ ['Gases sealed in walls','A gas survives inside walls of a product that nothing nearby can kill or revert. These are the commonest long-lived states.',[
+  ['ag_cage','A gas caged in G walls','AG','G is killed only by B or P and reverted only by O; none of them reach the wall.','α = 0.70 map, about 7 000 runs; quench 8 of 16','Permanent. Wall G drops about 3% early, then stays flat (median ratio 0.997 from τ 8 400 to 17 500).','m'],
+  ['a_og_cage','A gas caged in O+G walls','AOG','As above, with frozen O in the walls, kept apart from G by empty cells.','Both three-stage schedules, 30 of 32','Unchanged from τ ≈ 1 500 to the cap (τ ≈ 30 500).','m'],
+  ['b_pb_cage','B gas caged in P+B walls','BP','The same cage for the B family.','α = 0.70 map','Looks permanent; not followed over time.','s'],
+  ['c_oc_cage','C gas caged in O+C walls','CO','O is killed only by A or G, which do not reach the wall.','α = 0.70 map, about 3 400 pockets','Looks permanent; not followed over time.','s'],
+  ['two_gases','Two gases in separate pockets','ABGP','Each pocket sits in its own family\'s cage inside one frozen matrix.','α = 0.70 map','Looks permanent; not followed over time.','s'],
+  ['c_vs_g','C gas in a G cavity, with a moat','CG','A C next to surviving G becomes G, so C survives only behind an empty gap from the wall.','α = 0.70 map, 12 of 3 963 C pockets','Ends the moment C reaches the wall.','s']]],
+ ['Open gases','One or two gases with nothing walling them in.',[
+  ['ag_islands','A gas with G islands','AG','Nothing left can kill G, and G no longer seeds A, so a few specks persist and the single-species stop never fires.','α = 0.70 map, 680 runs','Permanent; G density flat (median ratio 1.000).','m'],
+  ['b_p_traces','B gas with P traces','BP','Cannibalism keeps turning a little B into P.','α = 0.70 map, 350 runs','Steady churn.','s'],
+  ['c_pure','Pure C gas','C','Nothing is left to attack it.','Quench 7 of 16; centre schedule 1 of 16','Permanent; the single-species stop fires.','m'],
+  ['a_in_c','A patches drifting in C gas','AC','C needs a pincer to kill A, which a thin gas rarely forms; no products are made.','α = 0.70, w ≈ (0.38–0.41, 0.34–0.38, 0.22–0.26), 7 runs','Not permanent: C slowly wins (quench seed 9).','s']]],
+ ['Invasion','A structure caught in the act of changing.',[
+  ['c_droplet','C droplet with an O core in A gas','CAO','Forms two ways: C pincering A leaves O behind, or an O blob melts and gives birth to C around it (O counts as a C parent). New O at the edge touches A, its killer, and dies; O shielded by C survives. C next to O survives on 2–4 neighbours.','Quench and schedule runs (here: schedule seed 13, τ ≈ 1 460); path v74c seed 8','Grows for thousands of τ. Without G it takes the lattice; touching surviving G turns it green.','s']]],
+ ['Frozen crystals','Every cell stable; the run stops.',[
+  ['oc_crystal','O+C crystal','OC','C next to O survives on 2–4 neighbours; O has no killers around.','Quench controls, 16 of 16 by τ ≈ 180','Frozen.','m'],
+  ['ogc_crystal','O+G+C crystal','OGCA','Mixed parent-product support; about 6% A trapped.','Controls at (0.249, 0.472, 0.279), 16 of 16','Frozen, a few tiny A pockets in 9 seeds.','m'],
+  ['six_crystal','Six-type crystal','ABCOPG','Every family pinned by the others; balanced, |m| ≈ 0.02.','Controls at the centre, 16 of 16; core rules below α ≈ 0.867','Frozen.','m'],
+  ['b_returns','B returns, all freeze','BPOC','A few B survive the early stages, regrow at the centre and freeze with O and C.','Centre schedule, seed 23','Frozen by τ ≈ 7 100.','m'],
+  ['go_armoured','G-armoured O+C island in A gas','GOCA','A rind of G keeps the A gas off the O core: A cannot kill G (only B or P can), so the O never meets its killer.','Path v74c seed 8: 10 of the 13 O islands left at τ 6 000 carry G; the largest (here) has held about 680 O cells since τ ≈ 2 000','Lasting; islands of pure O melt instead.','m']]],
+ ['A phase at the centre','Not a structure but a state of the whole lattice.',[
+  ['core_gas','Symmetry-broken gas','ABC','Core rules (all families alike) at w = (1/3, 1/3, 1/3). One species leads, in a random direction per seed (|m| ≈ 0.45–0.55).','Centre scan, α ≈ 0.867–0.925. This frame: one extra run at α = 0.89, τ = 3 000','A phase between an abrupt lower edge (α ≈ 0.867) and a smooth upper edge (≈ 0.925).','m']]]
+];
+const BADGE={m:'measured',s:'seen in frames',r:'from the rules'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+document.getElementById('groups').innerHTML=GROUPS.map(([g,d,items])=>`<section><h2>${esc(g)}</h2><p class="d">${esc(d)}</p><div class="grid">${items.map(([img,name,types,held,seen,fate,b])=>`<article class="card"><img src="${img}.png" alt="${esc(name)}" loading="lazy"><h3>${esc(name)}</h3><div class="chips">${[...types].map(t=>`<span><b class="sw" style="background:${COL[t]}"></b>${t}</span>`).join('')}</div><dl><dt>Held by</dt><dd>${esc(held)}</dd><dt>Seen</dt><dd>${esc(seen)}</dd><dt>Fate</dt><dd>${esc(fate)}</dd></dl><span class="badge ${b}">${BADGE[b]}</span></article>`).join('')}</div></section>`).join('');
+const TR=[
+ ['C invades A gas','C\'s pincer on A, chance w_C / max(w); A becomes O','Slow, from droplets; leaves an O core','Quench seeds reaching 28% C by τ ≈ 15 000'],
+ ['C → G front','A C next to surviving G becomes G with probability 1','One-way, about one cell per τ; a single contact is enough','Quench seed 8: 28% C to 41% G'],
+ ['O loses to G','Two or more G neighbours kill O; G that O reverts becomes A, also O\'s killer','Always one-sided while no B or P is near','The core of a C droplet reaching green'],
+ ['Cage closes','Wall products frozen and no killer nearby','One-way; walls erode about 3% early, then stop','A gas in G or O+G walls'],
+ ['Gas eats crystal','At w_C ≈ 0.09, A births and attacks outrun the O+C crystal','Fast, within about 1 000 τ','Stage 2 of both schedules'],
+ ['Trace survivors decide','A few G, none, or a few B carried into the last stage','Which end a run reaches hinges on a handful of cells','Quench 16 of 16, centre schedule 16 of 16'],
+ ['Freezing','Active area falls to 0','Absorbing','All 48 controls'],
+ ['Symmetry breaking','Core rules at the centre as α rises','Abrupt edge at α ≈ 0.867, smooth edge at ≈ 0.925','Centre scan'],
+ ['O blob sublimation','A kills surface O; empty cells next to two O are born C','Surface melting; a G rind stops it','Path v74c seed 8: 50 to 13 islands']];
+
+const TK=[
+ ['Gas freezes (active to absorbing)','m','The active area falls to zero and the lattice locks into a crystal. Single species: asynchronous Life, α_c ≈ 0.911. Core rules at the centre: the active window closes at both ends.','Control: α (and the weights). Order parameter: ρ_b, the active-block fraction.','Lower edge abrupt: ρ_b jumps 0.015 to 0.34 between α 0.865 and 0.870. Upper edge smooth: 0.17 at 0.905 to 0.004 at 0.925.','Upper edge: continuous, a directed-percolation candidate. Lower edge: first-order-like. Size test prepared (L = 128, 256, 512).'],
+ ['Crystal melts (absorbing to active)','m','A frozen O+C crystal is eaten by an A gas when the weights move to small w_C (about 0.09–0.15). A is O\'s killer and the A births outrun the crystal.','Control: the weights, changed during the run. Order parameter: O cover, ρ_b.','Both schedules (32 runs): A 2% to 25%, O 35% to 5% within about 1 000 τ. Path v74c: the same, ρ_b 0.3 to 0.85.','First order: it starts from A spots and spreads as fronts, not uniformly.'],
+ ['Sublimation of O blobs (new)','m','Pure O islands inside A gas melt from the surface and give birth to C vapour; a G rind stops it.','Control: island size, its G cover. Order parameter: O cover, island count.','Path v74c seed 8: islands 50 to 13, O 1.9% to 0.4% over τ 417–6 000; 10 of 13 survivors carry G.','A metastable crystal decaying at its surface. Its shrink law (radius against time) is not measured yet.'],
+ ['Invasion fronts (active to absorbing, locally)','s','C next to surviving G becomes G with probability 1: one contact turns a whole connected C gas green. Cages close the same way.','Control: contact. Order parameter: C and G cover.','Quench seed 8: 28% C to 41% G. Front speed of about one cell per τ is from the rules, not measured.','One-way first-order front. Its roughening could be KPZ; not measured.'],
+ ['Gas to gas (active to active)','s','One gas replaces another: C droplets grow through A gas until no A is left (pure C endings), or two gases drift side by side without products (A patches in C).','Control: weights, traces of G. Order parameter: species fractions of the active area.','Quench: 7 of 16 runs end as pure C gas. α = 0.70 map: 7 runs of product-free A | C mixing.','Invasion between two active phases; the product-free mixing could coarsen like a voter model or like Ising. Not measured.'],
+ ['Crystal to crystal (absorbing to absorbing)','s','Which crystal forms changes across the weight triangle (O+C, O+G+C, six types, B+P+O+C). Two crystals never turn into each other directly; only through an active spell.','Control: weights, history. Order parameter: crystal composition.','Sharp boundaries on the dense maps; centre schedule seed 23 ends in a B+P+O+C crystal instead of the A gas its siblings reach.','First order between absorbing states. Hysteresis loops across a boundary not measured.'],
+ ['Z3 symmetry breaking (Potts-like)','m','Inside the core window the gas favours one species, chosen at random per seed. Order survives freezing above the window.','Control: α. Order parameter: m = (f_A + ω f_B + ω² f_C) / live.','|m| ≈ 0.025 below, 0.46–0.56 inside, 0.2–0.25 frozen above the window (64 seeds each). Breaking G\'s parenthood acts as a field (|m| to 1).','Three-state Potts or clock-like, in a driven gas. Binder cumulants and coarsening needed.'],
+ ['History picks the ending (multistability)','m','The same final weights end in different states depending on the path, and within a path on a handful of surviving G or B cells.','Control: the weight schedule. Order parameter: the end state.','Quench 16 of 16 and centre schedule 16 of 16 decided by traces; all 48 controls freeze instead.','Coexistence of several stable states, as in a first-order region with hysteresis; the ending is chosen by rare survivors.'],
+ ['Rare regions (Griffiths)','r','Activity survives in pockets sealed by permanent walls; wall erosion stops after about 3%.','Control: α near a freezing edge. Order parameter: survival time against pocket size.','Walls permanent (median G ratio 0.997 late). Halting-time tails look heavy when pooled, but pooling can fake that.','Possible Griffiths phase. Needs per-point, many-seed, multi-L halting times (the size test helps).']];
+const BG={m:'measured',s:'seen in runs',r:'from the rules'};
+document.getElementById('tgrid').innerHTML=TK.map(([t,b,what,ctl,ev,cls])=>`<article class="tcard"><h3>${esc(t)}</h3><span class="badge ${b}">${BG[b]}</span><p>${esc(what)}</p><p class="k">${esc(ctl)}</p><p><b>Evidence.</b> ${esc(ev)}</p><p><b>Reading.</b> ${esc(cls)}</p></article>`).join('');
+const MISS=[
+ ['Ising / Potts critical point','The core window at the centre, or a better trajectory that sits in an ordered gas','Binder cumulant of m at L = 64–512 across α 0.86–0.94; the crossing gives α_c and ν, the cumulant value at the crossing the class'],
+ ['Domain coarsening','A quench from a random start into the ordered window','Size of single-species domains against τ: τ^1/2 for curvature-driven (Ising-like), slower for voter, spirals for cyclic dominance'],
+ ['Neutral two-gas mixing','The product-free A | C runs (w ≈ 0.38–0.41, 0.34–0.38, 0.22–0.26)','Domain growth and interface width: voter (no surface tension) or Ising-like'],
+ ['Directed percolation at a freezing edge','Upper edge of the core window (α ≈ 0.92)','Spreading from one active seed in a frozen crystal: survival, active count, spread, giving δ, η, z'],
+ ['Crystal-to-crystal hysteresis','A boundary between two crystal types on the dense map','Ramp the weights across it and back; a loop means first order'],
+ ['Melting law','Pure O blobs in A gas (path v74c)','Blob radius against time and its starting size'],
+ ['Front roughening','The C to G conversion front','Front width against time: KPZ gives width ~ t^1/3'],
+ ['Wetting by G','The G rind on O islands','How thick a G rind must be to stop melting; whether the rind grows or thins']];
+document.getElementById('miss').innerHTML=MISS.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${['Kind','Where','Measurement'][i]}">${esc(c)}</td>`).join('')}</tr>`).join('');
+const CA=[0.8,0.805,0.81,0.815,0.82,0.825,0.83,0.835,0.84,0.845,0.85,0.855,0.86,0.865,0.87,0.875,0.88,0.885,0.89,0.895,0.9,0.905,0.91,0.915,0.92,0.925,0.93,0.935,0.94,0.945,0.95,0.955,0.96,0.965,0.97,0.975,0.98,0.985,0.99,0.995,1];
+const RB=[0,0,0,0,0,0,0,0,0,0,0,0,0,0.015,0.336,0.434,0.374,0.336,0.308,0.269,0.232,0.174,0.118,0.068,0.013,0.004,0.001,0,0,0,0,0,0,0,0,0,0,0,0,0.009,0.018];
+const MM=[0.031,0.028,0.028,0.023,0.024,0.028,0.028,0.026,0.024,0.025,0.026,0.024,0.024,0.027,0.137,0.31,0.434,0.461,0.466,0.499,0.463,0.564,0.49,0.49,0.405,0.325,0.272,0.239,0.207,0.222,0.209,0.173,0.199,0.194,0.22,0.205,0.213,0.238,0.252,0.378,0.239];
+function cdraw(){const s=document.getElementById('csvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const m={l:40,r:44,t:12,b:30};
+ const X=a=>m.l+(a-0.8)/0.2*(W-m.l-m.r),Y=v=>H-m.b-v/0.6*(H-m.t-m.b);let g='';
+ [0,0.2,0.4,0.6].forEach(v=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;});
+ [0.8,0.85,0.9,0.95,1].forEach(a=>{g+=`<text x="${X(a)}" y="${H-m.b+17}" text-anchor="middle">${a}</text>`;});
+ g+=`<text x="${W-m.r}" y="${H-2}" text-anchor="end">α</text>`;
+ g+=`<rect x="${X(0.865)}" y="${m.t}" width="${X(0.925)-X(0.865)}" height="${H-m.t-m.b}" fill="var(--panel)"/>`;
+ const pl=(v,dash)=>`<polyline fill="none" stroke="var(--ink)" stroke-width="2" ${dash?'stroke-dasharray="5 4"':''} points="${CA.map((a,k)=>X(a)+','+Y(v[k])).join(' ')}"/>`;
+ g+=pl(RB,false)+pl(MM,true);
+ g+=`<text x="${X(0.875)+6}" y="${Y(0.434)-6}" style="fill:var(--ink)">ρ_b</text><text x="${X(0.905)+6}" y="${Y(0.564)-6}" style="fill:var(--ink)">|m|</text><text x="${X(0.895)}" y="${Y(0.02)-6}" text-anchor="middle">active window</text>`;
+ s.innerHTML=g;}
+new ResizeObserver(cdraw).observe(document.getElementById('cfig'));
+
+const EDG={"AC": {"d": [[0.0, 0.0, 0.2962, 0.0, 0.92, 0.0, 0.2962, 0.0, 0.92], [0.004, 0.0015, 0.0001, 0.4351, 0.0, 0.0015, 0.0001, 0.4351, 0.0], [0.008, 0.0026, 0.0001, 0.4373, 0.0, 0.0026, 0.0001, 0.4373, 0.0], [0.012, 0.0039, 0.0001, 0.4389, 0.0, 0.0039, 0.0001, 0.4389, 0.0], [0.016, 0.0049, 0.0001, 0.4393, 0.001, 0.0051, 0.0001, 0.4391, 0.001], [0.02, 0.0058, 0.0001, 0.4396, 0.001, 0.006, 0.0001, 0.4395, 0.001], [0.024, 0.0067, 0.0001, 0.44, 0.001, 0.0067, 0.0001, 0.4398, 0.001], [0.028, 0.0073, 0.0001, 0.4405, 0.001, 0.0074, 0.0001, 0.4404, 0.001], [0.032, 0.008, 0.0002, 0.4407, 0.001, 0.008, 0.0002, 0.4406, 0.001], [0.036, 0.0086, 0.0002, 0.4408, 0.001, 0.0087, 0.0002, 0.4407, 0.001], [0.04, 0.0093, 0.0002, 0.4411, 0.001, 0.0094, 0.0002, 0.441, 0.001], [0.06, 0.0122, 0.0002, 0.4407, 0.001, 0.0122, 0.0002, 0.4406, 0.001], [0.08, 0.0149, 0.0003, 0.4396, 0.001, 0.015, 0.0003, 0.4395, 0.001], [0.1, 0.0173, 0.0003, 0.4383, 0.001, 0.0174, 0.0003, 0.4382, 0.002], [0.12, 0.0196, 0.0004, 0.437, 0.002, 0.0197, 0.0004, 0.4369, 0.002], [0.14, 0.0216, 0.0004, 0.4355, 0.002, 0.0218, 0.0004, 0.4353, 0.003], [0.16, 0.0234, 0.0005, 0.4344, 0.002, 0.0235, 0.0005, 0.4342, 0.002], [0.18, 0.0253, 0.0005, 0.4333, 0.002, 0.0254, 0.0005, 0.4331, 0.002], [0.2, 0.0268, 0.0005, 0.4322, 0.001, 0.027, 0.0005, 0.432, 0.002], [0.22, 0.0289, 0.0005, 0.4307, 0.002, 0.029, 0.0005, 0.4305, 0.002], [0.24, 0.0308, 0.0006, 0.429, 0.002, 0.0309, 0.0006, 0.4288, 0.002], [0.26, 0.0326, 0.0006, 0.4276, 0.002, 0.0328, 0.0006, 0.4274, 0.002], [0.28, 0.0348, 0.0007, 0.4256, 0.002, 0.0349, 0.0007, 0.4254, 0.003], [0.3, 0.0368, 0.0007, 0.424, 0.002, 0.037, 0.0007, 0.4237, 0.003], [0.32, 0.0386, 0.0008, 0.4224, 0.002, 0.0389, 0.0008, 0.422, 0.003], [0.34, 0.1691, 0.0003, 0.2871, 0.183, 0.1918, 0.0002, 0.2403, 0.332], [0.36, 0.1706, 0.0003, 0.2858, 0.183, 0.1937, 0.0002, 0.2372, 0.337], [0.38, 0.1726, 0.0003, 0.284, 0.183, 0.1968, 0.0002, 0.2337, 0.344], [0.4, 0.174, 0.0004, 0.2827, 0.18, 0.1979, 0.0003, 0.2325, 0.343], [0.42, 0.1752, 0.0004, 0.2815, 0.182, 0.1998, 0.0003, 0.2296, 0.352], [0.44, 0.1768, 0.0004, 0.2806, 0.179, 0.2011, 0.0003, 0.2286, 0.351], [0.46, 0.1782, 0.0004, 0.2794, 0.178, 0.2033, 0.0003, 0.2265, 0.351], [0.48, 0.1793, 0.0005, 0.2786, 0.175, 0.2045, 0.0003, 0.2245, 0.356], [0.5, 0.2734, 0.0002, 0.1402, 0.599, 0.2914, 0.0, 0.0319, 0.868], [0.52, 0.3023, 0.0035, 0.0324, 0.901, 0.2911, 0.004, 0.0022, 0.917], [0.54, 0.3021, 0.0037, 0.0313, 0.902, 0.2918, 0.0037, 0.0025, 0.917], [0.56, 0.3025, 0.0031, 0.0302, 0.903, 0.2917, 0.0037, 0.0018, 0.919], [0.58, 0.3027, 0.0031, 0.0289, 0.905, 0.2931, 0.0018, 0.0016, 0.916], [0.6, 0.3024, 0.003, 0.0279, 0.905, 0.2943, 0.0017, 0.0013, 0.919], [0.62, 0.3032, 0.0029, 0.0268, 0.909, 0.2946, 0.001, 0.0012, 0.92], [0.64, 0.3023, 0.0027, 0.0258, 0.909, 0.2958, 0.0005, 0.0012, 0.918], [0.66, 0.3028, 0.0026, 0.0253, 0.908, 0.2952, 0.001, 0.001, 0.919], [0.68, 0.2958, 0.0, 0.0002, 0.92, 0.2957, 0.0, 0.0, 0.92], [0.7, 0.2956, 0.0, 0.0002, 0.919, 0.2958, 0.0, 0.0, 0.921], [0.72, 0.2961, 0.0, 0.0002, 0.92, 0.2967, 0.0, 0.0, 0.921], [0.74, 0.2961, 0.0, 0.0002, 0.919, 0.2958, 0.0, 0.0, 0.92], [0.76, 0.2962, 0.0, 0.0002, 0.92, 0.2955, 0.0, 0.0, 0.918], [0.78, 0.2965, 0.0, 0.0002, 0.921, 0.2965, 0.0, 0.0, 0.921], [0.8, 0.2959, 0.0, 0.0002, 0.92, 0.2957, 0.0, 0.0, 0.918], [0.82, 0.2956, 0.0, 0.0002, 0.919, 0.2957, 0.0, 0.0, 0.92], [0.84, 0.2961, 0.0, 0.0002, 0.92, 0.2956, 0.0, 0.0, 0.919], [0.86, 0.2971, 0.0, 0.0002, 0.923, 0.2952, 0.0, 0.0, 0.919], [0.88, 0.2961, 0.0, 0.0002, 0.92, 0.2953, 0.0, 0.0, 0.919], [0.9, 0.2956, 0.0, 0.0002, 0.919, 0.2958, 0.0, 0.0, 0.92], [0.92, 0.2969, 0.0, 0.0002, 0.923, 0.2952, 0.0, 0.0, 0.918], [0.94, 0.2962, 0.0, 0.0002, 0.922, 0.2948, 0.0, 0.0, 0.916], [0.96, 0.2967, 0.0, 0.0002, 0.92, 0.2958, 0.0, 0.0, 0.92], [0.98, 0.2955, 0.0, 0.0002, 0.92, 0.2954, 0.0, 0.0, 0.92], [1.0, 0.2956, 0.0, 0.0, 0.919, 0.2966, 0.0, 0.0, 0.919]], "n": ["A", "C", "G"], "c": ["#e6b400", "#d93a3a", "#2e9e4f"]}, "BC": {"d": [[0.0, 0.0, 0.2962, 0.0, 0.0, 0.92, 0.0, 0.2962, 0.0, 0.0, 0.92], [0.02, 0.0, 0.2969, 0.0, 0.0, 0.922, 0.0, 0.2969, 0.0, 0.0, 0.922], [0.04, 0.0, 0.2965, 0.0, 0.0, 0.923, 0.0, 0.2965, 0.0, 0.0, 0.923], [0.06, 0.0, 0.2962, 0.0, 0.0, 0.92, 0.0, 0.2962, 0.0, 0.0, 0.92], [0.08, 0.0, 0.2958, 0.0, 0.0, 0.921, 0.0, 0.2958, 0.0, 0.0, 0.921], [0.1, 0.0, 0.2953, 0.0, 0.0, 0.919, 0.0, 0.2953, 0.0, 0.0, 0.919], [0.12, 0.0, 0.2964, 0.0, 0.0, 0.922, 0.0, 0.2961, 0.0, 0.0, 0.922], [0.14, 0.0, 0.2964, 0.0, 0.0, 0.921, 0.0, 0.2964, 0.0, 0.0, 0.921], [0.16, 0.0, 0.2961, 0.0, 0.0, 0.92, 0.0, 0.2961, 0.0, 0.0, 0.92], [0.18, 0.0, 0.296, 0.0, 0.0, 0.917, 0.0, 0.296, 0.0, 0.0, 0.917], [0.2, 0.0, 0.2954, 0.0, 0.0, 0.919, 0.0, 0.2953, 0.0, 0.0, 0.919], [0.22, 0.0, 0.2963, 0.0, 0.0, 0.921, 0.0, 0.2966, 0.0, 0.0, 0.921], [0.24, 0.0, 0.2964, 0.0, 0.0, 0.92, 0.0, 0.2962, 0.0, 0.0, 0.92], [0.26, 0.0, 0.2955, 0.0, 0.0, 0.919, 0.0, 0.2955, 0.0, 0.0, 0.919], [0.28, 0.0, 0.296, 0.0, 0.0, 0.923, 0.0, 0.296, 0.0, 0.0, 0.923], [0.3, 0.0, 0.2962, 0.0, 0.0, 0.921, 0.0, 0.296, 0.0, 0.0, 0.921], [0.32, 0.0, 0.2957, 0.0, 0.0, 0.92, 0.0, 0.2957, 0.0, 0.0, 0.92], [0.34, 0.0314, 0.2707, 0.0035, 0.0002, 0.928, 0.2953, 0.0, 0.0, 0.0, 0.919], [0.36, 0.0332, 0.2692, 0.0039, 0.0003, 0.927, 0.2951, 0.0, 0.0, 0.0, 0.917], [0.38, 0.0365, 0.2666, 0.0045, 0.0004, 0.929, 0.2959, 0.0, 0.0, 0.0, 0.918], [0.4, 0.0424, 0.2627, 0.0047, 0.0005, 0.932, 0.2952, 0.0, 0.0, 0.0, 0.918], [0.42, 0.0473, 0.2571, 0.0052, 0.0006, 0.929, 0.2753, 0.0205, 0.0001, 0.0, 0.92], [0.44, 0.0523, 0.2528, 0.0062, 0.0008, 0.93, 0.2952, 0.0006, 0.0, 0.0, 0.919], [0.46, 0.0594, 0.2468, 0.0063, 0.0011, 0.931, 0.2182, 0.0777, 0.0088, 0.0001, 0.9], [0.48, 0.0648, 0.2427, 0.0079, 0.0013, 0.932, 0.1684, 0.1288, 0.0154, 0.0002, 0.886], [0.5, 0.0411, 0.271, 0.0318, 0.0011, 0.893, 0.0872, 0.21, 0.024, 0.0005, 0.867], [0.52, 0.0135, 0.2979, 0.0728, 0.0005, 0.781, 0.0935, 0.2022, 0.0355, 0.0008, 0.837], [0.54, 0.0141, 0.2967, 0.0751, 0.0005, 0.773, 0.074, 0.2226, 0.0386, 0.0007, 0.831], [0.56, 0.0134, 0.2969, 0.0786, 0.0006, 0.762, 0.0622, 0.2336, 0.0439, 0.0008, 0.819], [0.58, 0.014, 0.2959, 0.0806, 0.0008, 0.758, 0.0817, 0.2146, 0.0321, 0.0011, 0.847], [0.6, 0.0145, 0.294, 0.0852, 0.0008, 0.74, 0.0766, 0.2194, 0.0386, 0.0013, 0.832], [0.62, 0.0136, 0.2944, 0.0879, 0.0009, 0.733, 0.0639, 0.2332, 0.0385, 0.0012, 0.833], [0.64, 0.0135, 0.2947, 0.09, 0.001, 0.725, 0.0651, 0.2335, 0.0298, 0.0014, 0.856], [0.66, 0.0152, 0.2919, 0.093, 0.0014, 0.715, 0.0571, 0.2397, 0.0379, 0.0017, 0.833], [0.68, 0.0005, 0.1165, 0.3791, 0.0019, 0.0, 0.0005, 0.1167, 0.3788, 0.0019, 0.001], [0.7, 0.0005, 0.1176, 0.3778, 0.0021, 0.001, 0.0005, 0.1178, 0.3775, 0.0021, 0.001], [0.72, 0.0005, 0.1178, 0.3774, 0.0023, 0.001, 0.0005, 0.1181, 0.377, 0.0023, 0.002], [0.74, 0.0006, 0.1192, 0.376, 0.0025, 0.0, 0.0005, 0.1194, 0.3756, 0.0025, 0.002], [0.76, 0.0005, 0.1197, 0.3755, 0.0026, 0.0, 0.0005, 0.1199, 0.3752, 0.0026, 0.001], [0.78, 0.0006, 0.1204, 0.3745, 0.0028, 0.0, 0.0006, 0.1207, 0.3741, 0.0028, 0.001], [0.8, 0.0006, 0.1216, 0.3732, 0.003, 0.001, 0.0006, 0.1219, 0.3728, 0.003, 0.002], [0.82, 0.0007, 0.1233, 0.3712, 0.0033, 0.0, 0.0006, 0.1235, 0.3709, 0.0033, 0.001], [0.84, 0.0007, 0.1245, 0.3701, 0.0034, 0.0, 0.0007, 0.1247, 0.3699, 0.0034, 0.001], [0.86, 0.0008, 0.1262, 0.368, 0.0037, 0.0, 0.0008, 0.1263, 0.3679, 0.0037, 0.0], [0.88, 0.0008, 0.1284, 0.3655, 0.004, 0.0, 0.0008, 0.1286, 0.3653, 0.004, 0.001], [0.9, 0.0009, 0.131, 0.3627, 0.0042, 0.0, 0.0009, 0.131, 0.3626, 0.0042, 0.0], [0.92, 0.001, 0.1331, 0.3601, 0.0046, 0.0, 0.001, 0.1333, 0.3599, 0.0046, 0.001], [0.94, 0.001, 0.1366, 0.3567, 0.0047, 0.0, 0.001, 0.1366, 0.3567, 0.0047, 0.0], [0.96, 0.0011, 0.1399, 0.353, 0.005, 0.0, 0.0011, 0.1401, 0.3529, 0.005, 0.001], [0.964, 0.0012, 0.141, 0.3518, 0.0052, 0.0, 0.0012, 0.141, 0.3518, 0.0052, 0.0], [0.968, 0.0011, 0.1412, 0.3516, 0.0051, 0.0, 0.0011, 0.1413, 0.3515, 0.0051, 0.0], [0.972, 0.0012, 0.1429, 0.3499, 0.0051, 0.0, 0.0012, 0.143, 0.3498, 0.0051, 0.0], [0.976, 0.0013, 0.1432, 0.3493, 0.0054, 0.001, 0.0012, 0.1434, 0.3493, 0.0053, 0.001], [0.98, 0.0015, 0.1439, 0.348, 0.0057, 0.002, 0.0012, 0.1442, 0.3485, 0.0052, 0.0], [0.984, 0.0019, 0.1446, 0.3466, 0.0059, 0.005, 0.0012, 0.1453, 0.3477, 0.0051, 0.0], [0.988, 0.0059, 0.1419, 0.3392, 0.0108, 0.03, 0.0012, 0.1459, 0.3472, 0.0052, 0.0], [0.992, 0.0142, 0.1359, 0.3241, 0.0204, 0.079, 0.0013, 0.1467, 0.3459, 0.0053, 0.0], [0.996, 0.0603, 0.1022, 0.2444, 0.0706, 0.32, 0.0013, 0.148, 0.3447, 0.0052, 0.0], [1.0, 0.2023, 0.0, 0.0, 0.2221, 0.998, 0.202, 0.0, 0.0, 0.2218, 0.998]], "n": ["B", "C", "O", "P"], "c": ["#2f6fdb", "#d93a3a", "#f28c28", "#8a4fc7"]}, "AB": {"d": [[0.0, 0.0, 0.2023, 0.2221, 0.998, 0.0, 0.202, 0.2218, 0.998], [0.02, 0.0, 0.2094, 0.2137, 0.998, 0.0, 0.209, 0.214, 0.998], [0.04, 0.0, 0.2171, 0.2045, 0.998, 0.0, 0.2166, 0.2046, 0.998], [0.06, 0.0, 0.2252, 0.1938, 0.998, 0.0, 0.2248, 0.1942, 0.998], [0.08, 0.0, 0.2346, 0.1814, 0.998, 0.0, 0.2353, 0.1812, 0.998], [0.1, 0.0, 0.2472, 0.1646, 0.998, 0.0, 0.2468, 0.1647, 0.997], [0.12, 0.0, 0.2604, 0.1443, 0.997, 0.0, 0.2591, 0.1465, 0.997], [0.14, 0.0, 0.2756, 0.1163, 0.994, 0.0, 0.2747, 0.1195, 0.995], [0.16, 0.0, 0.2907, 0.0827, 0.987, 0.0, 0.2917, 0.0746, 0.983], [0.18, 0.0, 0.2994, 0.0515, 0.975, 0.0, 0.2969, 0.0053, 0.925], [0.2, 0.0, 0.3033, 0.025, 0.958, 0.0, 0.2946, 0.0, 0.917], [0.22, 0.0, 0.3024, 0.0113, 0.944, 0.0, 0.296, 0.0, 0.92], [0.24, 0.0, 0.299, 0.0039, 0.929, 0.0, 0.2961, 0.0, 0.92], [0.26, 0.0, 0.2975, 0.0014, 0.926, 0.0, 0.2954, 0.0, 0.919], [0.28, 0.0, 0.2966, 0.0004, 0.922, 0.0, 0.2955, 0.0, 0.919], [0.3, 0.0, 0.2963, 0.0001, 0.921, 0.0, 0.2956, 0.0, 0.919], [0.32, 0.0, 0.2952, 0.0, 0.919, 0.0, 0.2954, 0.0, 0.919], [0.34, 0.0113, 0.2862, 0.0, 0.925, 0.0012, 0.2948, 0.0, 0.92], [0.36, 0.0141, 0.2837, 0.0, 0.922, 0.0025, 0.2927, 0.0, 0.917], [0.38, 0.0166, 0.2813, 0.0, 0.923, 0.0028, 0.2929, 0.0, 0.919], [0.4, 0.0187, 0.279, 0.0, 0.924, 0.0027, 0.2927, 0.0, 0.917], [0.42, 0.0228, 0.2757, 0.0, 0.926, 0.004, 0.2917, 0.0, 0.918], [0.44, 0.0255, 0.2734, 0.0, 0.926, 0.0059, 0.2895, 0.0, 0.919], [0.46, 0.0288, 0.2709, 0.0, 0.927, 0.0064, 0.2904, 0.0, 0.921], [0.48, 0.0325, 0.2683, 0.0, 0.928, 0.0107, 0.2856, 0.0, 0.922], [0.5, 0.2265, 0.0849, 0.0, 0.946, 0.2958, 0.0, 0.0, 0.92], [0.52, 0.2965, 0.0026, 0.0, 0.926, 0.2959, 0.0, 0.0, 0.921], [0.54, 0.2959, 0.0019, 0.0, 0.922, 0.2953, 0.0, 0.0, 0.919], [0.56, 0.2965, 0.0013, 0.0, 0.923, 0.296, 0.0, 0.0, 0.919], [0.58, 0.2965, 0.0011, 0.0, 0.924, 0.2948, 0.0, 0.0, 0.916], [0.6, 0.2961, 0.0008, 0.0, 0.922, 0.2961, 0.0, 0.0, 0.921], [0.62, 0.2969, 0.0008, 0.0, 0.922, 0.2957, 0.0, 0.0, 0.92], [0.64, 0.2964, 0.0004, 0.0, 0.922, 0.2955, 0.0, 0.0, 0.919], [0.66, 0.2961, 0.0005, 0.0, 0.923, 0.2955, 0.0, 0.0, 0.918], [0.68, 0.0014, 0.114, 0.3801, 0.0, 0.0014, 0.1144, 0.3795, 0.002], [0.7, 0.0015, 0.1125, 0.3817, 0.001, 0.0015, 0.1129, 0.3811, 0.002], [0.72, 0.0014, 0.1114, 0.3828, 0.0, 0.0014, 0.1117, 0.3824, 0.001], [0.74, 0.0014, 0.1102, 0.3842, 0.0, 0.0014, 0.1104, 0.3839, 0.001], [0.76, 0.0013, 0.1091, 0.3854, 0.001, 0.0013, 0.1095, 0.3848, 0.002], [0.78, 0.0012, 0.1078, 0.3868, 0.001, 0.0012, 0.1083, 0.3862, 0.002], [0.8, 0.0012, 0.1069, 0.3878, 0.001, 0.0012, 0.1072, 0.3873, 0.002], [0.82, 0.0011, 0.1063, 0.3888, 0.001, 0.0011, 0.1067, 0.3883, 0.002], [0.84, 0.001, 0.1052, 0.3901, 0.001, 0.001, 0.1057, 0.3894, 0.003], [0.86, 0.0009, 0.1043, 0.3912, 0.001, 0.0009, 0.1046, 0.3907, 0.002], [0.88, 0.0009, 0.1038, 0.3918, 0.001, 0.0009, 0.104, 0.3914, 0.001], [0.9, 0.0008, 0.1032, 0.3925, 0.001, 0.0008, 0.1037, 0.3918, 0.002], [0.92, 0.0007, 0.1032, 0.3925, 0.001, 0.0007, 0.1039, 0.3915, 0.004], [0.94, 0.0006, 0.1034, 0.3926, 0.002, 0.0006, 0.1042, 0.3915, 0.004], [0.96, 0.0005, 0.1043, 0.3918, 0.003, 0.0005, 0.1057, 0.3897, 0.008], [0.964, 0.0004, 0.1046, 0.3916, 0.003, 0.0004, 0.1062, 0.3892, 0.008], [0.968, 0.0004, 0.1049, 0.3912, 0.003, 0.0004, 0.1066, 0.3887, 0.009], [0.972, 0.0004, 0.1059, 0.3902, 0.004, 0.0004, 0.108, 0.3872, 0.011], [0.976, 0.0004, 0.1068, 0.3894, 0.004, 0.0004, 0.1093, 0.3857, 0.014], [0.98, 0.0003, 0.1073, 0.3888, 0.005, 0.0003, 0.11, 0.3847, 0.015], [0.984, 0.0003, 0.1088, 0.3874, 0.006, 0.0003, 0.1118, 0.3826, 0.017], [0.988, 0.0003, 0.1106, 0.3854, 0.007, 0.0003, 0.1142, 0.3797, 0.021], [0.992, 0.0002, 0.1139, 0.382, 0.009, 0.0002, 0.1187, 0.3742, 0.028], [0.996, 0.0011, 0.1174, 0.3765, 0.016, 0.0002, 0.1253, 0.3657, 0.043], [1.0, 0.2956, 0.0, 0.0, 0.919, 0.2966, 0.0, 0.0, 0.919]], "n": ["A", "B", "P"], "c": ["#e6b400", "#2f6fdb", "#8a4fc7"]}};
+function edg(k){const s=document.getElementById('es'+k),W=s.clientWidth,H=s.clientHeight;if(!W)return;const e=EDG[k],m={l:40,r:52,t:12,b:30},n=e.n.length;
+ const X=a=>m.l+(1-a)*(W-m.l-m.r),Y=v=>H-m.b-v*(H-m.t-m.b);let g='';
+ [0,0.25,0.5,0.75,1].forEach(v=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`;});
+ [1,0.5,0].forEach(a=>{g+=`<text x="${X(a)}" y="${H-m.b+17}" text-anchor="middle">${a}</text>`;});
+ [2/3,1/2,1/3].forEach(a=>{g+=`<line x1="${X(a)}" x2="${X(a)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink2)" stroke-dasharray="4 4"/>`;});
+ const ser=[...e.n.map((nm,i)=>[1+i,2+n+i,e.c[i],nm]),[1+n,2+2*n,'var(--ink)','active']];
+ ser.forEach(([a,b,c,nm])=>{g+=`<polyline fill="none" stroke="${c}" stroke-width="1" opacity=".55" points="${e.d.map(r=>X(r[0])+','+Y(r[a])).join(' ')}"/><polyline fill="none" stroke="${c}" stroke-width="2.2" points="${e.d.map(r=>X(r[0])+','+Y(r[b])).join(' ')}"/>`;});
+ const lab=ser.map(([a,b,c,nm])=>[nm,Y(e.d[0][b])]).sort((p,q)=>p[1]-q[1]);let last=-99;lab.forEach(([nm,y])=>{y=Math.max(y,last+14);last=y;g+=`<text x="${X(0)+5}" y="${y+4}" style="fill:var(--ink)">${nm}</text>`;});
+ s.innerHTML=g;}
+['AB','BC','AC'].forEach(k=>new ResizeObserver(()=>edg(k)).observe(document.getElementById('ef'+k)));
+
+document.getElementById('tr').innerHTML=TR.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${['Transition','Rule','Kind','Example'][i]}">${esc(c)}</td>`).join('')}</tr>`).join('');
+}
+</script>

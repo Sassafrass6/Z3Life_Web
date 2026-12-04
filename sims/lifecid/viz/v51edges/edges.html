@@ -1,0 +1,56 @@
+<title>TriLife v5.1 boundaries at α 0.59</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research figure sheet, same family as the TriLife map pages
+   IDEA an atlas plate: one large ternary map, numbered insets for each boundary
+   PICTURE the settling-time map with the vote-switch lines drawn on it, then four zooms
+   COLOUR white / night ground, black ink, viridis maps, red rule lines
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: map left, findings right; zooms in a row of four; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#c9d0d5,#3a4147);--panel:light-dark(#eef1f3,#1f2327)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(16px,2.6vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1360px;margin:0 auto}
+h1{font:600 clamp(28px,3.4vw,40px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+h2{font:600 18px/1.25 "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+.lede{max-width:80ch;margin:0}
+.src{color:var(--ink2);font-size:13px;margin:6px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;margin-top:18px;align-items:start}
+.plate{background:#fff;border:1px solid var(--rule);border-radius:6px;padding:10px}
+.plate img{display:block;width:100%;height:auto}
+ol{margin:0;padding-left:1.3em}
+ol li{margin-bottom:12px}
+.k{display:inline-block;min-width:1.6em;text-align:center;background:var(--ink);color:var(--bg);border-radius:50%;font-weight:600;font-size:13px;margin-right:6px}
+.zooms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:24px}
+.zooms p{font-size:14px;margin:6px 0 0;color:var(--ink2)}
+.notes{margin-top:22px;font-size:14px;color:var(--ink2);max-width:100ch}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.zooms{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.zooms{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band">
+  <h1>Where v5.1 changes phase at α = 0.59</h1>
+  <p class="lede">Most edges between the long-running and fast-settling regions lie exactly on the lines where the weighted birth vote switches (w<sub>i</sub> = w<sub>j</sub>, w<sub>i</sub> = 2w<sub>j</sub>): the rule itself changes there. Two boundaries do not follow any vote line and are emergent: a speckled pocket right of centre and a thin finger cutting into the never-settling band on the A–B side.</p>
+  <p class="src">5151 points (100 divisions) + 4752 fill-in points (400 divisions, within 0.02 of an emergent edge), 2 seeds each, L = 256. A run stops when ≤ 10% of cells differ between states 100 steps apart, on freezing, or at 6000 steps.</p>
+  <div class="top">
+    <div class="plate"><img src="overview.png" alt="Ternary map of steps to settle, with vote-switch lines in red and four numbered boundary regions"></div>
+    <div>
+      <h2>Boundaries found</h2>
+      <ol style="list-style:none;padding:0">
+        <li><span class="k">R</span><b>Rule edges.</b> 968 of 1256 boundary pairs cross a red line: w<sub>i</sub> = w<sub>j</sub> (solid) or w<sub>i</sub> = 2w<sub>j</sub> (dashed). The triangle splits into 84 vote cells; inside a cell only the attack probabilities change, and the settling time is nearly flat. The large never-settling band on the A–B side, the slow centre cells and the exact edges (one weight 0, that attack off) are bounded this way.</li>
+        <li><span class="k">1</span><b>Pocket, w ≈ (0.35, 0.18, 0.48).</b> Never-settling and fast-settling points interleave at the finest spacing: of 817 points there, both seeds keep moving at 92 and only one seed at 264. The outcome is chosen by the run, not by the weights, so this looks like a coexistence region with a stochastic boundary. B+P dominates either way (≈ 0.30); A+G is lower in the unsettled runs (0.10 vs 0.16).</li>
+        <li><span class="k">2</span><b>Finger, w ≈ (0.41, 0.47, 0.12).</b> A strip about 0.01–0.02 wide that settles in ≈ 500–1500 steps, inside the band that never settles. Its upper edge is the w<sub>A</sub> = w<sub>B</sub> line; its lower edge is emergent and sharp at 0.0025 spacing.</li>
+        <li><span class="k">3</span><span class="k">4</span><b>Near the edges.</b> One or two rows in from A–C (w<sub>B</sub> ≈ 0.01–0.02) and B–C (w<sub>A</sub> ≈ 0.01–0.02) runs settle a little more slowly (300–500 steps instead of 200). At fine spacing this is a smooth slow-down as the weak attack fades, not a sharp edge.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="zooms">
+    <div><div class="plate"><img src="zoom_pocket.png" alt="Zoom of the pocket"></div><h2 style="margin-top:8px">1 · Pocket</h2><p>Small hexagons: fill-in points; large: coarse grid.</p></div>
+    <div><div class="plate"><img src="zoom_finger.png" alt="Zoom of the finger"></div><h2 style="margin-top:8px">2 · Finger</h2><p>Upper edge on w<sub>A</sub> = w<sub>B</sub> (solid red).</p></div>
+    <div><div class="plate"><img src="zoom_ac_edge.png" alt="Zoom near the A–C edge"></div><h2 style="margin-top:8px">3 · Near A–C</h2><p>Gradual slow-down as w<sub>B</sub> → 0.</p></div>
+    <div><div class="plate"><img src="zoom_bc_edge.png" alt="Zoom near the B–C edge"></div><h2 style="margin-top:8px">4 · Near B–C</h2><p>Same as w<sub>A</sub> → 0.</p></div>
+  </div>
+  <p class="notes">Colour: steps until the stop rule fired, maximum over the two seeds, log scale (6000 = never settled). Red lines: where the v5.1 vote table changes. Data: runs/v51/dense059.jsonl, runs/v51/fill059.jsonl; analysis/v51_edges.py, analysis/v51_fill_figs.py.</p>
+</div>

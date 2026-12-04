@@ -10,7 +10,105 @@ const V40 = 5;     // v4.0: v2 + (A kills B, loose pincer)
 const V41 = 6;     // v4.1: v3 + (A kills B, loose pincer)
 const V5 = 7;      // v5: v4.1 + product types G, P, O
 const V51 = 8;     // v5.1: v5 + births steered by the weights
-const isV5 = v => v === V5 || v === V51;   // v5 and v5.1 share all product rules
+const V52 = 9;     // v5.2: v5.1 + plain pincer (two opposite C, no FRESH_C)
+const V53 = 10;    // v5.3:   v5.2 + A (yellow) decay
+const V532 = 11;   // v5.3.2: v5.2 + C (red) decay
+const V6 = 12;     // v6: v5.3 (yellow decay) + squeezed triangle picker
+const V54 = 13;    // v5.4: v5.2 + A, B and C all decay at the same rate
+const V55 = 14;    // v5.5: v5.4 + encirclement (an original whose live neighbours are all one product it can become, becomes it)
+const V56 = 15;    // v5.6: v5.4 + encirclement for A only
+const V57 = 16;    // v5.7: v5.2 + an A whose live neighbours are all G becomes G (priority)
+const V7 = 17;     // v7: v5.2 + family roles: A+G decay, B+P liquid (cannibal P), parent-product support
+const V71 = 18;    // v7.1: v7 with roles that depend on the triangle position
+const V72 = 19;    // v7.2: v7.1 + an A whose live neighbours are all G becomes G (green crystals)
+const V73 = 20;    // v7.3: v7.1, but only A decays (G does not)
+const V74 = 21;    // v7.4: v7.3, but G no longer counts as an A parent in births
+const V8 = 22;     // v8 symmetry lab: v7.4 with its five family-specific rules as per-family switches (state.lab)
+const isV5 = v => v >= V5 && v <= V8;    // v5.x, v6, v7.x and v8 share all product rules
+const plainPincerRule = v => v >= V52 && v <= V8;   // no FRESH_C
+const weightedBirthRule = v => v >= V51 && v <= V8;
+const v7Rules = v => v === V7 || v === V71 || v === V72 || v === V73 || v === V74;   // family roles (decay, cannibal, parent-product support)
+const scaledRoles = v => v === V71 || v === V72 || v === V73 || v === V74;   // v7.1-v7.4: roles vary across the triangle
+const greenDecays = v => v === V7 || v === V71 || v === V72;            // v7.3/v7.4: G does not decay
+const greenNoVote = v => v === V74;   // v7.4: G is live for the birth count but never a parent
+// v7.1 ramp: 0 when w <= 1/3 (the centre value), rising linearly to 1 at the family's corner
+const ramp = w => Math.min(1, Math.max(0, (w - 1 / 3) / (2 / 3)));
+// v7.1: whether P is in its liquid (2-3) regime: always in v7, only where w_B > 1/3 in v7.1
+const pLiquid = () => state.variant === V7 || (scaledRoles(state.variant) && state.w[B] > 1 / 3);
+// Decay rate for the current rule: v7.1 scales A+G decay down toward corner A
+const decayRate = () => scaledRoles(state.variant) ? state.decay * (1 - ramp(state.w[A])) : state.decay;
+// v7 constants
+const OWN_PRODUCT = [0, G, P, O];      // for s = A, B, C: its own product (A+G, B+P, C+O)
+const V7_P_LO = 2, V7_P_HI = 3;        // v7: P survives like Life (2-3 B-or-P neighbours) so it stays liquid
+// Does original species s decay under rule v?
+const allDecay = v => v === V54 || v === V55 || v === V56;
+const decays = (v, s) => allDecay(v) || ((v === V53 || v === V6 || v7Rules(v)) && s === A) || (v === V532 && s === C);
+const hasDecay = v => v === V53 || v === V532 || v === V6 || v7Rules(v) || allDecay(v) ||
+  (v === V8 && state.lab.decay.some(Boolean));
+// ---------- v8 symmetry lab ----------
+// Families are indexed f = 0, 1, 2 for A+G, B+P, C+O. Each row of state.lab is one
+// rule that v7.4 applies to only some families; in v8 every family has its own switch.
+const LAB_SP = [A, B, C];      // family f's original
+const LAB_PROD = [G, P, O];    // family f's product
+const LAB_ATTACKER = [0, C, A, B];   // for s = A, B, C: the species that attacks it (C pincers A, A attacks B, B attacks C)
+const LAB_ROWS = ['parent', 'pincer', 'liquid', 'cannibal', 'decay'];
+const LAB_PRESETS = {
+  core: { parent: [true, true, true],  pincer: [false, false, false], liquid: [false, false, false], cannibal: [false, false, false], decay: [false, false, false] },
+  v73:  { parent: [true, true, true],  pincer: [false, false, true],  liquid: [false, true, false],  cannibal: [false, true, false],  decay: [true, false, false] },
+  v74:  { parent: [false, true, true], pincer: [false, false, true],  liquid: [false, true, false],  cannibal: [false, true, false],  decay: [true, false, false] },
+};
+const labCopy = t => Object.fromEntries(LAB_ROWS.map(r => [r, t[r].slice()]));
+// Plain pincer by any attacker species: two opposite neighbours on one axis are both `sp`
+function pincerBy(cur, sp) {
+  for (let k = 0; k < 8; k += 2) if (cur[nb[k]] === sp && cur[nb[k + 1]] === sp) return true;
+  return false;
+}
+// Does the encirclement rule apply to original species s under rule v?
+const encircles = (v, s) => v === V55 || (v === V56 && s === A);
+
+// ---------- Seeded starts, matching the Rust simulator (sims/lifecid) ----------
+// v5::init_grid: cell i draws philox4x32-10([i, T_INIT, STREAM, 0], key) with
+// key = key_of(splitmix64(0x7635_0000_0000 + seed)); it is live if r0 < round(density * 2^32),
+// and then its species is A + floor(3 * r1 / 2^32).
+function mulhilo32(a, b) {   // 32 x 32 -> [hi, lo], exact in doubles
+  const al = a & 0xffff, ah = a >>> 16, bl = b & 0xffff, bh = b >>> 16;
+  const ll = al * bl, lh = al * bh, hl = ah * bl;
+  const mid = (ll >>> 16) + (lh & 0xffff) + (hl & 0xffff);
+  return [(ah * bh + (lh >>> 16) + (hl >>> 16) + Math.floor(mid / 65536)) >>> 0, Math.imul(a, b) >>> 0];
+}
+function philox4x32(ctr, key) {
+  let [c0, c1, c2, c3] = ctr, [k0, k1] = key;
+  for (let r = 0; r < 10; r++) {
+    const [h0, l0] = mulhilo32(0xD2511F53, c0), [h1, l1] = mulhilo32(0xCD9E8D57, c2);
+    [c0, c1, c2, c3] = [(h1 ^ c1 ^ k0) >>> 0, l1, (h0 ^ c3 ^ k1) >>> 0, l0];
+    k0 = (k0 + 0x9E3779B9) >>> 0; k1 = (k1 + 0xBB67AE85) >>> 0;
+  }
+  return [c0, c1, c2, c3];
+}
+function splitmix64(z) {   // BigInt in, BigInt out
+  const M = (1n << 64n) - 1n;
+  z = (z + 0x9E3779B97F4A7C15n) & M;
+  z = ((z ^ (z >> 30n)) * 0xBF58476D1CE4E5B9n) & M;
+  z = ((z ^ (z >> 27n)) * 0x94D049BB133111EBn) & M;
+  return z ^ (z >> 31n);
+}
+function rustSeedKey(seed) {
+  const z = splitmix64(0x763500000000n + BigInt(seed));
+  return [Number(z & 0xFFFFFFFFn), Number(z >> 32n)];
+}
+function rustInitGrid(cells, density, seed) {
+  const key = rustSeedKey(seed);
+  const th = density >= 1 ? 2 ** 32 : Math.round(density * 2 ** 32);
+  for (let i = 0; i < cells.length; i++) {
+    const r = philox4x32([i, 0xFFFFFFFF, 0x56350000, 0], key);
+    cells[i] = r[0] < th ? 1 + Math.floor(r[1] * 3 / 2 ** 32) : EMPTY;
+  }
+}
+// mulberry32: the seeded generator the app (and tools/traj_run.js) use for the steps
+function mulberry32(seed) {
+  let s = seed | 0;
+  return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
 
 // ---------- State ----------
 const state = {
@@ -21,6 +119,7 @@ const state = {
   nextFresh: null,
   prodFlags: null,  // v5: per-cell product (G/P/O) status at the start of a step
   // v5 product options (adjustable in the panel)
+  decay: 0.05,      // v5.3 / v5.3.2: chance an updating cell of the decaying species simply dies
   prodBirth: false, // can products be born from product parents? If not, a product
                     // parent counts as its own parent species (a G parent counts as A)
   prodLo: 1,        // a product survives with prodLo..prodHi neighbours of its parent or own type
@@ -29,13 +128,19 @@ const state = {
   variant: 8,       // 2 = weighted births (spec v2), 1 = per-species Life (spec v1), SEEDS = Seeds-Life
   alpha: 0.65,
   seedsMix: 0.5,    // Seeds-Life: probability a cell uses Seeds (B2/S) instead of Life (B3/S23)
-  w: [0, 1 / 3, 1 / 3, 1 / 3], // indexed by species: w[A], w[B], w[C]
+  w: [0, 1 / 3, 1 / 3, 1 / 3], // weights the rules use, indexed by species: w[A], w[B], w[C]
+  pick: [1 / 3, 1 / 3, 1 / 3],  // where the triangle handle is (barycentric A, B, C)
+  squeeze: 0.85,    // v6: picker filter exponent gamma (< 1 shrinks the near-equal region)
   running: false,
   speed: 30,        // steps per second
   density: 0.4,     // initial live fraction, split equally between A, B, C
   steps: 0,
   tau: 0,           // updates per cell = sum of alpha over steps
+  seed: null,       // seed typed in the Seed box (null = draw one at each Reset)
+  seedInUse: null,  // the seed the current run started from (null for Seeds-Life)
+  lab: null,        // v8 switch table (set below to the symmetric core)
 };
+state.lab = labCopy(LAB_PRESETS.core);
 
 // ---------- Rule ----------
 // Species of a newborn under v2, drawn from the weights. A weight of exactly 0
@@ -68,16 +173,27 @@ function birthV1(cnt) {
 function inheritSpecies(cnt, cur) {
   // v5 without product births: a product parent counts as its parent species
   const fold = isV5(state.variant) && !state.prodBirth;
+  const noG = anyNoVote;
+  if (noG) {
+    // v7.4 (G) / v8 (switched-off families): those products are not parents;
+    // with no other parent, nothing is born
+    for (let t = O; t <= G; t++) if (noVote[t]) cnt[t] = 0;
+    let any = 0;
+    for (let s = 1; s < NTYPES; s++) any += cnt[s];
+    if (!any) return EMPTY;
+  }
   if (fold) for (let s = O; s <= G; s++) { cnt[PARENT[s]] += cnt[s]; cnt[s] = 0; }
-  if (state.variant === V51) {
+  if (weightedBirthRule(state.variant)) {
     const t = weightedVote(cnt);
     if (t) return t;   // 0 only if every parent type has weight 0: fall back to majority
   }
   for (let s = 1; s < NTYPES; s++) if (cnt[s] >= 2) return s;
-  let pick = Math.floor(Math.random() * 3);
+  let npar = 0;
+  for (let k = 0; k < 8; k++) { const v = cur[nb[k]]; if (v !== EMPTY && !noVote[v]) npar++; }
+  let pick = Math.floor(Math.random() * npar);
   for (let k = 0; k < 8; k++) {
     const v = cur[nb[k]];
-    if (v !== EMPTY && pick-- === 0) return fold && v > C ? PARENT[v] : v;
+    if (v !== EMPTY && !noVote[v] && pick-- === 0) return fold && v > C ? PARENT[v] : v;
   }
   return EMPTY; // unreachable: called only with exactly 3 live neighbours
 }
@@ -110,6 +226,11 @@ function strictPincer(fr) {
   return (fr[nb[0]] && fr[nb[1]]) || (fr[nb[2]] && fr[nb[3]]) ||
          (fr[nb[4]] && fr[nb[5]]) || (fr[nb[6]] && fr[nb[7]]);
 }
+// Plain (v5.2): both opposite neighbours are C, fresh or not. FRESH_C is never read.
+function plainPincer(cur) {
+  for (let k = 0; k < 8; k += 2) if (cur[nb[k]] === C && cur[nb[k + 1]] === C) return true;
+  return false;
+}
 // Loose (v4): one opposite neighbour just became C and the other is any C.
 function loosePincer(cur, fr) {
   for (let k = 0; k < 8; k += 2) {
@@ -140,13 +261,22 @@ const TARGET  = [0, 0, 0, 0, B, A, C];            // O converts B, P converts A,
 const REVERTER = [0, 0, 0, 0, P, G, O];           // product whose survivors revert this product: O<-P, P<-G, G<-O
 const SURVIVOR_PRODUCT = [0, P, O, G];            // for s = A, B, C: the product whose survivors convert s
 const ATTACK_PRODUCT = [0, O, G, P];              // for s = A, B, C: what s becomes when attacked
+// v5.5 encirclement: the two products each original can become (by attack or by conversion)
+const CAN_BECOME = [null, [O, P], [G, O], [P, G]]; // A -> O or P, B -> G or O, C -> P or G
 const P_SURVIVES = 1;
 
 // Status of every product cell, from the grid at the start of the step, so
 // that neighbouring cells can read it.
 const pcnt = new Int32Array(NTYPES);
+const liquidProd = new Uint8Array(NTYPES);
 function computeProductFlags(cur, flags, n) {
   const lo = state.prodLo, hi = state.prodHi, kill = state.prodKill;
+  // Which products use Life's 2-3 survival range (stay liquid): P in v7, and in
+  // v7.1-v7.4 where w_B > 1/3; in v8 each family's product per its 'liquid' switch
+  liquidProd.fill(0);
+  if (state.variant === V8) {
+    for (let f = 0; f < 3; f++) if (state.lab.liquid[f] && state.w[LAB_SP[f]] > 1 / 3) liquidProd[LAB_PROD[f]] = 1;
+  } else if (pLiquid()) liquidProd[P] = 1;
   flags.fill(0);
   for (let y = 0; y < n; y++) {
     const rowM = ((y - 1 + n) % n) * n, row0 = y * n, rowP = ((y + 1) % n) * n;
@@ -160,7 +290,8 @@ function computeProductFlags(cur, flags, n) {
       pcnt[cur[rowP + xm]]++; pcnt[cur[rowP + x]]++; pcnt[cur[rowP + xp]]++;
       const par = PARENT[t], [k1, k2] = KILLERS[t];
       const own = pcnt[par] + pcnt[t], killers = pcnt[k1] + pcnt[k2];
-      flags[i] = own >= lo && own <= hi && killers < kill ? P_SURVIVES : 0;
+      const l = liquidProd[t] ? V7_P_LO : lo, h = liquidProd[t] ? V7_P_HI : hi;
+      flags[i] = own >= l && own <= h && killers < kill ? P_SURVIVES : 0;
     }
   }
 }
@@ -173,19 +304,61 @@ function neighbourWith(cur, flags, type, bit) {
 }
 
 // v5 proposal for one cell, replacing the attack step. p is the Life-body proposal.
-const cand = new Int32Array(2);
+const cand = new Int32Array(3);
 function proposeV5(i, s, p, cur, fr, flags, pA, pB, pC) {
   if (s > C) {                                              // product cell
+    // v7: G decays like A (the A+G family decays)
+    if (s === G && greenDecays(state.variant) && Math.random() < decayRate()) return EMPTY;
     if (neighbourWith(cur, flags, REVERTER[s], P_SURVIVES)) return PARENT[s];  // reverted by its prey
     return (flags[i] & P_SURVIVES) ? s : EMPTY;
   }
   if (s === EMPTY) return p;
+  if (state.variant === V8) return proposeLab(s, p, cur, flags, pA, pB, pC);
+  // v5.7 (priority, before anything else): an A whose live neighbours (at least one)
+  // are all G becomes G
+  // (also v7.2, where it lets green crystals form)
+  if ((state.variant === V57 || state.variant === V72) && s === A && cnt[G] > 0 && cnt[G] === 8 - cnt[EMPTY]) return G;
+  // v5.3 / v6 (A), v5.3.2 (C), v5.4 (A, B and C): an updating cell of a decaying
+  // species first dies with probability `decay`, overriding everything else
+  if (decays(state.variant, s) && Math.random() < decayRate()) return EMPTY;
+  // v5.5: every live neighbour (at least one) is the same product this cell can
+  // become -> it becomes that product. Empty neighbours are ignored.
+  if (encircles(state.variant, s)) {   // v5.5: A, B and C; v5.6: A only
+    const live = 8 - cnt[EMPTY], [x1, x2] = CAN_BECOME[s];
+    if (live > 0 && cnt[x1] === live) return x1;
+    if (live > 0 && cnt[x2] === live) return x2;
+  }
   // Every conversion this A/B/C cell qualifies for; one is picked at random.
   let k = 0;
   if (s === B) { if (cnt[A] >= 3 && (pA >= 1 || Math.random() < pA)) cand[k++] = G; }
   else if (s === C) { if (cnt[B] >= 3 && (pB >= 1 || Math.random() < pB)) cand[k++] = P; }
-  else if (loosePincer(cur, fr) && (pC >= 1 || Math.random() < pC)) cand[k++] = O;
+  else if ((plainPincerRule(state.variant) ? plainPincer(cur) : loosePincer(cur, fr)) &&
+           (pC >= 1 || Math.random() < pC)) cand[k++] = O;
   if (neighbourWith(cur, flags, SURVIVOR_PRODUCT[s], P_SURVIVES)) cand[k++] = SURVIVOR_PRODUCT[s];
+  // v7 cannibal: a surviving P converts a neighbouring B into P, with probability p_B
+  // (v7.1: with probability ramp(w_B) instead, so only where w_B > 1/3)
+  if (v7Rules(state.variant) && s === B && neighbourWith(cur, flags, P, P_SURVIVES)) {
+    const c = scaledRoles(state.variant) ? ramp(state.w[B]) : pB;
+    if (c >= 1 || (c > 0 && Math.random() < c)) cand[k++] = P;
+  }
+  if (k === 0) return p;
+  return cand[k === 1 ? 0 : Math.floor(Math.random() * k)];
+}
+
+// v8: the v7.4 proposal for an original s, with each family-specific rule read
+// from the switch table. Random draws happen in the same order as in proposeV5
+// (decay, attack, cannibalism, pick), so the v7.4 preset reproduces v7.4 exactly.
+function proposeLab(s, p, cur, flags, pA, pB, pC) {
+  const L = state.lab, w = state.w, f = s - 1;
+  if (L.decay[f] && Math.random() < state.decay * (1 - ramp(w[s]))) return EMPTY;
+  let k = 0;
+  const a = LAB_ATTACKER[s], fa = a - 1, pa = a === A ? pA : a === B ? pB : pC;
+  if ((L.pincer[fa] ? pincerBy(cur, a) : cnt[a] >= 3) && (pa >= 1 || Math.random() < pa)) cand[k++] = LAB_PROD[fa];
+  if (neighbourWith(cur, flags, SURVIVOR_PRODUCT[s], P_SURVIVES)) cand[k++] = SURVIVOR_PRODUCT[s];
+  if (L.cannibal[f] && neighbourWith(cur, flags, LAB_PROD[f], P_SURVIVES)) {
+    const c = ramp(w[s]);
+    if (c >= 1 || (c > 0 && Math.random() < c)) cand[k++] = LAB_PROD[f];
+  }
   if (k === 0) return p;
   return cand[k === 1 ? 0 : Math.floor(Math.random() * k)];
 }
@@ -194,7 +367,11 @@ function proposeV5(i, s, p, cur, fr, flags, pA, pB, pC) {
 // grid as it was at the start of the step; results go into separate arrays.
 const cnt = new Int32Array(NTYPES);
 const nb = new Int32Array(8);
+// Products that do not count as parents in births this step (v7.4: G; v8: per switch)
+const noVote = new Uint8Array(NTYPES);
+let anyNoVote = false;
 function step() {
+  if (state.onStep) state.onStep();   // weight-path recorder / player (path.js), before the step
   if (state.variant === SEEDS) return stepSeedsLife();
   const n = state.N, cur = state.cells, nxt = state.next;
   const fr = state.fresh, nf = state.nextFresh;
@@ -206,7 +383,12 @@ function step() {
   // pincer needs only one fresh C opposite any C. (v5 handles attacks itself.)
   const v4 = variant === V40 || variant === V41;
   const pf = state.prodFlags;
+  const noFresh = plainPincerRule(variant);   // v5.2 / v5.3 have no FRESH_C bookkeeping
   if (v5) computeProductFlags(cur, pf, n);
+  noVote.fill(0);
+  if (greenNoVote(variant)) noVote[G] = 1;
+  if (variant === V8) for (let f = 0; f < 3; f++) if (!state.lab.parent[f]) noVote[LAB_PROD[f]] = 1;
+  anyNoVote = noVote.some(Boolean);
   // Attack success probabilities: always 1 in v1/v2/v4.0; weighted in v3/v4.1.
   const [pA, pB, pC] = v3 ? attackProbs() : [1, 1, 1];
   const aHit = v4 ? EMPTY : A;
@@ -243,6 +425,8 @@ function step() {
         else p = (cnt[s] === 2 || cnt[s] === 3) ? s : EMPTY;
       } else {
         if (s === EMPTY) p = live === 3 ? (v3 ? inheritSpecies(cnt, cur) : drawSpecies()) : EMPTY;
+        else if ((v7Rules(variant) || variant === V8) && s <= C && cnt[OWN_PRODUCT[s]] > 0)
+          p = (live >= 2 && live <= 4) ? s : EMPTY;   // v7: next to its own product, survives on 2-4
         else p = (live === 2 || live === 3) ? s : EMPTY;
       }
 
@@ -261,7 +445,7 @@ function step() {
       }
 
       nxt[i] = p;
-      nf[i] = (p === C && s !== C) ? 1 : 0;           // 5.3
+      nf[i] = (!noFresh && p === C && s !== C) ? 1 : 0;   // 5.3 (never set in v5.2)
     }
   }
 
@@ -317,8 +501,29 @@ function resetCounters() {
   samples.length = 0;
 }
 
+const nativeRandom = Math.random;
+function showSeedInUse() {
+  const el = document.getElementById('seedUsed');
+  if (el) el.textContent = state.seedInUse === null ? '' : state.seed !== null ? '' : 'using ' + state.seedInUse;
+}
 function randomize() {
   const c = state.cells, d = state.density;
+  // With a seed: the Rust simulator's start grid for that seed, and the steps
+  // after it driven by a seeded generator, so a Reset replays the same run.
+  // Without one, a seed is drawn at random, so every run can be replayed.
+  if (state.variant !== SEEDS) {
+    state.seedInUse = state.seed !== null ? state.seed : 1 + Math.floor(nativeRandom() * 999999);
+    showSeedInUse();
+    rustInitGrid(c, d, state.seedInUse);
+    Math.random = mulberry32(state.seedInUse);
+    state.fresh.fill(0);
+    resetCounters();
+    render();
+    return;
+  }
+  Math.random = nativeRandom;
+  state.seedInUse = null;
+  showSeedInUse();
   for (let i = 0; i < c.length; i++) {
     const r = Math.random();
     if (state.variant === SEEDS) c[i] = r < d ? 1 : EMPTY;
@@ -342,9 +547,9 @@ const ctx = canvas.getContext('2d');
 let image;
 const COLORS = [
   [246, 247, 249],  // empty
-  [230, 180, 0],    // A yellow #e6b400
+  [238, 255, 0],    // A neon yellow #eeff00
   [47, 111, 219],   // B blue   #2f6fdb
-  [217, 58, 58],    // C red    #d93a3a
+  [242, 40, 40],    // C red    #f22828
   [242, 140, 40],   // O orange #f28c28
   [138, 79, 199],   // P purple #8a4fc7
   [46, 158, 79],    // G green  #2e9e4f
@@ -399,9 +604,9 @@ function render() {
 const plot = document.getElementById('plot');
 const pctx = plot.getContext('2d');
 const PLOT_SERIES = [
-  { idx: 1, color: '#e6b400' },
+  { idx: 1, color: '#8c9600' },   // darker than the grid's neon so the line shows on white
   { idx: 2, color: '#2f6fdb' },
-  { idx: 3, color: '#d93a3a' },
+  { idx: 3, color: '#f22828' },
   { idx: 5, color: '#2e9e4f', v5: true },
   { idx: 6, color: '#f28c28', v5: true },
   { idx: 7, color: '#8a4fc7', v5: true },
@@ -493,10 +698,27 @@ function barycentric(px, py) {
   return [a / s, b / s, c / s];
 }
 
+// v6 picker filter. r = 1 - 3*min(pick) is how far the pick is from the centre,
+// as a fraction of the way to the edge along the line through the centre
+// (0 at the centre, 1 on any edge). The weights are pushed out along the same
+// line to r' = r^gamma. With gamma < 1 a small move away from the centre gives a
+// large change in the weights, so the near-equal region is small. Edges and
+// corners are unchanged (r = 1), so a zero weight stays exactly zero.
+function squeezeWeights([a, b, c], gamma) {
+  const r = 1 - 3 * Math.min(a, b, c);
+  if (r <= 1e-12) return [1 / 3, 1 / 3, 1 / 3];
+  const k = Math.pow(r, gamma) / r;
+  const out = [a, b, c].map(x => 1 / 3 + k * (x - 1 / 3));
+  return out.map(x => Math.max(0, x));   // guard against rounding just below 0
+}
+
+// Set the handle to a picked point; the rules use that point, filtered in v6.
 function setWeights([a, b, c]) {
-  state.w[A] = a; state.w[B] = b; state.w[C] = c;
+  state.pick = [a, b, c];
   handle.setAttribute('cx', a * V.a[0] + b * V.b[0] + c * V.c[0]);
   handle.setAttribute('cy', a * V.a[1] + b * V.b[1] + c * V.c[1]);
+  [a, b, c] = state.variant === V6 ? squeezeWeights([a, b, c], state.squeeze) : [a, b, c];
+  state.w[A] = a; state.w[B] = b; state.w[C] = c;
   el.wA.textContent = a.toFixed(3);
   el.wB.textContent = b.toFixed(3);
   el.wC.textContent = c.toFixed(3);
@@ -564,15 +786,40 @@ document.getElementById('size').addEventListener('change', e => {
   resize(+e.target.value);
   randomize();
 });
+// Rules with their own default alpha / delta. Selecting one sets the sliders;
+// leaving it restores the general defaults. Other rule changes keep the sliders as they are.
+const BASE_DEFAULTS = { alpha: 0.65, decay: 0.05 };
+const VARIANT_DEFAULTS = { [V74]: { alpha: 0.7, decay: 0 } };
+function setSlider(id, v) {
+  const input = document.getElementById(id);
+  input.value = v;
+  input.dispatchEvent(new Event('input'));
+}
 document.getElementById('variant').addEventListener('change', e => {
+  const prev = state.variant;
   state.variant = +e.target.value;
+  if (e.isTrusted && prev !== state.variant && (VARIANT_DEFAULTS[prev] || VARIANT_DEFAULTS[state.variant])) {
+    const d = VARIANT_DEFAULTS[state.variant] || BASE_DEFAULTS;
+    setSlider('alpha', d.alpha);
+    setSlider('decay', d.decay);
+  }
   const seeds = state.variant === SEEDS;
   document.body.classList.toggle('seeds-mode', seeds);
   const weightedAttacks = state.variant === V3 || state.variant === V41 || isV5(state.variant);
   document.body.classList.toggle('v5-mode', isV5(state.variant));
   document.body.classList.toggle('v3-mode', weightedAttacks);
-  el.triLegend.textContent = state.variant === V51 ? 'Attack + birth weights'
+  el.triLegend.textContent = state.variant === V6 ? 'Attack + birth weights (squeezed)'
+    : weightedBirthRule(state.variant) ? 'Attack + birth weights'
     : weightedAttacks ? 'Attack strengths' : 'Birth weights';
+  if (plainPincerRule(state.variant)) state.fresh.fill(0);   // v5.2 / v5.3 keep no fresh-C marks
+  document.body.classList.toggle('v53-mode', hasDecay(state.variant));
+  document.body.classList.toggle('v6-mode', state.variant === V6);
+  document.body.classList.toggle('lab-mode', state.variant === V8);
+  setWeights(state.pick);   // re-apply (or remove) the v6 filter
+  document.getElementById('decayName').textContent =
+    allDecay(state.variant) ? 'A, B, C' : state.variant === V532 ? 'Red (C)' : state.variant === V8 ? 'Family' : (state.variant === V73 || state.variant === V74) ? 'Yellow (A), scaled by w_A,' : scaledRoles(state.variant) ? 'Yellow + green (A, G), scaled by w_A,' : state.variant === V7 ? 'Yellow + green (A, G)' : 'Yellow (A)';
+  document.getElementById('decayNote').textContent =
+    allDecay(state.variant) ? 'an A, B or C' : state.variant === V8 ? 'an original of a family whose decay switch is on,' : state.variant === V532 ? 'a C' : greenDecays(state.variant) ? 'an A or G' : 'an A';
   if (!isV5(state.variant)) {
     // Only v5 has rules for O, P, G: clear any left over from a v5 run
     const c = state.cells;
@@ -613,10 +860,21 @@ function syncProdRange(changed) {
 }
 prodLoIn.addEventListener('input', () => syncProdRange('lo'));
 prodHiIn.addEventListener('input', () => syncProdRange('hi'));
+bindSlider('decay', v => v.toFixed(3), v => { state.decay = v; });
+bindSlider('squeeze', v => v.toFixed(2), v => { state.squeeze = v; setWeights(state.pick); });
 bindSlider('prodKill', v => String(v), v => { state.prodKill = v; });
 document.getElementById('prodBirth').addEventListener('change', e => { state.prodBirth = e.target.checked; });
 bindSlider('speed', v => String(v), v => { state.speed = v; });
 bindSlider('density', v => String(v), v => { state.density = v / 100; });
+// Seed box: a whole number makes Reset reproducible (blank = a new random seed each Reset)
+const seedIn = document.getElementById('seed');
+function readSeed() {
+  const v = seedIn.value.trim();
+  state.seed = v !== '' && /^\d+$/.test(v) ? Number(v) : null;
+  seedIn.classList.toggle('bad', v !== '' && state.seed === null);
+}
+seedIn.addEventListener('change', () => { readSeed(); randomize(); });
+readSeed();
 
 // ---------- Init ----------
 resize(state.N);
@@ -626,6 +884,10 @@ syncProdRange('lo');
 state.prodKill = +document.getElementById('prodKill').value;
 document.getElementById('prodKillOut').textContent = state.prodKill;
 state.prodBirth = document.getElementById('prodBirth').checked;
+state.squeeze = +document.getElementById('squeeze').value;
+document.getElementById('squeezeOut').textContent = state.squeeze.toFixed(2);
+state.decay = +document.getElementById('decay').value;
+document.getElementById('decayOut').textContent = state.decay.toFixed(3);
 document.getElementById('variant').dispatchEvent(new Event('change'));
 randomize();
 requestAnimationFrame(loop);

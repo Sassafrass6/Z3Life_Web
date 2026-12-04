@@ -1,0 +1,241 @@
+<title>TriLife v7.4 outcome uncertainty</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research note in the same family as the other v7.4 pages
+   IDEA a ternary atlas sheet: the weight triangle shaded by how unpredictable the ending is, with a seed strip for any point
+   PICTURE the entropy triangle (interactive), beside the 16 seed outcomes of the chosen point drawn as tiles
+   COLOUR white / night ground, ink, one blue ramp for entropy, the app's species colours only for outcomes
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: title and figures row, then triangle left and seed panel right; below, findings, math, plan; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#d5dbe0,#363d43);--panel:light-dark(#f4f6f8,#1e2226);--acc:#2f6fdb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid var(--rule)}.nav span:first-child{color:var(--ink2)}.nav a{color:var(--ink);text-underline-offset:3px}.nav b{font-weight:600}
+h1{font:600 clamp(28px,3.6vw,42px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;max-width:28ch}
+h2{font:600 22px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+h3{font:600 16px/1.3 "Inter Tight",Inter,sans-serif;margin:14px 0 4px}
+.lede{max-width:84ch;margin:0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:4px 22px;margin-top:18px;border-top:2px solid var(--ink);padding-top:10px}
+.figs b{display:block;font:600 30px/1.1 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em}
+.figs span{font-size:14px;color:var(--ink2)}
+.main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:28px;margin-top:22px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 10px;min-height:36px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:inline-flex;gap:6px;align-items:center;color:var(--ink2)}
+.fig{position:relative;aspect-ratio:1.12/1;margin-top:8px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.ramp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin-top:4px}
+.ramp i{flex:1;max-width:260px;height:10px;border-radius:2px;border:1px solid var(--rule)}
+.desc{font-size:14px;color:var(--ink2);margin:6px 0 0}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.panel h2{font-size:20px}
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:10px 0 6px}
+.tile{aspect-ratio:1;border-radius:3px;position:relative;border:1px solid var(--rule)}
+.tile.mv::after{content:"";position:absolute;inset:0;border-radius:2px;background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(255,255,255,.75) 4px 6px)}
+.tile small{position:absolute;left:0;right:0;bottom:-17px;text-align:center;font-size:11px;color:var(--ink2)}
+.rows{margin-top:24px;font-size:14px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 2.2em;gap:8px;align-items:center;margin:3px 0}
+.row .bar{height:12px;border-radius:2px}
+.row em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.hs{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--ink2);margin-top:6px}
+.hs b{color:var(--ink);font-variant-numeric:tabular-nums}
+section{margin-top:36px;border-top:1px solid var(--rule);padding-top:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 36px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+p{margin:0 0 12px;max-width:78ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;border-bottom:1.5px solid var(--ink)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.eq{font:16px/1.6 "Cambria Math","STIX Two Math","Times New Roman",serif;background:var(--panel);border-left:3px solid var(--acc);padding:8px 14px;margin:6px 0 12px;overflow-x:auto;white-space:nowrap}
+.note{font-size:14px;color:var(--ink2)}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:7px 9px;border-radius:4px;line-height:1.45;z-index:9;max-width:300px}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}.figs b{font-size:24px}table{font-size:13px}th,td{padding:5px 4px}}
+</style>
+
+<div class="band">
+<nav class="nav" aria-label="Related pages"><span>TriLife v7.4 pages:</span><a href="https://claude.ai/artifact/L8L2UkxXPYHMb4gEtprqpP">Weight quench</a><a href="https://claude.ai/artifact/TP7PYmQMcjiUj3WyezyrzG">Three-stage schedule</a><a href="https://claude.ai/artifact/QNtyCN6bHxGzVQYtigi7fY">Structures guide</a><a href="https://claude.ai/artifact/Bxf3thnQM41ipiXfWmWEdu">Frames from runs still moving</a><a href="https://claude.ai/artifact/MeyjhBvEGdfC7KypyV8vCG">Dense map, α 0.70</a><b>Outcome uncertainty</b></nav>
+<h1>Where the same weights end in different phases</h1>
+<p class="lede">Every interior point of the α = 0.70 dense map was run with 16 seeds. Half of them end with the same surviving families in every seed. The real multi-outcome regions are races between single-family gases: near the A–C side, the same weights end as C gas only, B gas only or a P+B crystal, depending on the seed. A seed fixes both the starting grid and the update noise, so this measures outcome uncertainty, not yet chaos; the experiments that separate the two are set out below.</p>
+<div class="figs">
+ <div><b>3 423</b><span>interior points with 16 seeds</span></div>
+ <div><b>52%</b><span>all seeds keep the same families</span></div>
+ <div><b>14%</b><span>above 1 bit of family entropy</span></div>
+ <div><b>21%</b><span>of 840 boundary crossings sharper than the 0.01 grid</span></div>
+ <div><b>25%</b><span>of crossings with no clean step (broad mixed zones)</span></div>
+</div>
+
+<div class="main">
+ <div>
+  <div class="ctl">
+   <div class="seg" id="mode" role="group" aria-label="Outcome measured">
+    <button id="m-fam" aria-pressed="true" data-m="fam">Surviving families</button>
+    <button id="m-cls" aria-pressed="false" data-m="cls">Phase class</button>
+   </div>
+   <label><input type="checkbox" id="bnd"> boundary fits</label>
+  </div>
+  <p class="desc" id="mdesc"></p>
+  <div class="fig"><svg id="tri" role="img" aria-label="Weight triangle shaded by the entropy of the outcome over 16 seeds"></svg></div>
+  <div class="ramp"><span>0 bits (all seeds agree)</span><i id="rampbar"></i><span>2 bits</span></div>
+  <p class="desc" id="bkey" hidden>Boundary fits: dark dots, sharper than the grid (width under 0.3 grid steps); orange dots, no clean step (a broad mixed zone).</p>
+ </div>
+ <div class="panel" aria-live="polite">
+  <h2 id="pw">Click a point</h2>
+  <div class="hs"><span>phase-class entropy <b id="hc">–</b></span><span>family entropy (halted) <b id="hf">–</b></span><span>still moving <b id="hm">–</b></span></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="rows" id="rows"></div>
+  <p class="desc">One tile per seed (2–17), coloured by its final phase class; the letters under it are the families still alive. Striped: still moving at 80 000 steps, shown by its last frame.</p>
+  <h3>Examples</h3>
+  <div class="seg" id="ex"></div>
+ </div>
+</div>
+
+<section>
+<h2>Two kinds of spread, and only one is physics</h2>
+<div class="two">
+ <div>
+  <p><b>Families.</b> Asking only which families survive, the ending is fixed at 52% of points and above 1 bit at 14%. The high-entropy zones are races between single-family gases. At w = (0.75, 0.06, 0.19) the 16 seeds split 8 C gas, 5 B gas, 3 P+B crystal; at (0.62, 0.10, 0.28) 8 C, 6 B, 2 P+B; near the C corner, (0.10, 0.20, 0.70) splits 12 B, 3 C, 1 G crystal.</p>
+  <p><b>Phase classes.</b> With the finer classes the mean entropy rises from 0.40 to 0.69 bits. Much of that is the classifier: across the middle, seeds split between “O+G crystal” and “crystal with three products”, which differ by whether a few P cells survive, while every seed keeps all three families (13 to 3 at (0.38, 0.30, 0.32)).</p>
+ </div>
+ <div>
+  <p><b>Not an artefact of unfinished runs.</b> 5 321 runs were still moving at 80 000 steps and are classified by their last frame. Entropy barely tracks the share of moving runs (correlation 0.10), and 1 370 points have entropy above 0.5 bits with no moving run at all.</p>
+  <p><b>Odds, not knife-edges.</b> Where the uncertainty is real it fills whole regions at roughly constant odds rather than collecting on thin boundaries. That looks like competing endings whose probabilities are set by the weights. Whether the noise or the starting grid picks the winner in each run is what the next experiments test.</p>
+ </div>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Measure (16-seed interior points)</th><th class="n">Mean entropy</th><th class="n">All seeds agree</th><th class="n">Above 0.5 bit</th><th class="n">Above 1 bit</th></tr></thead>
+<tbody>
+<tr><td>Phase class, all runs</td><td class="n">0.69 bits</td><td class="n">24%</td><td class="n">62%</td><td class="n">27%</td></tr>
+<tr><td>Phase class, halted runs only</td><td class="n">0.56 bits</td><td class="n">34%</td><td class="n">52%</td><td class="n">20%</td></tr>
+<tr><td>Surviving families, all runs</td><td class="n">0.43 bits</td><td class="n">48%</td><td class="n">39%</td><td class="n">14%</td></tr>
+<tr><td>Surviving families, halted runs only</td><td class="n">0.40 bits</td><td class="n">52%</td><td class="n">37%</td><td class="n">14%</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:6px">Entropies include the Miller–Madow small-sample correction; “agree” means corrected entropy below 0.05 bits.</p>
+</section>
+
+<section>
+<h2>Boundaries: straight sharp lines and broad mixed zones</h2>
+<p>Along each lattice direction, wherever the most common class changes between neighbouring points, the share of the old class was fitted with a logistic step across ±6 points, p(x) = 1 / (1 + e<sup>(x − x₀)/s</sup>), giving a centre x₀ and a width s in grid steps of 0.01. Of 840 interior crossings, 21% are sharper than the grid (s &lt; 0.3) and 25% hit the fit's 10-step limit, meaning no clean step at all. The sharp ones run as straight lines; about half lie within 0.005 of a birth-vote tie (w<sub>i</sub> = w<sub>j</sub> or w<sub>i</sub> = 2w<sub>j</sub>), against 16% for random points. The others may follow other straight-line conditions that are not yet identified.</p>
+<div class="scroll"><table>
+<thead><tr><th>Classes meeting</th><th class="n">Crossings</th><th class="n">Median width s</th><th class="n">Within 0.005 of a tie</th><th>Reading</th></tr></thead>
+<tbody>
+<tr><td>O+G crystal | three-product crystal</td><td class="n">130</td><td class="n">≥ 10</td><td class="n">16%</td><td>classifier subtypes, same families</td></tr>
+<tr><td>B gas | C gas</td><td class="n">120</td><td class="n">≥ 10</td><td class="n">8%</td><td>single-gas race, broad odds</td></tr>
+<tr><td>A caged | B gas</td><td class="n">98</td><td class="n">0.23</td><td class="n">38%</td><td>sharp</td></tr>
+<tr><td>A caged | gas with islands</td><td class="n">83</td><td class="n">5.0</td><td class="n">18%</td><td>broad</td></tr>
+<tr><td>A caged | G crystal</td><td class="n">71</td><td class="n">0.25</td><td class="n">59%</td><td>sharp, mostly on ties</td></tr>
+<tr><td>A caged | A gas</td><td class="n">57</td><td class="n">3.2</td><td class="n">30%</td><td>broad</td></tr>
+<tr><td>P+B crystal | three-product crystal</td><td class="n">57</td><td class="n">5.7</td><td class="n">26%</td><td>broad</td></tr>
+<tr><td>A caged | O+G crystal</td><td class="n">53</td><td class="n">0.19</td><td class="n">51%</td><td>sharp</td></tr>
+<tr><td>B gas | P+B crystal</td><td class="n">42</td><td class="n">3.6</td><td class="n">17%</td><td>broad</td></tr>
+<tr><td>A gas | O+G crystal</td><td class="n">20</td><td class="n">0.19</td><td class="n">60%</td><td>sharp, mostly on ties</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>The mathematics</h2>
+<div class="two">
+<div>
+<h3>1. Outcome probabilities (done)</h3>
+<p>At weights w each run ends in a class k. From n seeds, estimate p̂<sub>k</sub> = n<sub>k</sub>/n and the outcome entropy, with the Miller–Madow correction for small n (K = number of classes seen):</p>
+<div class="eq">H(w) = −Σ<sub>k</sub> p̂<sub>k</sub> log₂ p̂<sub>k</sub> + (K − 1) / (2n ln 2)</div>
+<p>H = 0 when every seed agrees, 1 bit for an even two-way split. Error bars come from resampling the seeds. The boundary width s, and how it changes with board size L, says whether a boundary is a sharp transition (s shrinks as L grows) or a genuinely random region (s stays).</p>
+<h3>2. Noise or starting grid?</h3>
+<p>Cross G starting grids with S noise streams at one point. With Y = 1 if a run ends in class k, the variance splits exactly into the part the noise decides and the part the grid decides:</p>
+<div class="eq">Var(Y) = E<sub>grid</sub>[ Var<sub>noise</sub>(Y) ] + Var<sub>grid</sub>( E<sub>noise</sub>[Y] )</div>
+<p>In information terms, I(outcome; grid) = H(outcome) − H(outcome | grid) is how many bits of the ending are already written in the starting grid.</p>
+<h3>3. When is the fate decided?</h3>
+<p>Run once to step t₀, copy the board M times, continue each copy with fresh noise. The committor q<sub>k</sub>(t₀) is the fraction of copies ending in class k. Its entropy H(q(t₀)) falls from H(w) towards 0; the step where it reaches 0 is the decision time, and comparing boards with q near 0 or 1 shows what decides the ending (in the earlier quenches it was whether a few G cells survived).</p>
+</div>
+<div>
+<h3>4. Chaos proper: damage spreading</h3>
+<p>Chaos means sensitivity with the noise held fixed. Run two copies x and y with identical random numbers and flip one cell of y at step t₀. Track the damage</p>
+<div class="eq">D(t) = (1/N) Σ<sub>i</sub> [x<sub>i</sub>(t) ≠ y<sub>i</sub>(t)]</div>
+<p>and its survival probability P<sub>s</sub>(t) = P(D(t) &gt; 0). In a frozen crystal damage heals (P<sub>s</sub> → 0); in a chaotic gas the damaged patch grows with radius r(t) ≈ v t. The front speed v plays the role of a Lyapunov exponent for a cellular automaton (v &gt; 0 chaotic, v = 0 stable). The saturated level D* compares with the difference between two unrelated boards. The switch from healing to spreading is usually a sharp transition, often in the directed-percolation class, where P<sub>s</sub>(t) ∼ t<sup>−δ</sup> with δ ≈ 0.45 in two dimensions.</p>
+<h3>5. Chaos in the ending</h3>
+<p>Any Life gas spreads damage, so microscopic chaos is everywhere gases are. The question here is whether the phase changes. Flip k cells (ε = k/N) and measure the fraction of twin pairs that end in different classes:</p>
+<div class="eq">f(ε) = P(class differs | k flipped) ∼ ε<sup>α</sup></div>
+<p>α = 1 means smooth basin boundaries; α &lt; 1 fractal boundaries; f staying finite as k → 1 means intermingled basins, where one cell can change the phase. The same test with w versus w + δw under shared noise gives weight sensitivity, expected to vanish inside a vote-tie cell and not across one.</p>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Next experiments</h2>
+<p>All on the lifecid engine: the browser engine draws random numbers only when it needs them, so one flipped cell would shift every later draw and fake chaos. About 12 points: the three race examples above, a few sharp-boundary points and the centre.</p>
+<div class="scroll"><table>
+<thead><tr><th>Step</th><th>What</th><th>Runs per point</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Outcome entropy and boundary widths from the dense map</td><td>existing 16</td><td>done</td></tr>
+<tr><td>2</td><td>Engine: separate grid and noise seeds; twin mode with k flipped cells; check that k = 0 gives zero damage</td><td>–</td><td>1–2 h of work</td></tr>
+<tr><td>3</td><td>Noise against grid: 8 grids × 8 noise streams</td><td>64</td><td rowspan="3">about 1–2 h GPU at L = 256 together</td></tr>
+<tr><td>4</td><td>Cloning at t₀ = 0, 100, 500, 2000, 10 000 steps, 32 copies</td><td>160</td></tr>
+<tr><td>5</td><td>Damage spreading and f(ε) with k = 1, 4, 16, 64, 256</td><td>32 pairs per k</td></tr>
+<tr><td>6</td><td>Board size: L = 128, 256, 512 at two or three boundary points</td><td>16 per L</td><td>a few hours</td></tr>
+</tbody></table></div>
+<p class="note">Data: runs/v74/dense070.jsonl and seeds070_s1, s1b, s2 (α = 0.70, L = 256, decay 0, up to 80 000 steps). Analysis: analysis/outcome_entropy.py, classes from analysis/interior_map.py.</p>
+</section>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CC={"A gas":"#e6b400","B gas":"#2f6fdb","C gas":"#d93a3a","A caged":"#f3dc7a","B caged":"#9fbcf0","C caged":"#f0a0a0","gas+islands":"#c9c3b0","two gases":"#7f8c8d","O+C crystal":"#f28c28","P+B crystal":"#8a4fc7","G crystal":"#2e9e4f","O+G crystal":"#8a6d1f","mixed crystal":"#4a4a4a"};
+const CN={"A caged":"A gas in product cage","gas+islands":"gas with open islands","mixed crystal":"three-product crystal","B gas":"B gas / B+P liquid","G crystal":"G (+A) crystal","O+G crystal":"O+G (+C/A) crystal"};
+const FC={"A":"#e6b400","B":"#2f6fdb","C":"#d93a3a","AB":"#8c9a3a","AC":"#e07a1d","BC":"#8a4fc7","ABC":"#3b4249","-":"#ffffff"};
+const RAMP=[[238,243,251],[150,180,228],[47,111,219],[18,46,110]];
+const ramp=t=>{t=Math.max(0,Math.min(1,t))*(RAMP.length-1);const i=Math.min(RAMP.length-2,Math.floor(t)),f=t-i;return`rgb(${RAMP[i].map((a,j)=>Math.round(a+(RAMP[i+1][j]-a)*f)).join(",")})`};
+$("rampbar").style.background=`linear-gradient(90deg,${[0,.33,.67,1].map(ramp).join(",")})`;
+const EX=[[0.75,0.06,0.19],[0.62,0.1,0.28],[0.1,0.2,0.7],[0.38,0.3,0.32],[0.15,0.15,0.7],[0.33,0.33,0.34]];
+let P=[],B=[],MODE="fam",SEL=null,G=null;
+const DESC={fam:"Entropy of which families (A+G, B+P, C+O) survive, over the halted runs at each point. 0 bits: every seed ends with the same families.",cls:"Entropy of the final phase class over all 16 runs, still-moving runs by their last frame. Finer classes, so higher entropy."};
+function geom(svg){const W=svg.clientWidth,H=svg.clientHeight,m=24,side=Math.min(W-2*m,(H-2*m-12)/0.866),x0=(W-side)/2,y0=(H-side*0.866)/2+6;
+ return{side,P:w=>[x0+side*(0.5*w[0]+w[2]),y0+side*0.866*(1-w[0])]}}
+function hex(c,r){return[...Array(6)].map((_,k)=>{const a=Math.PI/3*k+Math.PI/6;return(c[0]+r*Math.cos(a)).toFixed(1)+","+(c[1]+r*Math.sin(a)).toFixed(1)}).join(" ")}
+function draw(){const svg=$("tri");if(!P.length||!svg.clientWidth)return;G=geom(svg);const r=G.side/100/Math.sqrt(3)*1.04;let h="";
+ P.forEach((p,i)=>{const v=MODE==="fam"?p[7]:p[6];const c=v==null?"var(--rule)":ramp(v/2);h+=`<polygon points="${hex(G.P(p),r)}" fill="${c}" data-i="${i}"/>`});
+ if($("bnd").checked)B.forEach(b=>{if(b[3]<0.3||b[3]>=9.9){const[x,y]=G.P(b);h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="${b[3]<0.3?"var(--ink)":"#f28c28"}" pointer-events="none"/>`}});
+ const[ax,ay]=G.P([1,0,0]),[bx,by]=G.P([0,1,0]),[cx,cy]=G.P([0,0,1]);
+ h+=`<polygon points="${ax},${ay} ${bx},${by} ${cx},${cy}" fill="none" stroke="var(--ink)" stroke-width="1" pointer-events="none"/>`;
+ h+=`<text x="${ax}" y="${ay-8}" text-anchor="middle" font-size="15" font-weight="600" fill="#b38c00">A</text><text x="${bx-4}" y="${by+18}" text-anchor="end" font-size="15" font-weight="600" fill="#2f6fdb">B</text><text x="${cx+4}" y="${cy+18}" font-size="15" font-weight="600" fill="#d93a3a">C</text>`;
+ if(SEL!=null){const[x,y]=G.P(P[SEL]);h+=`<circle cx="${x}" cy="${y}" r="${Math.max(6,r*1.8)}" fill="none" stroke="var(--ink)" stroke-width="2.5" pointer-events="none"/><circle cx="${x}" cy="${y}" r="${Math.max(6,r*1.8)+2.5}" fill="none" stroke="var(--bg)" stroke-width="1.5" pointer-events="none"/>`}
+ svg.innerHTML=h}
+const fmt=v=>v==null?"–":v.toFixed(2)+" bits";
+const wtxt=p=>`(${p.slice(0,3).map(x=>x.toFixed(2)).join(", ")})`;
+function count(a){const c={};a.forEach(x=>c[x]=(c[x]||0)+1);return Object.entries(c).sort((x,y)=>y[1]-x[1])}
+function pick(i){SEL=i;const p=P[i];$("pw").textContent="w = "+wtxt(p);$("hc").textContent=fmt(p[6]);$("hf").textContent=fmt(p[7]);$("hm").textContent=p[4].reduce((a,b)=>a+b,0)+" of 16";
+ $("tiles").innerHTML=p[3].map((c,k)=>`<div class="tile${p[4][k]?" mv":""}" style="background:${CC[c]||"#bbb"}" title="seed ${k+2}: ${esc(CN[c]||c)}, families ${esc(p[5][k])}${p[4][k]?", still moving":""}"><small>${esc(p[5][k])}</small></div>`).join("");
+ $("rows").innerHTML=count(p[3]).map(([c,n])=>`<div class="row"><span><b class="sw" style="background:${CC[c]||"#bbb"}"></b>${esc(CN[c]||c)}</span><div class="bar" style="width:${n/16*100}%;background:${CC[c]||"#bbb"}"></div><em>${n}</em></div>`).join("");
+ [...$("ex").children].forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===i)));draw()}
+function nearest(w){let bi=0,bd=1e9;P.forEach((p,i)=>{const d=(p[0]-w[0])**2+(p[1]-w[1])**2+(p[2]-w[2])**2;if(d<bd){bd=d;bi=i}});return bi}
+const svg=$("tri");
+svg.addEventListener("mousemove",e=>{const i=e.target.dataset?.i,t=$("tip");if(i==null){t.hidden=true;return}const p=P[+i];
+ t.innerHTML=`w = ${wtxt(p)}<br>families ${esc(count(p[5]).map(([k,n])=>k+" ×"+n).join(", "))}<br>class entropy ${fmt(p[6])} · family ${fmt(p[7])}`;t.hidden=false;
+ t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+"px";t.style.top=(e.clientY+14)+"px"});
+svg.addEventListener("mouseleave",()=>$("tip").hidden=true);
+svg.addEventListener("click",e=>{const i=e.target.dataset?.i;if(i!=null)pick(+i)});
+const ro=new ResizeObserver(draw);ro.observe(svg);
+$("mode").addEventListener("click",e=>{const m=e.target.dataset?.m;if(!m)return;MODE=m;[...$("mode").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===m)));$("mdesc").textContent=DESC[m];draw()});
+$("bnd").addEventListener("change",()=>{$("bkey").hidden=!$("bnd").checked;draw()});
+$("mdesc").textContent=DESC.fam;
+fetch("data.json").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(d=>{
+ P=d.pts;B=d.bnd;
+ const idx=EX.map(nearest);
+ $("ex").innerHTML=idx.map((i,k)=>`<button data-i="${i}" aria-pressed="false">${wtxt(P[i])}</button>`).join("");
+ $("ex").addEventListener("click",e=>{const i=e.target.dataset?.i;if(i!=null)pick(+i)});
+ pick(idx[0])}).catch(err=>{$("pw").textContent="Could not load the data ("+err.message+")"});
+}
+</script>

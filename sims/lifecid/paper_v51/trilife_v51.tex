@@ -1,0 +1,416 @@
+\documentclass[aps,pre,twocolumn,superscriptaddress,showpacs]{revtex4-2}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\begin{document}
+
+\title{Rich and Emergent Phase-Space in a Simple Variant of Conway's Life}
+
+\author{AUTHOR}
+\affiliation{AFFILIATION}
+
+\date{\today}
+
+\begin{abstract}
+A simple, novel variant of Conway's Game of Life is presented, which hosts a phase space of emergent phases and transitions.
+The ruleset is local (cells only have influence over their neighbors during the update) and Markovian (memoryless) and relies on just 2 free parameters that are varied to produce (8) unique phases.
+Asynchronous updating is performed at a fixed probability, thus playing no role in the emergenceof distinct phases.
+ Computational information density is used to identify where transitions occur, which is entirely agnostic of order parameters and requires no a priori knowledge of the phases coordination.
+We study TriLife~v5.1, a minimal extension of Conway's Game of Life to three cyclically competing species, each of which leaves a ``product'' state when its attack succeeds. Three weights on a simplex set the attack strengths and break ties in an inherited birth vote; a lattice holding only one species evolves exactly as Life. The model is memory-free: each update depends only on the current state of a cell's neighbourhood, the single record of the past being a one-step flag carried in the cell state. At fixed synchrony, two degrees of freedom, the position on the weight simplex, control all of its phases. Under $\alpha$-asynchronous updating the model shows two macroscopically distinct steady states. Large regions of weight space relax within a few hundred updates per cell into a dense, product-rich, static configuration of interlocking stripes, which we call the crystal phase: an absorbing state with live density $\rho \approx 0.49$, about 40\% of cells in product states, and fewer than 1\% of cells able to change. Neighbouring regions never relax: one species takes the whole lattice, products disappear, and the dynamics reduces to asynchronous Life in its active phase, a dilute fluctuating ``gas'' with $\rho \approx 0.36$ in which a quarter of the cells can change at any time. At $\alpha = 0.59$, on 5151 weight points with $256\times256$ lattices, the two phases are separated by sharp boundaries: a weight change of 0.01 switches the system between them, with jumps in density, product fraction and activity by two orders of magnitude. Most boundaries coincide with lines on which the birth vote changes for a single class of parent configurations; between them we find regions where both phases are reached at identical weights, and boundary segments that follow no rule change at all. Following five boundaries from $L = 128$ to 1024, the boundaries between crystals sharpen into steps on the rule lines, while the gas, which wins a race against crystallization on small lattices, gives way to crystals on large ones. Small modulations of a simple local rule therefore control a discontinuous non-absorbing to absorbing transition.
+\end{abstract}
+
+\maketitle
+
+%===============================================================================
+\section{Introduction}
+
+Shannon's entropy~\cite{Shannon1948} measures how much of a message is pattern and how much is surprise, and so how far it can be compressed. Applied to the configurations of a many-body system, the same idea gives a measure of order that needs no prior knowledge of what orders. The computable information density (CID), the length per site of a losslessly compressed configuration, is an upper bound on the entropy density and falls wherever a configuration contains structure, whatever form that structure takes~\cite{Martiniani2019}. It therefore detects hidden order: correlations that no conventional order parameter was chosen to see. This matters most in systems whose phases are not known in advance, where the usual route to a phase transition, through an order parameter tied to the specifics of the system, is not available.
+
+Cellular automata (CA) are such systems. A single local update rule produces frozen states, periodic patterns, and fluctuating active states, and transitions between them. Even Conway's Game of Life~\cite{Gardner1970}, under $\alpha$-asynchronous updating, passes from a fluctuating active phase to a frozen ash through a continuous absorbing-state transition in the directed-percolation class~\cite{BlokBergersen1999,FatesMorvan2005,Hinrichsen2000}. Here we design a rule set to have many phases and to make their symmetry explicit. Three species live on Life's birth and survival rules and play a zero-sum, directed three-cycle game: $A$ attacks $B$, $B$ attacks $C$, and $C$ attacks $A$, and each successful attack turns the victim into a product of the attacker's family. The game is invariant under the cyclic relabelling $A \to B \to C \to A$, a $\mathbb{Z}_3$ symmetry. The direction of the cycle rules out the reflections that would complete it to the full permutation group, so the rule is chiral. Three weights on a simplex set the strength of each species' attacks and decide births between parents of different species; any departure from equal weights acts as a field that breaks the symmetry. Additional family-specific rules break it further. In TriLife~v7.4, one family's product does not count as a birth parent, one species attacks by a pincer rather than by numbers, and one family's product has its own survival range and converts its own species. Each of these rules can be switched on independently, so the effect of each break can be followed separately.
+
+Section~\ref{sec:results} presents the phases of this zero-sum game, among them frozen crystals, an active Life-like gas, and coexisting phases in which a gas of one species persists inside a static cage built by another. It then follows the emergence of diverse phase transitions between them as the symmetry is broken. Section~\ref{sec:methods} describes the GPU simulator, the CID and the order parameters, the rule sets, and their symmetry. Section~\ref{sec:discussion} discusses the results and concludes.
+
+
+We live in an information age, and its central quantity, Shannon's entropy~\cite{Shannon1948}, measures how far a message can be compressed: how much of it is pattern and how much is surprise. The same quantity has turned out to be physical. Bekenstein argued that a black hole must carry an entropy proportional to the area of its horizon~\cite{Bekenstein1973}, and Hawking's discovery that black holes radiate thermally fixed the constant of proportionality~\cite{Hawking1975}, making black-hole thermodynamics the sharpest example of information obeying physical law. Cellular automata (CA) offer the simplest setting in which this connection can be followed from a microscopic rule to a macroscopic state: a local update rule, applied everywhere at once, gives rise to emergent structures, long-lived patterns and genuine phase transitions. Recent work has shown that such emergent behaviour also arises when the rules themselves are produced by genetic or adaptive processes, from automata evolved to perform collective computations~\cite{CrutchfieldMitchell1995} to continuous and learned automata that grow and maintain lifelike forms~\cite{Chan2019,Mordvintsev2020}.
+
+Rule sets of this kind are complex. They have many degrees of freedom, and so many ways in which a symmetry can be broken, and the phases they produce need not resemble any whose order parameter is known in advance. The usual route to a phase transition through an order parameter therefore requires knowing which quantity orders, and this knowledge is specific to each system. The computable information density (CID), the length per site of a losslessly compressed configuration~\cite{Martiniani2019}, returns to Shannon's starting point: it measures the order present in a configuration directly, without assuming which field orders, and so detects hidden order in systems whose phases are not known beforehand. Here we use it to study TriLife~v7.4, a three-species extension of Conway's Game of Life with cyclic dominance, in which each species leaves a product state when its attack succeeds. The rule is almost symmetric under a cyclic relabelling of the species, and a small set of family-specific rules breaks that symmetry. Under $\alpha$-asynchronous updating it shows frozen crystals, an active Life-like gas, and coexisting phases in which a gas of one species persists inside a static cage built by another.
+
+Conway's Game of Life~\cite{Gardner1970} is the canonical example of complex behaviour arising from a simple local rule, and it has long served as a test bed for statistical physics: its relaxation from random initial conditions~\cite{SchulmanSeiden1978,BakChenCreutz1989}, and its sensitivity to the updating scheme. When each cell is updated only with probability $\alpha$ per time step ($\alpha$-asynchronous updating), Life undergoes a continuous transition from a frozen ``ash'' of still lifes at $\alpha$ close to one to a fluctuating active phase at smaller $\alpha$, with critical point $\alpha_c \approx 0.91$ and directed-percolation (DP) exponents~\cite{BlokBergersen1999,FatesMorvan2005}. Transitions into absorbing states of this kind are ubiquitous in nonequilibrium physics~\cite{Hinrichsen2000,HenkelBook2008,Lubeck2004}, and absorbing ``random organization'' transitions in sheared suspensions show that they also describe the arrest of real many-body systems~\cite{Corte2008}.
+
+Cyclic dominance between species, as in rock--paper--scissors (RPS) games, is a second classic route to spatial pattern formation and coexistence~\cite{Frachebourg1996,Kerr2002,Reichenbach2007,SzaboFath2007}. Here we combine the two ingredients in the most economical way we could find that keeps Life intact. Three species $A$, $B$, $C$ live on Life's birth and survival rule; each attacks the next in the cycle and, when the attack succeeds, turns its victim into its own product species ($G$, $P$, $O$), which follows a short, separate survival rule. A single point $\mathbf{w} = (w_A, w_B, w_C)$ on the simplex controls the strength of every attack and the outcome of births whose parents disagree. A lattice of a single species is exactly Life.
+
+The question we ask is whether such small changes of a simple rule can produce qualitatively different macroscopic states, separated by sharp phase boundaries. We find that they do. The model has a dense, static, product-rich absorbing phase with a striped, polycrystalline texture, which we call the crystal, and a dilute, perpetually active phase, which we call the gas, that is nothing but asynchronous Life of a single surviving species. A weight change of $0.01$ is enough to switch the lattice from one to the other. We map the phase diagram on $5151$ weight points, identify which boundaries are inherited from the piecewise structure of the rule and which are emergent, and find regions of the simplex where the two phases coexist in the sense that identical weights lead to either one.
+
+%===============================================================================
+\section{Model}
+
+The lattice is an $L\times L$ square torus with the Moore neighbourhood (eight neighbours). A cell is empty ($0$), one of three species $A$, $B$, $C$, or one of three products $G$, $P$, $O$, made by $A$, $B$ and $C$ respectively. Products count as live cells in the Life neighbour count $n$. One time step proceeds in two passes over the state at the start of the step.
+
+\paragraph{Product survival flags.} A product $X$ with parent species $S$ survives the step if $1 \le n_S + n_X \le 4$ and fewer than two of its neighbours are its killers; the killers are $\{A,G\}$ for $O$, $\{C,O\}$ for $P$ and $\{B,P\}$ for $G$. Products ignore the Life body.
+
+\paragraph{Proposals.} For every cell a proposal is computed:
+\begin{itemize}
+\item \emph{Empty cell:} birth if exactly three neighbours are live, otherwise empty. The newborn type is decided by a weighted vote among the three parents, in which products count as their parent species: type $T$ scores $n_T\,w_T$; the highest score wins and ties are broken uniformly at random. If every score is zero the majority rule applies. Products are never born.
+\item \emph{Species cell $S$:} the Life proposal is survival with two or three live neighbours, death otherwise. It is overridden by an attack or a conversion. $A$ attacks $B$: a $B$ cell with at least three $A$ neighbours becomes $G$ with probability $p_A$. $B$ attacks $C$: a $C$ cell with at least three $B$ neighbours becomes $P$ with probability $p_B$. $C$ attacks $A$ by a pincer: an $A$ cell becomes $O$ with probability $p_C$ if, on one of the four axes through it, one neighbour became $C$ on the previous step and the opposite neighbour is $C$. A cell next to a surviving product that converts it ($P$ converts $A$, $O$ converts $B$, $G$ converts $C$) becomes that product. If both an attack and a conversion apply, one is chosen at random.
+\item \emph{Product cell $X$:} it reverts to its parent species if a neighbour is a surviving product of the type that undoes it ($P$ reverts $O$ to $C$, $G$ reverts $P$ to $B$, $O$ reverts $G$ to $A$); otherwise it survives if flagged and dies if not.
+\end{itemize}
+Attack probabilities are $p_S = w_S/\max(\mathbf{w})$.
+
+\paragraph{Asynchrony.} Each cell independently adopts its proposal with probability $\alpha$ and otherwise keeps its state; selected cells update simultaneously. Time is measured in updates per cell, $\tau = \alpha t$. The pincer needs to know which cells became $C$ on the previous step; storing this as one bit of the cell state makes the dynamics a Markov chain on the current configuration, with no further memory. The only control parameters are the synchrony rate $\alpha$ and the two independent coordinates of $\mathbf{w}$.
+
+The weights enter in two ways. Attack probabilities vary continuously with $\mathbf{w}$, but the birth vote depends only on the ten possible folded parent compositions $(n_A, n_B, n_C)$ with $n_A+n_B+n_C = 3$, and for each it changes only where two scores tie: on the lines $w_i = w_j$ and $w_i = 2w_j$. These nine lines, each through a vertex of the simplex, partition it into 84 cells within which the birth rule is fixed (Fig.~\ref{fig:map}). At the centre $w_A=w_B=w_C$ the vote is the majority rule; on a lattice of one species there are no attacks, products or ties, and the dynamics is Life.
+
+%===============================================================================
+\section{Symmetries of the rule}
+\label{sec:symmetry}
+
+The rule is invariant under the symmetries of the lattice: the translations of the torus and the eight rotations and reflections of the square, $D_4$. Every term counts neighbours by type, except the pincer, which treats its four axes alike.
+
+The rule also nearly commutes with a cyclic relabelling of the species. Let $\sigma$ map $A\to B\to C\to A$ and, with them, the products $G\to P\to O\to G$, and let it act on the weights as $\sigma\mathbf{w} = (w_C, w_A, w_B)$, so that each species carries its weight with it. The birth vote, the Life survival rule, the attack probabilities $p_S$, the product survival and killer sets, the conversions and the reversions are each mapped onto themselves by $\sigma$. For instance, ``a $B$ cell with at least three $A$ neighbours becomes $G$'' becomes ``a $C$ cell with at least three $B$ neighbours becomes $P$'', which is again a rule of the model. If every term behaved this way, the dynamics $\Phi_{\mathbf{w}}$ would be covariant,
+\begin{equation}
+\Phi_{\sigma\mathbf{w}}(\sigma x) \overset{d}{=} \sigma\,\Phi_{\mathbf{w}}(x)
+\label{eq:covariance}
+\end{equation}
+for every configuration $x$, with equality in distribution over the random draws, and the symmetry group would be $(\mathbb{Z}_L^2\rtimes D_4)\times\mathbb{Z}_3$. The random initial condition is itself invariant in distribution under $\sigma$, so the phase diagram would then be unchanged by a rotation of the simplex by $120^\circ$ about its centre, with the species relabelled.
+
+Only the cyclic group is a candidate. A transposition of two species, such as $A\leftrightarrow B$ with $G\leftrightarrow P$, turns ``$A$ attacks $B$'' into ``$B$ attacks $A$'', which is not a rule; lattice symmetries do not act on the species and cannot repair this. The model is chiral: the cycle of attacks ($A$ attacks $B$ attacks $C$) and the cycle of conversions ($P$ converts $A$, $O$ converts $B$, $G$ converts $C$) run in opposite directions, and no permutation of the species other than the cyclic ones preserves both. The relevant group is therefore $\mathbb{Z}_3$, not the full permutation group $S_3$, and the phase diagram can at most have the rotational symmetry $C_3$ of the triangle, not its mirror lines.
+
+The piecewise structure of the rule is more symmetric than its dynamics. The vote treats the three species alike, so the nine vote lines, and the 84 cells of fixed birth rule, are invariant under all six symmetries of the triangle. A mirror line of the simplex such as $w_A = w_B$ is therefore special for the birth rule, but it is not a symmetry line of the model, and nothing relates the phases on its two sides.
+
+One term breaks even the cyclic symmetry: $C$ attacks $A$ by a pincer of two $C$ cells on one axis, one of them created on the previous step, whereas $A$ and $B$ attack by counting at least three attackers. The one-step memory bit, the only memory in the model, exists for this term alone. Because $\mathbb{Z}_3$ has prime order, it has no subgroups between itself and the identity, so this single term removes the species symmetry entirely: TriLife~v5.1 has no exact symmetry beyond those of the lattice. Replacing the pincer by a count (``an $A$ cell with at least three $C$ neighbours becomes $O$'') would give a cyclic variant that satisfies Eq.~(\ref{eq:covariance}) and whose phase diagram must be $C_3$-symmetric.
+
+%===============================================================================
+\section{Results}
+
+\subsection{Two steady states}
+
+Figure~\ref{fig:states} shows typical final configurations at $\alpha = 0.59$. In the crystal phase the lattice is filled with a labyrinth of parallel stripes, made mostly of one product and its parent species, with domains of different orientation meeting at grain boundaries. The configuration stops changing after a few hundred updates per cell. In the gas phase a single species has taken over the lattice, no product survives, and the state is the familiar active phase of asynchronous Life: a dilute, fluctuating pattern that never relaxes within our longest runs.
+
+Table~\ref{tab:phases} quantifies the difference over all $19\,806$ runs of the dense map (Methods). The crystal has density $\rho = 0.485$ (interquartile range $0.481$--$0.488$), of which $0.39$ is in product states, and only $0.45\%$ of its cells are unstable, i.e.\ could change for some outcome of the random draws. The gas has $\rho = 0.356$, product density below $10^{-3}$, and $26\%$ unstable cells; the fraction of cells actually changing per step, $15\%$, is the same in every gas run to three digits, as expected for a single self-averaging active phase. The crystal is ordered at the level of composition, with the dominant family (a species together with its product) holding 94\% of live cells, while the gas is a single family by construction.
+
+The relaxation into the crystal is fast: half of the absorbing runs settle (Methods) by $\tau = 177$, 90\% by $\tau = 472$ and 99\% by $\tau = 2420$. We use ``absorbing'' in the operational sense of this criterion; the crystal retains a small population of unstable cells, mostly at grain boundaries ($\chi \approx 5\times10^{-3}$), and a strictly frozen state ($\chi = 0$) is reached in only a few runs.
+
+\begin{table}[b]
+\caption{\label{tab:phases}Final states of the dense $\alpha = 0.59$ map, split by whether the run settled. Medians with interquartile ranges; $\chi$: fraction of cells that some outcome of the random draws would change; changed: fraction of cells changing per step; dominant family: share of live cells in the most abundant family ($A{+}G$, $B{+}P$ or $C{+}O$); $K$: ctx12 code length per site normalized by uniform random 7-symbol images.}
+\begin{ruledtabular}
+\begin{tabular}{lcc}
+ & crystal (settled) & gas (never settled) \\
+\midrule
+runs & 16\,411 & 3\,395 \\
+$\rho$ & 0.485 (0.481--0.488) & 0.356 (0.354--0.359) \\
+products & 0.388 (0.363--0.410) & 0.000 (0.000--0.001) \\
+$\chi$ & 0.0045 (0.0020--0.0137) & 0.259 (0.259--0.260) \\
+changed/step & 0.0027 & 0.153 \\
+dominant family & 0.94 & 1.00 \\
+$K_{\mathrm{ctx12}}$ & 0.66 (0.59--0.76) & 0.49 (0.49--0.59) \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{figure*}
+\includegraphics[width=\textwidth]{figs/fig1_states.pdf}
+\caption{\label{fig:states}Final configurations ($64\times64$ corner of a $256\times256$ lattice) at $\alpha = 0.59$, all with $w_C = 0.10$. Left two panels: crystal phase, settled after $\tau = 118$ and $177$ updates per cell. Right two panels: gas phase, still active at the end of the run ($\tau = 3540$). Colours as in the interactive model: species $A$ yellow, $B$ blue, $C$ red; products $O$ orange, $P$ purple, $G$ green; empty light grey.}
+\end{figure*}
+
+\subsection{Dependence on the synchrony rate}
+
+Figure~\ref{fig:alpha} summarizes a sweep over the whole simplex (231 points, 8 seeds each) for $0.30 \le \alpha \le 1$. For $\alpha \lesssim 0.6$ the lattice is dense ($\rho \approx 0.46$) and rich in products (27\% of all cells at $\alpha = 0.3$); about half of the runs are strictly frozen by $\tau = 4000$. As $\alpha$ increases the product fraction falls steadily, to 9\% at $\alpha = 0.75$ and 2\% at $\alpha = 0.9$, and the lattice becomes a dilute Life-like gas. At $\alpha = 0.95$ more than half of the runs freeze into Life ash, while at $\alpha = 1$ blinkers keep every run active; this is the asynchronous-Life transition~\cite{BlokBergersen1999} reappearing once the products are gone. For comparison, the predecessor rule v5, in which births follow the unweighted majority of parents, has a sharper crossover: its products vanish between $\alpha = 0.75$ and $0.85$ and its strict freezing peaks at $\alpha = 0.65$. Weighting the births thus shifts and smooths the crossover without changing the two end points. We fix $\alpha = 0.59$ below, where both phases occupy large parts of the simplex.
+
+\begin{figure*}
+\includegraphics[width=0.85\textwidth]{figs/fig2_alpha.pdf}
+\caption{\label{fig:alpha}Synchrony sweep over the simplex (231 weight points $\times$ 8 seeds, $L=256$, $\tau = 4000$): averages over the simplex of the live density, the product fraction and the fraction of strictly frozen runs, for v5.1 (weighted births, blue) and v5 (majority births, grey).}
+\end{figure*}
+
+\subsection{Phase diagram at \texorpdfstring{$\alpha = 0.59$}{alpha = 0.59}}
+
+\begin{figure}
+\includegraphics[width=\columnwidth]{figs/fig3_map.png}
+\caption{\label{fig:map}Phase diagram at $\alpha = 0.59$: number of steps until the lattice settles (maximum over two seeds, log scale; 6000 means the run never settled). Large hexagons: 100-division grid; small hexagons: 400-division refinement. Red lines: vote lines $w_i = w_j$ (solid) and $w_i = 2w_j$ (dashed), across which the birth rule changes. Labels 1--4 mark the emergent boundaries discussed in the text (3 and 4: weak-attack strips along the edges, which turn out to be gradual).}
+\end{figure}
+
+\begin{figure}
+\includegraphics[width=\columnwidth]{figs/fig4_profile.pdf}
+\caption{\label{fig:profile}Cut through the phase diagram at $w_C = 0.10$, $\alpha = 0.59$ (two seeds per point, grid spacing 0.01). Top: fraction of runs that settled. Middle: live density and product density of the final state. Bottom: fraction of unstable cells $\chi$ in the final state. Dashed lines: vote lines crossed by the cut. The gas phase (no products, $\chi \approx 0.26$) and the crystal ($\rho \approx 0.49$, $\chi \sim 10^{-3}$) alternate with sharp steps; between $w_B = 2w_A$ and $w_A = w_B$ one of the two seeds crystallizes and the other does not. At $w_A = 0.9$ ($w_B = 0$) the $B$ attack is off and the lattice is a gas.}
+\end{figure}
+
+
+Figure~\ref{fig:map} shows the time each run needs to settle on a 100-division grid of the simplex (5151 points), refined to 400 divisions near the boundaries that do not follow a vote line. The simplex is a patchwork of flat regions with sharp edges. Gas regions (never settling, yellow) occupy a broad band on the $A$--$B$ side with small $w_C$, an interior wedge around $\mathbf{w} \approx (0.2, 0.5, 0.3)$, and the exact edges of the simplex, where one attack is switched off. Crystal regions fill the rest, with settling times between $\tau \approx 120$ and $\tau \approx 1500$ that are nearly constant within each region.
+
+Comparing with the vote lines, 968 of the 1256 boundary pairs between neighbouring grid points of different class lie across a line where the birth vote changes. These transitions are discontinuous and sharp at the grid resolution. A cut at $w_C = 0.10$ (Fig.~\ref{fig:profile}) crosses four such lines. At $w_A = 2w_C$ a weight change of $0.02$ takes the system from a crystal ($\rho = 0.49$, products $0.41$, $\chi \approx 2\times10^{-3}$) to a gas ($\rho = 0.36$, no products, $\chi = 0.26$), and the reverse happens at $w_A = 2 w_B$. Across $w_A = 2w_C$ the birth rule changes for a single parent composition, one $A$ and two $C$ parents, whose newborn becomes $A$ instead of $C$. This microscopic change decides whether the lattice crystallizes.
+
+Between $w_B = 2w_A$ and $w_A = w_B$ the settled fraction is $0.5$ with two seeds: one run crystallizes and the other stays gaseous, at identical weights. The mean density $0.42$ is the average of the two phases rather than an intermediate state. This is the signature of a discontinuous transition with phase coexistence: which phase is selected depends on the initial condition and the noise, not on the weights.
+
+To test this we reran 551 points where the two seeds disagreed most, with 32 further seeds each and a cap of 8000 steps. At 464 of them both phases occur, and the 15\,826 runs at these points split cleanly by final density [Fig.~\ref{fig:coexist}(a)]: gas runs end at $\rho = 0.356$, crystal runs at $\rho = 0.484$, and only 1.2\% end in between. The waiting time to crystallize [Fig.~\ref{fig:coexist}(b)] shows when the choice is made. Crystallization happens almost entirely between $\tau \approx 150$ and $600$; after that the fraction of runs still in the gas phase is nearly constant, $0.508$ at $\tau = 1180$ and $0.495$ at $\tau = 4720$. A run that has not crystallized early stays a gas, because by then one species has taken the whole lattice, and a single species can never make products again.
+
+\begin{figure}
+\includegraphics[width=\columnwidth]{figs/fig5_coexist.pdf}
+\caption{\label{fig:coexist}Coexistence at identical weights, $\alpha = 0.59$: 464 weight points at which both phases occur among 34--36 seeds. (a) Final live density of all 15\,826 runs. (b) Fraction of runs (32 seeds per point, cap 8000 steps) not yet crystallized, against updates per cell.}
+\end{figure}
+
+
+The remaining 288 boundary pairs lie within a single vote cell, where only the attack probabilities change. Most belong to two structures. The first is a pocket near $\mathbf{w} \approx (0.35, 0.18, 0.48)$, in which crystal and gas points interleave down to the finest spacing ($0.0025$). The second is a narrow finger near $\mathbf{w} \approx (0.41, 0.47, 0.12)$, a strip 0.01--0.02 wide that crystallizes inside the gas band; one edge of the finger follows the line $w_A = w_B$, but the other does not follow any rule change and stays sharp at the finest spacing. These boundaries are emergent: the local rule varies smoothly across them, yet the macroscopic phase does not.
+
+\subsection{Finite-size behaviour of the boundaries}
+
+To see which boundaries survive in large systems, we followed five of them through lattices of $L = 128$, 256, 512 and 1024: three between crystals of different composition, one between gas and crystal, and one between gases of species $A$ and $B$. Each cut has length 0.06, runs perpendicular to the boundary and is centred on it, and holds 25 points 0.0025 apart. We used 64 seeds per point for $L \le 512$, and 16 (crystal cuts) or 8 (cuts with a gas side) at $L = 1024$. All five boundaries lie on vote lines: $w_A = 2w_C$, $w_C = 2w_A$ and $w_B = 2w_C$ for the crystal--crystal cuts, $w_A = 2w_B$ for gas--crystal, and $w_A = w_B$ for gas--gas.
+
+The crystal--crystal boundaries sharpen into steps [Fig.~\ref{fig:cuts}(a)]. We score each run between the compositions found at the two ends of its cut (order parameter $m$ from 0 to 1). This order parameter changes only between the point on the vote line and its neighbour 0.0025 away. There the jump grows with $L$, from 0.91, 0.91 and 0.59 at $L = 128$ to 0.99, 1.00 and 1.00 at $L = 1024$; elsewhere along the cuts $m$ varies by less than 0.05. On small lattices the step is rounded by runs that freeze into a mixture of both crystals: at $L = 128$, 27\% of the runs at one point of the first cut are mixed, falling to 11\%, 3\% and 0\% at $L = 256$, 512 and 1024. At $L = 128$ some runs also end as a gas or freeze early; none do at $L \ge 512$. On the vote line itself, where the birth vote is a coin flip between the two winners, every run takes the crystal of the first side. Settling times stay finite and flat on both sides of each line (about 200 and 500--700 steps), with no sign of critical slowing down. These are discontinuous transitions located on the rule lines, rounded only by the finite lattice.
+
+The boundaries with a gas side behave differently [Fig.~\ref{fig:cuts}(b,c)]. On the crystal side of the gas--crystal cut every run forms the same crystal at every size. On the gas side, the share of runs that stay a gas of species $B$ falls from 0.94 at $L = 128$ to 0.74, 0.28 and 0 at $L = 256$, 512 and 1024. Their place is taken first by gases of species $A$ (0.05, 0.19, 0.39, 0) and then by a crystal of the $C$ family (0.01, 0.07, 0.33, 1.00). The probability that a run ends as any gas falls roughly as $\exp(-L^2/\xi^2)$ with $\xi \approx 800$, as expected if crystals nucleate anywhere on the lattice while a gas requires one species to take over the whole of it. The gas--gas cut shows the same sequence on both sides: on the $w_A > w_B$ side the $B$ gas falls from 0.94 to 0 and the crystal rises from 0.02 to 0.62 between $L = 128$ and 1024, and on the other side the crystal reaches 0.98. A takeover by $B$ is the fastest outcome (median $\approx 1.7$--$2.2\times10^3$ steps at $L = 128$--256, against $\approx 5$--$8\times10^3$ for $A$) and wins on small lattices; slower outcomes win as the lattice grows, in the order of the attack cycle ($A$ beats $B$, $C$ beats $A$). At $L = 1024$ the gas--crystal boundary separates two crystals, and the gas--gas boundary has dissolved.
+
+\begin{figure*}
+\includegraphics[width=0.85\textwidth]{figs/fig6_cuts.pdf}
+\caption{\label{fig:cuts}Finite-size behaviour of five boundaries at $\alpha = 0.59$. (a) Jump of the order parameter $m$ at the vote line for the three crystal--crystal cuts, against lattice size. (b) Final states on the gas side of the gas--crystal cut ($w_A = 2w_B$), excluding the point on the line. (c) The same on the $w_A > w_B$ side of the gas--gas cut ($w_A = w_B$). Gas: product density below 0.1, labelled by the surviving species; crystal: all other final states, here almost all of the $C$ family. 64 seeds per point for $L \le 512$; 8 at $L = 1024$ in (b) and (c).}
+\end{figure*}
+
+
+% --- added by Claude (2026-12-03): v7.4 phase classification ---
+\subsection{Phase classification under the v7.4 rules}\label{sec:phases}
+
+We have since refined the rules into TriLife~v7.4 and classified its states across the whole triangle. v7.4 keeps the model of Sec.~II with these changes: the pincer needs only $C$ on both sides of $A$ (no freshness condition); attack success is $p_S = w_S/\max(w_A,w_B,w_C)$; a parent next to its own product survives with two to four live neighbours; $B$ next to a surviving $P$ becomes $P$ with probability $\mathrm{ramp}(w_B)=\max[0,(w_B-1/3)/(2/3)]$ (cannibalism), and $P$ survives only with two or three own-family neighbours where $w_B>1/3$; $G$ counts as a live neighbour but not as a parent in births; a product dies with two or more killer neighbours; there is no decay ($\delta=0$). The complete rule is given in Methods (Table~\ref{tab:rules74}). We follow weight trajectories at synchrony $\alpha=0.70$ on $N=512$ tori. Every frame is assigned a phase by a block classifier (Methods): active (non-absorbing) regions, where the rule would still change cells, and static (absorbing) regions, where it would not. The picture that emerges is hierarchical (Fig.~\ref{fig:triangle}): at a corner of the triangle a single family is left and never crystallises; along an edge two families meet and every absorbing crystal forms there; in the interior all three compete.
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=0.9\textwidth]{figs/v74_triangle.png}
+  \caption{The weight triangle as a map of phases. Corners: one family alone. Edges: phases along each edge, in order, from scans of 59 points with 16 seeds each at $\alpha=0.70$, $N=512$, 3000 steps; heavy outlines mark absorbing crystals, two-colour bands two phases mixed, white ticks the birth-vote ties at $1/3$, $1/2$ and $2/3$ of each edge. Interior: most common final state over 16 seeds at each of 4851 grid points (spacing 0.01), $\alpha=0.70$, $N=256$, up to 80\,000 steps (2 seeds and 4000 steps where the 16-seed set has no point); paler hexagons mark points where fewer seeds agree.}
+  \label{fig:triangle}
+\end{figure*}
+
+\emph{Competition rules.} Two cycles organise the interactions. Parents attack forward around the rock--paper--scissors cycle ($A$ eats $B$, $B$ eats $C$, $C$ eats $A$, with success probability $w_S/\max w$). Products act backward: $G$ kills $O$, $O$ kills $P$, $P$ kills $G$ (a product dies with two or more killer neighbours), and each product converts, with probability one, the parent that its own family is eaten by ($G$ turns $C$ into $G$, $O$ turns $B$ into $O$, $P$ turns $A$ into $P$). Reversions ($O$ turning $G$ back into $A$, and so on) run forward, but require a \emph{surviving} product, and at a solid interface the two-neighbour kill usually acts first. Wherever a product is involved, therefore, the backward cycle wins: an $A$ gas eats an $O{+}C$ crystal ($A$ kills $O$), and a $C$ gas touching surviving $G$ turns green.
+
+\subsubsection{One family: the corners}
+
+At each corner only one species can attack, and the run ends as a single-family state within a few hundred steps; none is absorbing.
+At $w=(1,0,0)$, $A$ converts $B$ into $G$ (probability one) and $G$ converts $C$; $G$ peaks at 3.6\% of the lattice near $\tau\approx5$. The last $C$ disappears at $\tau=33$--55 and the last $B$ at $\tau=57$--89. Because $G$ is not a parent in v7.4 and survives only with 1--4 own-family neighbours, it then dies of crowding in the dense $A$ gas: 17 of 64 seeds still hold a few $G$ cells at step 459 (median 4), none from step 945 on. The end state is a pure $A$ Life gas (29.5\% density, 92\% of blocks active).
+The $C$ corner is its mirror image: $C$ pincers $A$ into $O$, $O$ converts $B$, and the $O$ dissolves by crowding (gone from all 64 seeds by step 290), leaving a pure $C$ gas.
+The $B$ corner differs, because only the $B$ family has cannibalism and a liquid product range. $B$ turns $C$ into $P$ and $P$ turns $A$ into $P$; then $B$ next to a surviving $P$ becomes $P$ (probability $\mathrm{ramp}(w_B)=1$), $P$ survives only on 2--3 neighbours, and the emptied cells are reborn $B$ ($P$ counts as a $B$ parent). The result is a steady $B{+}P$ liquid ($B$ 20.2\%, $P$ 22.2\%, $\pm0.15\%$ over 64 seeds, 99.7\% active) whose striped texture looks crystalline but carries no memory: after 100 steps a $P$ cell is still $P$ with probability 0.22, equal to the $P$ density.
+
+\subsubsection{Two families: the edges}
+
+Figure~\ref{fig:edges} shows the three edges. Two regularities hold on all of them. First, every phase boundary lies on a tie of the weighted birth vote: one parent of one species against two of the other ($w=1/3$ and $2/3$ along the edge) or one against one ($w=1/2$). The ties matter during the first $\sim$50 steps, while both species are present, and decide which gas or crystal wins the early race. Second, each edge carries exactly one absorbing crystal, built by the product that converts the species eating its family: a $P{+}B$ crystal near the $A$ corner ($P$ eats $A$), an $O{+}C$ crystal near the $B$ corner ($O$ eats $B$), and a $G$ crystal near the $C$ corner ($G$ eats $C$). Each forms whenever the producing species has any weight up to $1/3$; at the corner itself that weight is zero, no product is made, and the switch to the corner's gas or liquid is discontinuous.
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figs/v74_edges.pdf}
+  \caption{Composition and active area along the three edges after 3000 steps (20\,000 steps for $0.34\le w_B\le0.50$ on the $B$--$C$ edge), averaged over 16 seeds. Dashed lines: birth-vote ties.}
+  \label{fig:edges}
+\end{figure*}
+
+\emph{$A$--$C$ edge ($w_B=0$).} Above $w_A=2/3$ a $C$ parent cannot win a birth even with two parents, and the state is a pure $A$ gas. Between $1/2$ and $2/3$, $C$ survives as small droplets (0.1--0.4\% in 9--14 of 16 seeds) in an $A$ gas while green fragments decay slowly ($G$ 3\% at step 300, 0.2\% at 3000); this phase is not settled by 3000 steps. Between $1/3$ and $1/2$ the $A$ gas is trapped inside a $G$ crystal ($G$ 22--24\%, 35\% active, enclosed in 15--16 of 16 seeds), and below $1/3$ the lattice freezes into a solid $G$ crystal ($G$ 42--44\%, $<4\%$ frozen $A$). Any $w_A>0$ ends in this crystal, ever more slowly as $w_A\to0$; at $w_A=0$ the state is a pure $C$ gas.
+
+\emph{$B$--$C$ edge ($w_A=0$).} The corner is the $B{+}P$ liquid. For $2/3<w_B<1$ an $O{+}C$ crystal with blinking $C$ forms ($O$ 35--38\%); nothing on this edge can kill $O$, whose killers are $A$ and $G$. Between $1/2$ and $2/3$, $B$ and $C$ gases coexist with $O$ crystallites (84\% active). Between $1/3$ and $1/2$ the lattice is first a $C$ gas, which $B$ then invades slowly: by 20\,000 steps it is a pure $B$ gas for $w_B\le0.44$ in 14--16 of 16 seeds. Below $1/3$ it is a pure $C$ gas.
+
+\emph{$A$--$B$ edge ($w_C=0$).} The corner is a pure $A$ gas. For $2/3<w_A<1$ a $P{+}B$ crystal forms ($P$ 38--39\%), with small $B$ gas pockets enclosed within 0.012 of the corner; $P$ can crystallise here because $w_B\le1/3$ keeps its survival range at 1--4. Between $1/2$ and $2/3$ the state is a pure $A$ gas, between $1/3$ and $1/2$ a $B$ gas with a dying $A$ remnant, then a pure $B$ gas, and below $w_A\approx0.18$ the $B{+}P$ liquid grows toward the $B$ corner as cannibalism strengthens.
+
+Table~\ref{tab:states74} sorts the states found so far into absorbing and non-absorbing, pure and coexisting.
+
+\begin{table}
+  \caption{States of the v7.4 rules at $\alpha=0.70$, sorted by type.}
+  \label{tab:states74}
+  \begin{ruledtabular}
+  \begin{tabular}{p{0.27\columnwidth}p{0.63\columnwidth}}
+    Absorbing, pure & $G$ crystal ($A$--$C$ edge); $O{+}C$ crystal ($B$--$C$); $P{+}B$ crystal ($A$--$B$) \\
+    Absorbing, coexisting & six-type and $O{+}G{+}C$ mosaics (interior, $\alpha=0.59$); $B{+}P{+}O{+}C$ crystal \\
+    Non-absorbing, pure & $A$ gas; $C$ gas; $B$ gas; $B{+}P$ liquid \\
+    Non-absorbing, coexisting & $A$ gas with $C$ droplets; $B$ and $C$ gases with $O$ crystallites; gases caged in product crystals ($A$ in $G$, $B$ in $P{+}B$, $C$ in $O{+}C$) \\
+  \end{tabular}
+  \end{ruledtabular}
+\end{table}
+
+\subsubsection{Three families: the interior at fixed weights}
+
+The interior of Fig.~\ref{fig:triangle} comes from runs at fixed weights started from random grids, classified by their last frame. Crystals fill the lower half, where $C$ is heavy: $O{+}C$ toward the $B$ corner, $O{+}G$ (with some $C$ or $A$) across the middle of the $B$--$C$ side, and $G$ toward the $C$ corner. A pure $A$ gas holds a wedge that runs in from the $A$--$B$ edge, and an $A$ gas caged in $G$ or $O{+}G$ walls forms a band across the middle and up the $A$--$C$ side; the cages are permanent, since nothing next to them can kill the walls. The $P{+}B$ crystal of the $A$--$B$ edge extends deep into the interior from the $A$ corner, and crystals holding all three products occupy a strip where the $P{+}B$, $A$-gas and $O{+}G$ regions meet. Of 4851 interior points, 60 have fewer than half of their seeds agreeing; they lie on these boundaries. 5321 of the 16-seed runs (at 1068 points, mostly with $w_B>1/3$) were still changing at 80\,000 steps and are classified by their last frame.
+
+The surprise is a pure $B$ gas along the $A$--$C$ side, at $w_B$ as small as 0.05, where the edge itself ($w_B=0$) is $A$ gas. There a $P{+}B$ crystal forms first, since $P$ converts $A$ with probability one whatever $w_B$ is; it melts by about 12\,000 steps and leaves $B$ alone (at $w=(0.6,0.05,0.35)$, $(0.5,0.1,0.4)$ and $(0.45,0.15,0.4)$ the 4000-step frames show $B$ gas with $P{+}B$ walls, the 25\,000-step frames pure $B$). On the edge no $B$ is made, so the switch at $w_B\to0$ is discontinuous, as at the corners.
+
+\subsubsection{Three families: crystal melting, sublimation and conversion fronts}
+
+Interior trajectories are path-dependent. We follow one 35-segment weight path (taken from the interactive application, browser engine, $\alpha=0.70$, $N=512$) from two random starting grids. In both, the first segment, $w=(0.278,0.462,0.260)$, builds an $O{+}C$ crystal with $C$ and $B$ gases (about 55\% of blocks active), and a quick sequence of weight changes closes the crystal in (26--32\% active, $B$ extinct). During the long segment at $w=(0.385,0.488,0.127)$ the crystal melts: between $\tau=98$ and 420, $A$ grows from 6\% to 29\%, $O$ falls from 22\% to 1.2\%, the active area rises from 26\% to 89\%, and 265 separate gas pockets merge into 6.
+
+The remaining $O$ islands then \emph{sublimate} (Fig.~\ref{fig:melt}). An $A$ gas kills surface $O$ cells (two $A$ neighbours suffice), and empty cells next to two $O$ are born $C$, since $O$ counts as a $C$ parent and $2w_C>w_A$; each melting island therefore emits a $C$ vapour. In one run (seed 8) the number of $O$ islands falls from 50 to 13 and $O$ cover from 1.9\% to 0.4\% between $\tau=417$ and 6000, while the fraction of $C$ within three cells of an island drops from 97\% to 7\%. Islands with a rind of $G$ survive (10 of the 13 left), because the $A$ gas cannot kill $G$. In the other run (seed 17) the last segment starts with less $G$ (0.9\% against 2.4\%), every $O$ island melts, and only $A$ gas and $G$ remain at $\tau=6000$.
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=0.95\textwidth]{figs/v74_melt.png}
+  \caption{Sublimation of a pure $O$ island ($64\times64$ cells) in an $A$ gas, $\tau=417$ to 1468: the island ($O$, orange) shrinks from the surface while the $C$ born around it (red) spreads as a vapour.}
+  \label{fig:melt}
+\end{figure*}
+
+\emph{Conversion front.} In seed 17 the last large $C$ gas region (10\,859 cells, 31\% filled) touches a small $G$ crystal at step 4405 ($\tau=3083.5$), and the whole region turns green (Fig.~\ref{fig:front}). Recording every step shows a single nucleus: the first new $G$ appears 7 steps after contact, and until step 4465 all new $G$ forms one connected cluster. Since a $C$ next to surviving $G$ converts at its next update with certainty, the front can advance at most one cell per update, i.e.\ $\alpha=0.7$ cells per step (one cell per unit $\tau$). The fastest directions run at this limit (0.71 cells per step); the median direction runs at 0.47 cells per step, where the front waits for $C$ to appear next to it in the dilute gas. Up to $t\approx100$ steps after contact the converted area grows as $t^2$ ($0.12$--$0.16\,t^2$ cells), as for a front of constant speed; the front slows while passing a narrow neck of the region ($t\approx80$--140) and speeds up again beyond it. The $C$ count falls from 3400 to 415 by $t=220$, and the 5900 new $G$ cells fill 54\% of the region, denser than the gas they replace. The spread of front radii across directions grows from 1.5 to 29 cells, mostly set by the region's shape; a single confined front is too short to extract a roughening exponent.
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=0.9\textwidth]{figs/v74_front.pdf}
+  \caption{Conversion of a $C$ gas region into $G$ crystal from a single contact (path run, seed 17, steps 4405--4640). (a) Step at which each cell turned $G$ (dark early, light late); circle: the nucleus. (b) Front radius from the nucleus against steps since contact; dashed: the upper bound $\alpha$ cells per step.}
+  \label{fig:front}
+\end{figure*}
+
+\emph{Path dependence.} Which end state a trajectory reaches can hinge on a handful of cells. In weight quenches at $\alpha=0.59$, runs that carried a few $G$ cells into the final weights ended as $A$ gas in $G$ walls and runs without them as (or on the way to) a pure $C$ gas (16 of 16 seeds sorted this way), while runs started directly at the final weights all froze into an $O{+}C$ crystal; at the triangle's centre, a trace of $B$ instead led one run back to a frozen $B{+}P{+}O{+}C$ crystal.
+\subsubsection{Three families: from a trapped crystal to a cycle of phases}
+
+We follow one line near the $C$ corner, written in attack probabilities $p_S=w_S/\max w$: $p_C=1$ and $(p_A,p_B)$ from $(0.25,0.05)$ (end~1, $w=(0.192,0.038,0.769)$) to $(0.16,0.18)$ (end~2, $w=(0.119,0.134,0.746)$), at $\alpha=0.70$ on lattices from $L=128$ to $2048$ (32, 32, 32, 16 and 8 seeds), capped at 20\,000 steps. To follow phases in time, every snapshot is cut into $8\times8$ blocks, classified as in Methods, and folded into four phases: $A$ gas (active blocks dominated by $A$), $B$ gas (active, $B$ or $P$), $C$ gas (active, $C$ or $O$) and $G$ crystal (static, $G$). For each phase we record its area fraction and its domains, 8-connected on the torus.
+
+At both ends the random start turns into a $C$ gas within a few steps, and the $C$ gas is converted into a $G$ crystal that covers 99\% of the lattice by step 100. At end~1 that is the final state at every size (Fig.~\ref{fig:cycle}a). $B$ is extinct within a few steps and no run of any size grows a $B$ gas (0 of 120); the $A$ gas survives only in pockets inside the crystal, about 7 per $10^4$ blocks at every $L$, holding 0.3\% of the area. The largest pocket grows only with the number of pockets (from 1 block at $L=128$ to 15 at $L=2048$), so its share of the lattice falls and no pocket spans it: these are trapped droplets, not a phase.
+
+At end~2 a trace of $B$ survives inside the crystal and $B$ gas nucleates at step $\approx150$, with 27--29 nuclei per $10^4$ blocks at every $L\ge256$ (Table~\ref{tab:line74}). This density accounts for the smallest lattice: at $L=128$ (256 blocks) the expected number of nuclei is 0.7, so independent nucleation gives $B$ gas in $1-e^{-0.7}\approx50\%$ of runs, against 44\% observed. The $B$ gas then eats the crystal (Fig.~\ref{fig:cycle}c): the $G$ area falls from 0.99 to 0.08 by step $\approx2200$, with almost no $C$ present. From step $\approx2000$ a $C$ gas appears, and the $G$ crystal recovers beside it to $0.17\pm0.04$ of the area, since $G$ can grow only by converting $C$. All four phases coexist between steps $\approx1400$ and $\approx5000$. The $A$ gas then disappears as a metastable phase: its domains vanish one at a time without growing (127, 32, 4 and 0.1 per $10^4$ blocks over steps 1--2k, 2--4k, 4--8k and 8--20k, with a mean size of 5--8 blocks throughout). What remains is $B$ gas, $G$ crystal and $C$ gas, with area fractions 0.68, 0.17 and 0.055 at both $L=1024$ and $L=2048$. On lattices of $L\le256$ every run collapses to a single phase within 20\,000 steps; at $L=1024$ and 2048 none does.
+
+\begin{table}
+  \caption{Size dependence at the two ends of the line $p_C=1$, $\alpha=0.70$. Stopped: runs that froze, went quiet or became one species before 20\,000 steps. $B$ emerges: runs in which $B$ gas covers over 5\% of the lattice after step 100. Nuclei: $B$-gas domains per $10^4$ blocks at the first frame with $B$ gas. Late areas: mean over steps 5000--20\,000 and over all runs, stopped runs at their final state.}
+  \label{tab:line74}
+  \footnotesize\setlength{\tabcolsep}{2.5pt}
+  \begin{ruledtabular}
+  \begin{tabular}{rrrrrrccc}
+  End & $L$ & Runs & Stopped & $B$ & Nuclei & \multicolumn{3}{c}{Late area} \\
+   & & & & emerges & & $B$ gas & $G$ & $C$ gas \\
+  \hline
+  1 & 128 & 32 & 25 & 0\% & -- & 0.00 & 0.99 & 0.000 \\
+  1 & 256 & 32 & 17 & 0\% & -- & 0.00 & 0.99 & 0.000 \\
+  1 & 512 & 32 & 18 & 0\% & -- & 0.00 & 0.99 & 0.000 \\
+  1 & 1024 & 16 & 4 & 0\% & -- & 0.00 & 0.99 & 0.000 \\
+  1 & 2048 & 8 & 0 & 0\% & -- & 0.00 & 0.99 & 0.000 \\
+  2 & 128 & 32 & 32 & 44\% & 39 & 0.40 & 0.56 & 0.000 \\
+  2 & 256 & 32 & 32 & 100\% & 29 & 0.85 & 0.02 & 0.042 \\
+  2 & 512 & 32 & 14 & 100\% & 28 & 0.76 & 0.10 & 0.053 \\
+  2 & 1024 & 16 & 0 & 100\% & 28 & 0.68 & 0.18 & 0.054 \\
+  2 & 2048 & 8 & 0 & 100\% & 27 & 0.68 & 0.17 & 0.056 \\
+  \end{tabular}
+  \end{ruledtabular}
+\end{table}
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figs/v74_cycle.pdf}
+  \caption{The line $p_C=1$ at $\alpha=0.70$. (a), (b) The same $512\times512$ window of a $2048\times2048$ lattice at step 20\,000, seed 0: (a) end~1, a $G$ crystal with trapped $A$ gas pockets; (b) end~2, $B$ gas with $G$ islands and $C$ gas on their leading edges. (c) End~2, $L=1024$: area fractions of the phases against steps (mean of four seeds; block classification).}
+  \label{fig:cycle}
+\end{figure*}
+
+\emph{A cycle of phases.} The three-phase state is not stationary. Measured block by block ($L=1024$, steps 10\,000--12\,000), a $C$-gas block next to the $G$ crystal is $G$ fifty steps later with probability 0.79 (the reverse, 0.004); a $G$ block next to $B$ gas is $B$ with probability 0.61 (reverse 0.06); and a $B$ block next to $C$ gas is $C$ with probability 0.27 (reverse 0.08). $G$ advances into $C$, $C$ into $B$ and $B$ into $G$: rock--paper--scissors among whole phases. Two links are single rules, since $C$ next to a surviving $G$ becomes $G$ with probability one and $B$ and $P$ kill $G$ at two or more neighbours; the third is presumably the weighted birth vote ($w_C\approx0.75$ against $w_B\approx0.13$), which we have not checked. The $A$ gas loses on every border it has (to $B$ at 0.17 against 0.09, to $C$ at 0.36 against 0). The crystal itself moves: half of its $G$ blocks are gone within about 100 steps, while its total area holds. In the frames the phases lie in layers, $C$ gas on the leading edge of a $G$ island and $B$ gas on its other side (Fig.~\ref{fig:cycle}b). Cyclic dominance also explains the size dependence: on a small lattice the cycle loses a member by chance, after which it is broken and one phase takes over.
+
+\begin{table}
+  \caption{Front speeds at end~2 ($L=1024$, one lattice, frames every 10 steps over steps 10\,000--11\,000). Each cell is labelled by the phase dominating a $9\times9$ window (range: $9\times9$ and $15\times15$); speed = cells taken over per unit length of border per step, forward minus backward, at 10-step gaps. Flux = speed $\times$ border length ($9\times9$ window).}
+  \label{tab:fronts74}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{ruledtabular}
+  \begin{tabular}{lccc}
+  Front & Speed & Border & Flux \\
+   & (cells/step) & (edges) & (cells/step) \\
+  \hline
+  $G$ into $C$ gas & 0.39--0.44 & 3\,100 & 1\,185 \\
+  $C$ gas into $B$ gas & 0.19--0.22 & 5\,800 & 1\,121 \\
+  $B$ gas into $G$ & 0.06 & 19\,500 & 1\,207 \\
+  \end{tabular}
+  \end{ruledtabular}
+\end{table}
+
+\emph{Front speeds.} Table~\ref{tab:fronts74} gives the speed of each front. The $G$ front moves at 0.39--0.44 cells per step, close to the conversion front of Fig.~\ref{fig:front} (median 0.47, limit $\alpha=0.7$ cells per step); the $C$ front at about half that; the $B$ front into $G$ at 0.06. The three fluxes agree within 7\%: each phase gains about as much as it loses. $G$ gains on a short, fast front facing $C$ and loses on a long, slow border facing $B$, two thirds of its perimeter. Since $G$ outruns $C$ by about 0.2 cells per step and the $C$ gas forms bands about 14 cells thick ($C$ area over its border with $B$), $G$ eats through a band in about 70 steps, which keeps the $C$ gas thin. The combined $G$ and $C$ area is not conserved: changes in the two are anticorrelated ($-0.34$ to $-0.58$ per seed), but their sum fluctuates as much as $G$ alone (standard deviation 0.04--0.05 about 0.22--0.25).
+
+Along this line the state therefore changes from a static crystal holding trapped droplets to a self-sustaining cycle of three phases. $B$ is the member missing at end~1: without it $G$ has no predator and the cycle cannot close. Where along the line nucleation of $B$ stops, and whether it stops sharply, remains to be measured.
+
+% TODO (Claude): Ising-like ordering still to add.
+% --- end of added section ---
+
+%===============================================================================
+\section{Discussion}
+
+The two phases of TriLife~v5.1 have direct analogues in condensed matter. The crystal is a dense, static, compositionally ordered state built from stripes of product cells and their parents, with domains of different orientation, like a polycrystal quenched from a melt. Its products act as the binding agent. A product survives only with a moderate number of same-family neighbours and few enemies, and it converts or reverts the species around it, so a crowded lattice locks into configurations in which every product is satisfied and every species cell is shielded. The gas is the opposite: a dilute state of a single species whose own dynamics, asynchronous Life below its critical $\alpha_c \approx 0.91$, never stops. Its density and activity are the same in every run, as for a thermodynamic phase, and they are those of the asynchronous Life active state. The transition between them is non-absorbing to absorbing in the sense of nonequilibrium statistical mechanics~\cite{Hinrichsen2000}. Unlike the continuous DP transition of asynchronous Life, it is discontinuous, with jumps of all macroscopic observables and with coexistence of the two phases at the same control parameters. In this respect it resembles freezing, or the jamming of a dense system~\cite{LiuNagel1998}, more than the critical arrest of Life itself.
+
+How much of this phase diagram is emergent? Two answers coexist. Most phase boundaries sit on the vote lines, where the rule itself changes discontinuously. Even there, the change is microscopic: one tie-break for one of ten parent compositions, affecting a small fraction of births. That this switch decides between a crystal and a gas is a collective effect, and the crystal and gas themselves are properties of the dynamics, not of the rule. Other boundaries follow no rule change at all, and in coexistence regions the weights do not determine the phase. The interpretation suggested by these observations is that the gas, once a single species has won, is self-sustaining. The crystal requires all three families to persist long enough for products to nucleate a stable network. Small changes in the birth tie-breaks shift the race between takeover by one species and crystallization, and in the coexistence regions the race is decided within the first few hundred updates per cell (Fig.~\ref{fig:coexist}). The two phases are absorbing in different senses. The crystal is absorbing in its configuration; the gas is absorbing in its composition, since a lattice of one species can never again form products, while its configuration fluctuates forever. The transition between them is a competition between these two traps.
+
+The symmetry analysis of Sec.~\ref{sec:symmetry} gives a direct reading of the phase diagram. The map of Fig.~\ref{fig:map} is visibly not invariant under rotation: the gas band at small $w_C$ along the $A$--$B$ edge has no counterpart at small $w_A$ or small $w_B$. Because the pincer is the only term that breaks the cyclic symmetry, every difference between a weight point and its two rotated images, $\sigma\mathbf{w}$ and $\sigma^2\mathbf{w}$, is an effect of the pincer, and comparing the map with its own rotations measures that effect point by point without further simulation. In the language of phase transitions, the pincer acts as a symmetry-breaking field on the composition order parameter $m = \rho_{A+G} + \omega\,\rho_{B+P} + \omega^2\rho_{C+O}$, with $\omega = e^{2\pi i/3}$. In a cyclic model, phases related by rotation would be equivalent, and at the centre of the simplex the family that takes over would be chosen by chance; the field makes these phases inequivalent, moves their boundaries and biases the race between them. The direction of the cycle also shows in the finite-size cuts, where the slower outcomes win in the order of the attack cycle. Since the model has no mirror symmetry, its closest equilibrium analogue is a chiral three-state clock model rather than the three-state Potts model; we use the analogy only as a guide, as the dynamics is far from equilibrium. A cyclic variant with a counting attack for $C$, and variants in which family-specific terms are restored one at a time, would separate the contribution of each term to the phase diagram.
+
+Several questions remain open. The finite-size cuts answer part of the question of which boundaries are thermodynamic. Those between crystals sharpen into steps on the rule lines; those involving the gas move with lattice size, because the gas wins a race that a larger lattice gives crystal nucleation more chances to lose. Where the crystal fails to nucleate in time on a $256\times256$ lattice, it nucleates on a $1024\times1024$ one. Whether a gas region survives at any weight in the limit of infinite size, and how the coexistence regions found at $L = 256$ shift, remain open. Crystallization can also be slow. In the interior gas wedge around $\mathbf{w} \approx (0.2, 0.5, 0.3)$, 70 points rerun with 32 seeds and a cap of $1.5\times10^4$~steps crystallize in 35\% of runs, and nearly half of those crystallize after 3000 steps (5\% of them after 12\,000). Of the runs still active at the cap, 89\% are single-species monocultures, which can never crystallize, and 11\% still hold all three families at low density, which can. The slow tail is therefore set by how long minority families survive inside the gas, and its asymptotic crystal fraction lies between 0.35 and 0.42. The crystal's residual activity at grain boundaries invites a coarsening analysis, and the emergent edges invite measurements of interface properties. The model is simple enough to be explored interactively in a browser, and the GPU engine used here makes such studies inexpensive.
+
+%===============================================================================
+\section{Methods}
+
+\paragraph{Simulation.} The model was implemented as a two-pass compute kernel (product flags, then proposals) on the GPU with \texttt{wgpu} and, independently, on the CPU, one byte per cell. All randomness comes from the counter-based Philox4x32-10 generator~\cite{Salmon2011}, called once per cell and step with counter (cell, step) and a per-run key. Its four 32-bit outputs decide the update ($r_0 < \alpha\,2^{32}$), a three-way tie ($\lfloor 3r_1/2^{32}\rfloor$), an attack ($r_2 < p_S\,2^{32}$) and the choice between two applicable conversions. CPU and GPU trajectories are bit-identical. As a further check, the original JavaScript implementation of the rules was run headless, and mean type densities at three times agreed with the engine within statistical error at four parameter points (400 runs per side; the point with the largest initial deviation was repeated with 1600 runs per side, after which no deviation exceeded $1.7\sigma$). With a single species the engine reproduces synchronous Life exactly.
+
+\paragraph{Initial conditions.} Each cell is live with probability 0.4, with species $A$, $B$, $C$ equally likely, and empty otherwise. A run with seed $s$ uses the same initial lattice and random numbers at every weight point and $\alpha$ (common random numbers), so differences between points are due to the rule alone.
+
+\paragraph{Settling criterion.} In the dense map a run is stopped when at most 10\% of its cells differ between configurations 100 steps apart ($\approx 59$ updates per cell at $\alpha = 0.59$). It is also stopped when no cell can change ($\chi = 0$), or at a cap of 6000 steps ($\tau = 3540$; 8000 steps for the many-seed runs). Unstable cells are counted deterministically: a cell is unstable if some outcome of the random draws would change it.
+
+\paragraph{Data sets.} The $\alpha$ sweep used a 20-division simplex grid (231 points), 15 values of $\alpha$ between 0.3 and 1 plus 0.58--0.62, eight seeds and $\tau = 4000$, with $L = 256$. The dense map at $\alpha = 0.59$ used a 100-division grid (5151 points, two seeds). A refinement added 4752 points of a 400-division grid within an $\ell_1$ distance 0.02 of boundaries that cross no vote line. A further 551 points, where the final mean colour of the lattice differed most between the two seeds, were rerun with 32 additional seeds. The finite-size cuts used $L = 128$, 256, 512 and 1024 with a cap of $6\times10^4$ steps. They added one stop rule: a run ends once it is a monoculture, with at most one species and no products, since from then on it evolves as plain asynchronous Life and can no longer form products.
+
+\paragraph{Observables.} Densities of all six types, the unstable fraction $\chi$, and the fraction of cells changed per step were recorded every step. In the final frame we computed computable information densities~\cite{Martiniani2019}. These were an LZ77 parsing~\cite{ZivLempel1977} of a Hilbert-curve scan and adaptive Krichevsky--Trofimov~\cite{KrichevskyTrofimov1981} context models with 4 and 12 causal neighbours, each normalized by its value for uniform random 7-symbol images of the same size.
+
+% --- added by Claude (2026-12-03) ---
+\paragraph{Update rules (v7.4).}\label{sec:rules74}
+
+We distinguish two outcomes of an interaction. A cell is \emph{eaten} when it changes family: it stays live and becomes the product of the eater. A cell is \emph{killed} when it becomes empty. In v7.4 only products are killed; a species cell dies only by the Life rule (or by decay, which is switched off, $\delta=0$, in all runs reported here). As in Sec.~II, a step has three stages: product flags are computed from the configuration at the start of the step, every cell computes a proposal from that same configuration, and each cell adopts its proposal with probability $\alpha$. All interactions are listed in Table~\ref{tab:rules74}.
+
+\emph{Product flags.} A product $X$ with parent $S$ is \emph{surviving} if it has $1\le n_S+n_X\le 4$ own-family neighbours (for $P$, $2\le n_B+n_P\le 3$ wherever $w_B>1/3$, which keeps $P$ liquid) and fewer than two neighbours among its killers: $\{A,G\}$ for $O$, $\{C,O\}$ for $P$, $\{B,P\}$ for $G$.
+
+\emph{Empty cell.} A cell with exactly three live neighbours (products included) gets a birth. $O$ and $P$ vote as $C$ and $B$; $G$ counts towards the three but does not vote, and three $G$ neighbours give no birth. Type $T$ scores $n_T w_T$, the highest score wins, ties are broken uniformly at random, and if every score is zero the majority rule applies. Only $A$, $B$ or $C$ is born.
+
+\emph{Species cell $S$.} (i) An $A$ cell decays to empty with probability $\delta[1-\mathrm{ramp}(w_A)]$, with $\mathrm{ramp}(w)=\min\{1,\max[0,(w-1/3)/(2/3)]\}$; this overrides everything else. (ii) The Life proposal is survival with two or three live neighbours, or two to four if at least one neighbour is the cell's own product, and death otherwise. (iii) Every applicable eating move is collected, each with its own random draw: attacks, conversions and, for $B$, cannibalism (Table~\ref{tab:rules74}). Only species cells count as attackers, so $G$, $P$ and $O$ neighbours do not count towards the three required. The pincer needs $C$ on both opposite neighbours along one of the four axes through the cell (vertical, horizontal, two diagonals), with no freshness condition. If at least one move applies, one is chosen uniformly and replaces the Life proposal.
+
+\emph{Product cell $X$.} If a neighbour is a surviving product of its reverting type, $X$ returns to its parent species. Otherwise it stays if it is surviving and is killed (becomes empty) if not. Products ignore the Life rule.
+
+The two cycles run in opposite directions. Species eat forward, $A\to B\to C\to A$, with probability $p_S=w_S/\max(\mathbf w)$, so even an extinct species' weight sets the attack strength of the others through $\max(\mathbf w)$. A product eats the predator of its parent with probability one ($G$, made by $A$, eats $C$), and is killed by the prey family of its parent ($G$ by $B$ and $P$). It follows that on the $A$--$B$ edge, where $C$ is absent, $B$ has no way to make the product $P$ (only $B$ attacking $C$, or cannibalism of $B$, produces $P$, and surviving $G$ reverts $P$ to $B$), so nothing eats $A$ while $A$ eats $B$ with probability $p_A$.
+
+\begin{table*}
+\caption{Interactions in TriLife v7.4. ``Surviving'' refers to the product flag computed from the configuration at the start of the step. Neighbours are the eight Moore neighbours; $p_S=w_S/\max(w_A,w_B,w_C)$.}
+\label{tab:rules74}
+\begin{ruledtabular}
+\begin{tabular}{llllll}
+Kind & Actor & Target & Condition on the target cell & Probability & Result \\
+\hline
+Attack (eat) & $A$ & $B$ & at least 3 $A$ neighbours & $p_A$ & $B\to G$ \\
+Attack (eat) & $B$ & $C$ & at least 3 $B$ neighbours & $p_B$ & $C\to P$ \\
+Attack (eat) & $C$ & $A$ & $C$ on both sides along one axis (pincer) & $p_C$ & $A\to O$ \\
+Conversion (eat) & surviving $P$ & $A$ & adjacent & 1 & $A\to P$ \\
+Conversion (eat) & surviving $O$ & $B$ & adjacent & 1 & $B\to O$ \\
+Conversion (eat) & surviving $G$ & $C$ & adjacent & 1 & $C\to G$ \\
+Cannibalism (eat) & surviving $P$ & $B$ & adjacent & $\mathrm{ramp}(w_B)$ & $B\to P$ \\
+Kill & $A$, $G$ & $O$ & at least 2 killer neighbours & 1 & $O\to$ empty \\
+Kill & $C$, $O$ & $P$ & at least 2 killer neighbours & 1 & $P\to$ empty \\
+Kill & $B$, $P$ & $G$ & at least 2 killer neighbours & 1 & $G\to$ empty \\
+Reversion & surviving $O$ & $G$ & adjacent & 1 & $G\to A$ \\
+Reversion & surviving $G$ & $P$ & adjacent & 1 & $P\to B$ \\
+Reversion & surviving $P$ & $O$ & adjacent & 1 & $O\to C$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+\paragraph{Phase identification (v7.4).}\label{sec:phaseid}
+
+A frame is classified from the rule itself rather than from a chosen order parameter. For every cell we evaluate, under the weights in force when the frame was taken, whether the v7.4 update would change it if selected (an \emph{unstable} cell). The lattice is divided into $8\times8$ blocks, and a block is \emph{active} if at least 10\% of its cells are unstable; all other blocks are \emph{static}. A frame is static if less than 2\% of its area is active, active if more than 95\% is, and coexisting otherwise. Active blocks are joined into regions (eight-neighbour connectivity, periodic boundaries); a frame is \emph{enclosed} if no active region wraps around the torus. Each region is labelled by its dominant cell types (types holding at least 10\% of the live cells of the active blocks, or 15\% of a region), giving labels such as \texttt{active[A] enclosed in static[G+A]}.
+
+The fraction of active blocks, $\rho_b$, serves as a coarse order parameter for absorbing transitions; we also record the unstable fraction outside active blocks (flicker) and inside them. For figures, connected active regions of one dominant type are outlined in that type's colour; a lone block whose type differs from all its active neighbours is assigned to their majority type.
+
+\paragraph{Trajectories and stop rules (v7.4).}
+
+Edge and corner scans use the GPU implementation (\texttt{lifecid}, validated cell for cell against the CPU reference) with 16 or 64 seeds per point, $\alpha=0.70$, $N=512$, and up to 3000 steps (20\,000 for slow points). A run stops early when it is frozen (no unstable cell), when it has a single species and no products, or when a weight schedule finishes; frozen and quiet stops are held until the last scheduled weight change. Weight schedules move a run through a sequence of points, each held for a number of steps drawn per seed from a uniform interval, so that runs sharing a seed share their noise and differ only by the schedule.
+
+Path trajectories use a headless runner of the browser application's rules with checkpoints; rerunning from a fresh start with the same seed reproduces a run exactly (we verified this on every row of the density series), which allowed us to re-record the conversion front of Sec.~\ref{sec:phases} at every simulation step. Front speeds are measured from the step at which each cell first becomes $G$: per $10^\circ$ sector about the nucleus, the distance of the earliest-converted cells in each shell is regressed on time.
+
+For long runs in which a gas is sealed inside product walls, we additionally stop a run once, at 100 consecutive checks 100 steps apart, every changed cell has only its own family among its eight neighbours and the moving blocks stay inside the zone where the streak began; on 200 test runs this stopped 45\% of the still-moving runs, none of which changed its family densities by more than 2\% afterwards.
+% --- end of added methods ---
+
+%===============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{Gardner1970} M. Gardner, Sci. Am. \textbf{223}(4), 120 (1970).
+\bibitem{SchulmanSeiden1978} L. S. Schulman and P. E. Seiden, J. Stat. Phys. \textbf{19}, 293 (1978).
+\bibitem{BakChenCreutz1989} P. Bak, K. Chen, and M. Creutz, Nature \textbf{342}, 780 (1989).
+\bibitem{BlokBergersen1999} H. J. Blok and B. Bergersen, Phys. Rev. E \textbf{59}, 3876 (1999).
+\bibitem{FatesMorvan2005} N. Fat\`es and M. Morvan, Complex Syst. \textbf{16}, 1 (2005).
+\bibitem{Hinrichsen2000} H. Hinrichsen, Adv. Phys. \textbf{49}, 815 (2000).
+\bibitem{HenkelBook2008} M. Henkel, H. Hinrichsen, and S. L\"ubeck, \emph{Non-Equilibrium Phase Transitions, Vol.~1: Absorbing Phase Transitions} (Springer, Dordrecht, 2008).
+\bibitem{Lubeck2004} S. L\"ubeck, Int. J. Mod. Phys. B \textbf{18}, 3977 (2004).
+\bibitem{Corte2008} L. Cort\'e, P. M. Chaikin, J. P. Gollub, and D. J. Pine, Nat. Phys. \textbf{4}, 420 (2008).
+\bibitem{Frachebourg1996} L. Frachebourg, P. L. Krapivsky, and E. Ben-Naim, Phys. Rev. E \textbf{54}, 6186 (1996).
+\bibitem{Kerr2002} B. Kerr, M. A. Riley, M. W. Feldman, and B. J. M. Bohannan, Nature \textbf{418}, 171 (2002).
+\bibitem{Reichenbach2007} T. Reichenbach, M. Mobilia, and E. Frey, Nature \textbf{448}, 1046 (2007).
+\bibitem{SzaboFath2007} G. Szab\'o and G. F\'ath, Phys. Rep. \textbf{446}, 97 (2007).
+\bibitem{LiuNagel1998} A. J. Liu and S. R. Nagel, Nature \textbf{396}, 21 (1998).
+\bibitem{Salmon2011} J. K. Salmon, M. A. Moraes, R. O. Dror, and D. E. Shaw, in \emph{Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis (SC '11)} (ACM, New York, 2011), p.~16.
+\bibitem{Martiniani2019} S. Martiniani, P. M. Chaikin, and D. Levine, Phys. Rev. X \textbf{9}, 011031 (2019).
+\bibitem{ZivLempel1977} J. Ziv and A. Lempel, IEEE Trans. Inf. Theory \textbf{23}, 337 (1977).
+\bibitem{KrichevskyTrofimov1981} R. E. Krichevsky and V. K. Trofimov, IEEE Trans. Inf. Theory \textbf{27}, 199 (1981).
+
+\end{thebibliography}
+
+\end{document}

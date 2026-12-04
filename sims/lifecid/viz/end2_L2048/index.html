@@ -1,0 +1,57 @@
+<title>TriLife v7.4 end-2 at L 2048</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research note in the v7.4 page family
+   IDEA a lab result sheet: the activity traces first, then the boards they come from
+   PICTURE activity of all 48 runs against time beside steady activity against alpha
+   COLOUR white / night ground, ink; species in app colours
+   TYPE Inter Tight 600 + Inter
+   LAYOUT title and finding, figure across the width, frames in a row, notes; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#d5dbe0,#363d43)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:600 clamp(28px,3.6vw,42px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;max-width:30ch}
+h2{font:600 20px/1.25 "Inter Tight",Inter,sans-serif;margin:26px 0 6px}
+p{margin:0 0 12px;max-width:84ch}
+.scroll{overflow-x:auto}
+figure{margin:16px 0 0}.wide img{display:block;width:100%;min-width:760px;background:#fff;border:1px solid var(--rule);border-radius:4px}
+figcaption{font-size:14px;color:var(--ink2);margin-top:6px}
+.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+.shots img{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px;background:#f6f7f9}
+.shots img+img{margin-top:6px}
+@media(max-width:820px){.shots{grid-template-columns:1fr 1fr}}
+table{border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{padding:5px 10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{border-bottom:1.5px solid var(--ink);vertical-align:bottom}th:first-child,td:first-child{text-align:left}
+</style>
+<div class="band">
+<h1>On a 2048 board the end-2 gas does not die anywhere between α = 0.990 and 1: 46 of 48 runs hold a steady A gas</h1>
+<p>v7.4, decay 0, w = (0.1180, 0.1341, 0.7480), usual even A/B/C start (density 0.4), L = 2048, 100,000 steps, 8 seeds at each of α = 1.000, 0.999, 0.9975, 0.995, 0.9925, 0.990. Same stop rules as the L = 512 end-2 sweep.</p>
+<div class="scroll wide"><figure><img src="activity.png" alt="Left: activity of all 48 runs against step, log scale: a dip near step 100, a bump near 600, a second rise at 2,000-5,000 steps, then flat at 0.073-0.082 to step 100,000; two runs instead fade. Right: steady activity against alpha, falling gently from 0.080 at alpha 1 to 0.073 at 0.990"><figcaption>Left: changed cells per cell per step for every run. Right: mean over the last 20,000 steps; grey dots are single runs, blue the mean of the runs still active (± standard error).</figcaption></figure></div>
+<h2>What happens</h2>
+<p><b>Every run goes through the same two stages.</b> Activity falls to about 0.005 by step 100, has a first bump near step 600, and then, between steps 2,000 and 5,000, a second rise as an A gas takes over the board. After about step 8,000 it is flat to the cap: no decay at all over the last 90,000 steps. C is gone entirely; the board is an A gas (about 11% of cells A) wrapped around static G and A pieces (about 6% G), with about one third of the 8 × 8 blocks active.</p>
+<p><b>Activity only drifts with α.</b> The steady activity falls smoothly from 0.0799 at α = 1 to 0.0731 at α = 0.990, about 9%. There is no sign of a critical point in this window: a critical point would show activity decaying as a power law in time, and these runs are flat.</p>
+<p><b>Is it really a gas?</b> The burst of 20 frames over the last ~100 steps of every active run gives spread R = 4.0–4.3 and a repeat share of 0.06–0.07: the changed cells keep moving to new places, as in the gas of the L = 512 runs (R 4–6), not as oscillators (R ≈ 1.4).</p>
+<p><b>Two runs took the other branch.</b> Seed 6 at α = 0.999 and seed 3 at α = 0.990 miss the A takeover: B wins instead and the board ends almost all B (2–3% of cells) with a few A. Seed 3 met the quiet stop at step 12,400; seed 6 is still flickering at 0.011 at the cap. Both are B-Life debris, which dies above plain Life's α<sub>c</sub> = 0.910.</p>
+<div class="scroll"><table><thead><tr><th>α</th><th>runs active at 100,000</th><th>steady activity</th><th>spread R (median)</th></tr></thead><tbody>
+<tr><td>1.000</td><td>8 / 8</td><td>0.0799 ± 0.0004</td><td>4.0</td></tr>
+<tr><td>0.999</td><td>7 / 8</td><td>0.0793 ± 0.0004</td><td>4.1</td></tr>
+<tr><td>0.9975</td><td>8 / 8</td><td>0.0782 ± 0.0002</td><td>4.1</td></tr>
+<tr><td>0.995</td><td>8 / 8</td><td>0.0773 ± 0.0003</td><td>4.1</td></tr>
+<tr><td>0.9925</td><td>8 / 8</td><td>0.0751 ± 0.0003</td><td>4.2</td></tr>
+<tr><td>0.990</td><td>7 / 8</td><td>0.0731 ± 0.0005</td><td>4.2</td></tr></tbody></table></div>
+<h2>Boards at the end</h2>
+<div class="shots">
+<figure><img src="a1.0_s0_t100000.png" alt="Whole board, alpha 1, seed 0"><img src="a1.0_s0_t100000_crop.png" alt="Crop"><figcaption>α = 1.000, seed 0, step 100,000: A gas (yellow) around G crystal pieces (green).</figcaption></figure>
+<figure><img src="a0.990_s0_t100001.png" alt="Whole board, alpha 0.990, seed 0"><img src="a0.990_s0_t100001_crop.png" alt="Crop"><figcaption>α = 0.990, seed 0: the same phase, a little sparser.</figcaption></figure>
+<figure><img src="a0.999_s6_t100000.png" alt="Whole board, alpha 0.999, seed 6"><img src="a0.999_s6_t100000_crop.png" alt="Crop"><figcaption>α = 0.999, seed 6: the B branch, B debris with faint A patches.</figcaption></figure>
+<figure><img src="a0.990_s3_t100001.png" alt="Whole board, alpha 0.990, seed 3"><img src="a0.990_s3_t100001_crop.png" alt="Crop"><figcaption>α = 0.990, seed 3: B branch, quiet from step 12,400.</figcaption></figure>
+</div>
+<p style="font-size:14px;color:var(--ink2);margin-top:6px">Whole boards shown at 768 px (commonest type per 2 × 2 block); crops are the central 256 × 256 cells at full resolution.</p>
+<h2>What this says about the L = 512 results</h2>
+<p>At L = 512 (32 seeds, 20,000 steps) only part of the runs near α = 1 kept a gas, and the share was noisy. Here the A gas starts between steps 2,000 and 5,000 and, once started, never stopped. That fits a takeover that has to start somewhere on the board: a 2048 board has 16 times the room of a 512 board for it to start before B wins, so nearly every run gets one. If so, the "re-entry" toward α = 1 is about how often the A gas gets going on a finite board, not a critical point near α = 1. The natural next check is the same L = 2048 run lower down, at α ≈ 0.94–0.96 where L = 512 runs froze.</p>
+<p style="font-size:14px;color:var(--ink2);margin-top:14px">Runs: configs/end2_test2_L2048.sh → D:/TriLife/runs/crit/end2_L2048. Analysis: analysis/end2_L2048.py, analysis/burst_motion.py.</p>
+</div>

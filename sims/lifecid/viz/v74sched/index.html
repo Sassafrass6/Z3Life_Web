@@ -1,0 +1,180 @@
+<title>TriLife three-stage schedule</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lab notebook page for one experiment
+   IDEA a contact sheet: every run as a strip of frames through time, one frame enlarged on the light table
+   PICTURE the enlarged lattice beside its composition-vs-time trace, switch marked
+   COLOUR white ground, ink, the species colours of the app as the only hues
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: viewer | chart side by side under the title, strips below; phone: title, viewer, chart, strips */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#d5dbe0,#363d43);--panel:light-dark(#f4f6f8,#1e2226);--sel:light-dark(#111416,#ffffff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:600 clamp(28px,3.6vw,42px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;max-width:24ch}
+h2{font:600 19px/1.25 "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+.lede{max-width:80ch;margin:0}
+.src{color:var(--ink2);font-size:13px;margin:8px 0 0}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:14px;margin-top:18px}
+.tally div{border-top:2px solid var(--ink);padding-top:6px}
+.tally b{display:block;font:600 30px/1.1 "Inter Tight",Inter,sans-serif}
+.tally span{color:var(--ink2);font-size:14px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;margin-top:26px;align-items:start}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}}
+.view canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;display:block;border:1px solid var(--rule);border-radius:3px;background:#f6f7f9}
+.vhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:baseline;margin-bottom:8px}
+.vhead b{font:600 17px "Inter Tight",Inter,sans-serif}
+.vhead span{color:var(--ink2);font-size:14px}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:10px}
+.ctl button{font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:4px;cursor:pointer}
+.ctl button:hover{border-color:var(--ink2)}
+.ctl input{flex:1}
+.comp{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.comp span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px}
+.fig{position:relative;height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--ink2);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.note{background:var(--panel);border-radius:4px;padding:12px 14px;margin-top:12px;font-size:14px}
+.note p{margin:0 0 6px}.note p:last-child{margin:0}
+section{margin-top:30px;border-top:1px solid var(--rule);padding-top:16px}
+.d{margin:0 0 12px;color:var(--ink2);max-width:90ch}
+.strips{overflow-x:auto;padding-bottom:4px}
+.row{display:grid;grid-template-columns:4.2em repeat(var(--n),minmax(46px,1fr));gap:3px;align-items:center;min-width:calc(4.2em + var(--n)*49px)}
+.row.hd{font-size:13px;color:var(--ink2);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.row.hd span{text-align:center;white-space:nowrap}
+.row .sd{font-size:14px;font-weight:500}
+.th{aspect-ratio:1;background-repeat:no-repeat;image-rendering:pixelated;border:1px solid var(--rule);border-radius:2px;cursor:pointer;padding:0}
+.th:hover{outline:2px solid var(--ink2)}
+.th.on{outline:3px solid var(--sel);outline-offset:-1px}
+.row+.row{margin-top:3px}
+.gap{border-left:2px dashed var(--ink2)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:12px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+#tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 9px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid var(--rule)}.nav span:first-child{color:var(--ink2)}.nav a{color:var(--ink);text-underline-offset:3px}.nav b{font-weight:600}
+</style>
+
+<div class="band">
+<nav class="nav" aria-label="Related pages"><span>TriLife v7.4 pages:</span><a href="https://claude.ai/artifact/L8L2UkxXPYHMb4gEtprqpP">Weight quench</a><b>Three-stage schedule</b><a href="https://claude.ai/artifact/QNtyCN6bHxGzVQYtigi7fY">Structures guide</a><a href="https://claude.ai/artifact/Bxf3thnQM41ipiXfWmWEdu">Frames from runs still moving</a><a href="https://claude.ai/artifact/MeyjhBvEGdfC7KypyV8vCG">Dense map, α 0.70</a></nav>
+<h1>Two short detours turn a frozen crystal into a lasting A gas</h1>
+<p class="lede">TriLife v7.4, δ = 0, α = 0.59, L = 256. Stage 1: w = (0.293, 0.484, 0.223) for 100 ± 20 steps. Stage 2: w = (0.322, 0.587, 0.091) for 1400 ± 200 steps. Stage 3: w = (0.249, 0.472, 0.279) for at least 50 000 steps (cap 51 720 in all). Stage lengths are drawn per seed, uniformly. The control runs start straight at the stage-3 weights with the same seeds. Pick any frame below to enlarge it.</p>
+<p class="src">Runs: runs/v74/sched059.jsonl and sched059_control.jsonl (configs/v74_sched059.sh). Frames from D:/TriLife/frames/v74_sched059*.</p>
+<div class="tally" id="tally"></div>
+
+<div class="main">
+ <div class="view">
+  <div class="vhead"><b id="vt">Seed</b><span id="vs"></span></div>
+  <canvas id="cv" width="256" height="256" aria-label="Enlarged lattice frame"></canvas>
+  <div class="ctl"><button id="prev" type="button">Earlier</button><input id="fr" type="range" min="0" max="0" step="1" aria-label="Frame"><button id="next" type="button">Later</button></div>
+  <div class="comp" id="vc"></div>
+ </div>
+ <div>
+  <div class="vhead"><b>Composition over time</b><span id="ch">density of each type, log τ</span></div>
+  <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Density of each type against log time for the selected run, weight changes marked"></svg><div id="tip" hidden></div></div>
+  <div class="note" id="note"></div>
+ </div>
+</div>
+<div class="key"><span><b class="sw" style="background:#e6b400"></b>A</span><span><b class="sw" style="background:#2f6fdb"></b>B</span><span><b class="sw" style="background:#d93a3a"></b>C</span><span><b class="sw" style="background:#f28c28"></b>O</span><span><b class="sw" style="background:#8a4fc7"></b>P</span><span><b class="sw" style="background:#2e9e4f"></b>G</span><span><b class="sw" style="background:#f6f7f9;border:1px solid var(--rule)"></b>empty</span></div>
+
+<div id="groups"></div>
+</div>
+
+<script>
+{
+const COL={A:'#e6b400',B:'#2f6fdb',C:'#d93a3a',O:'#f28c28',P:'#8a4fc7',G:'#2e9e4f'};
+const T=['A','B','C','O','P','G'];
+const ORDER=['A gas in O+G walls'];const CORDER=['O+G+C crystal with small A pockets','O+G+C crystal'];
+const DESC={
+ 'A gas in O+G walls':'Stage 1 wipes out B within τ ≈ 40 and leaves a nearly frozen O+C crystal. In stage 2 (w_C = 0.091) an A gas eats into it: A climbs from about 2% to 25% and O falls from 35% to 5%. At the start of stage 3 G appears and the remaining O and G freeze into walls; the A gas inside them then stays unchanged to the cap. Active area at the end: 34–76% (median 57%).',
+ 'O+G+C crystal with small A pockets':'Control: started directly at the stage-3 weights. The lattice freezes by τ ≈ 400 into a crystal of O, G and C with about 6–7% A. In these seeds a few small A gas pockets (under 3% of the area) stay active inside it.',
+ 'O+G+C crystal':'Control: the same crystal with no lasting active pockets (four seeds met the quiet stop at τ ≈ 2 800–14 300; the rest flicker below the stop threshold).'};
+let D,cur={set:'q',seed:0,i:0},imgs={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const run=()=>D[cur.set].find(r=>r.seed===cur.seed);
+const fmt=t=>t>=1000?(t/1000).toFixed(t>=10000?0:1)+'k':Math.round(t);
+function img(set,seed){const k=set+seed;if(!imgs[k]){imgs[k]=new Image();imgs[k].src=k+'.png';}return imgs[k];}
+
+function tally(){
+ const q=D.q,cnt=o=>q.filter(r=>r.outcome===o).length;
+ $('tally').innerHTML=[
+  [cnt('A gas in O+G walls')+' of 16','scheduled runs end as an A gas walled by O and G'],
+  ['57%','median active area at the cap (34–76%)'],
+  ['1%','median active area of the controls, a frozen O+G+C crystal']
+ ].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+function groups(){
+ const blocks=[];
+ const add=(title,set,runs)=>{
+  if(!runs.length)return;
+  const fr=runs[0].frames,n=fr.length;
+  const hd=`<div class="row hd" style="--n:${n}"><span></span>${fr.map((f,i)=>`<span>τ ${fmt(f.tau)}</span>`).join('')}</div>`;
+  const cols=r=>(r.switches||[]).map(t=>r.frames.findIndex(f=>f.tau>t));
+  const rows=runs.map(r=>{const sc=cols(r);return `<div class="row" style="--n:${n}"><span class="sd">s${r.seed}</span>${r.frames.map((f,i)=>`<button type="button" class="th${sc.includes(i)?' gap':''}" data-set="${set}" data-seed="${r.seed}" data-i="${i}" aria-label="Seed ${r.seed}, tau ${f.tau}" style="background-image:url(${set}${r.seed}.png);background-size:${n*100}% 100%;background-position:${n>1?i/(n-1)*100:0}% 0"></button>`).join('')}</div>`;}).join('');
+  blocks.push(`<section><h2>${esc(title)} <span style="color:var(--ink2);font-weight:500">(${runs.length})</span></h2><p class="d">${esc(DESC[title])}${set==='q'?' Dashed edges mark the first frame after each weight change (stage 2 starts at τ ≈ 47–68, stage 3 at τ ≈ 780–1000).':''}</p><div class="strips">${hd}${rows}</div></section>`);
+ };
+ for(const o of ORDER){add(o,'q',D.q.filter(r=>r.outcome===o));}
+ for(const o of CORDER){add(o,'c',D.c.filter(r=>r.outcome===o));}
+ $('groups').innerHTML=blocks.join('');
+ $('groups').addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;cur={set:b.dataset.set,seed:+b.dataset.seed,i:+b.dataset.i};show();$('cv').scrollIntoView({behavior:'smooth',block:'nearest'});});
+}
+
+function show(){
+ const r=run(),f=r.frames[cur.i],im=img(cur.set,r.seed);
+ const paint=()=>{const c=$('cv').getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(im,cur.i*256,0,256,256,0,0,256,256);};
+ if(im.complete&&im.naturalWidth)paint();else im.onload=paint;
+ $('vt').textContent=(cur.set==='q'?'Quench':'Control')+', seed '+r.seed;
+ const st=(r.switches||[]).filter(t=>f.tau>=t).length+1;const phase=cur.set==='q'?'stage '+st:'stage-3 weights from the start';
+ $('vs').textContent='τ '+f.tau+' (step '+f.step+'), '+phase;
+ $('fr').max=r.frames.length-1;$('fr').value=cur.i;
+ $('vc').innerHTML=f.rho?T.map((t,k)=>f.rho[k]>=0.0005?`<span><b class="sw" style="background:${COL[t]}"></b>${t} ${(f.rho[k]*100).toFixed(1)}%</span>`:'').join('')+(f.rho_b!=null?`<span style="color:var(--ink2)">active area ${(f.rho_b*100).toFixed(0)}%</span>`:''):'';
+ $('note').innerHTML=`<p><b>${esc(r.outcome)}</b>${r.stop_tau?' · stopped at τ '+r.stop_tau:' · ran to the cap'}${r.switches&&r.switches.length?' · weight changes at τ '+r.switches.join(' and '):''}</p><p>${esc(DESC[r.outcome])}</p><p style="color:var(--ink2)">Final phase label: ${esc(r.label||'none')}</p>`;
+ document.querySelectorAll('.th.on').forEach(b=>b.classList.remove('on'));
+ const b=document.querySelector(`.th[data-set="${cur.set}"][data-seed="${cur.seed}"][data-i="${cur.i}"]`);if(b)b.classList.add('on');
+ draw();
+}
+
+function draw(){
+ const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const r=run(),S=r.series,m={l:44,r:30,t:14,b:34};
+ const x0=Math.log10(1),x1=Math.log10(30000);
+ const ymax=Math.max(0.1,...T.flatMap(t=>S[t].filter(v=>v!=null)))*1.08;
+ const X=t=>m.l+(Math.log10(t)-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-v/ymax*(H-m.t-m.b);
+ let g='';
+ const yt=ymax>0.3?[0,.1,.2,.3,.4]:[0,.05,.1];
+ yt.filter(v=>v<=ymax).forEach(v=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;});
+ [1,10,100,1000,10000].forEach(t=>{g+=`<text x="${X(t)}" y="${H-m.b+18}" text-anchor="middle">${t>=1000?t/1000+'k':t}</text>`;});
+ g+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end">τ</text>`;
+ (r.switches||[]).forEach((t,k)=>{const xs=X(t);g+=`<line x1="${xs}" x2="${xs}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink2)" stroke-dasharray="4 4"/><text x="${xs+5}" y="${m.t+12}">stage ${k+2}</text>`;});
+ if(r.stop_tau){const xs=X(r.stop_tau);g+=`<line x1="${xs}" x2="${xs}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)"/><text x="${xs-5}" y="${m.t+12}" text-anchor="end">stop</text>`;}
+ const f=r.frames[cur.i];g+=`<line x1="${X(f.tau)}" x2="${X(f.tau)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1.5"/>`;
+ T.forEach(t=>{const pts=S.tau.map((x,k)=>S[t][k]==null?null:[X(x),Y(S[t][k])]).filter(Boolean);
+  if(!pts.length||Math.max(...S[t].filter(v=>v!=null))<0.005)return;
+  g+=`<polyline fill="none" stroke="${COL[t]}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+  const last=pts[pts.length-1];g+=`<text x="${Math.min(last[0]+5,W-m.r+4)}" y="${last[1]+4}" style="fill:var(--ink)">${t}</text>`;});
+ g+=`<rect id="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent"/><line id="cx" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink2)" visibility="hidden"/>`;
+ s.innerHTML=g;
+ const hit=s.querySelector('#hit'),cx=s.querySelector('#cx'),tip=$('tip');
+ hit.onpointermove=e=>{const bx=s.getBoundingClientRect(),px=e.clientX-bx.left;
+  let k=0,best=1e9;S.tau.forEach((t,j)=>{const d=Math.abs(X(t)-px);if(d<best){best=d;k=j;}});
+  if(T.every(t=>S[t][k]==null)){tip.hidden=true;cx.setAttribute('visibility','hidden');return;}
+  cx.setAttribute('x1',X(S.tau[k]));cx.setAttribute('x2',X(S.tau[k]));cx.setAttribute('visibility','visible');
+  tip.innerHTML=`τ ≈ ${fmt(S.tau[k])}<br>`+T.filter(t=>S[t][k]>=0.0005).map(t=>`<b class="sw" style="background:${COL[t]}"></b> ${t} ${(S[t][k]*100).toFixed(1)}%`).join('<br>');
+  tip.hidden=false;tip.style.left=Math.min(px+12,W-130)+'px';tip.style.top=m.t+'px';};
+ hit.onpointerleave=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden');};
+}
+
+function step(d){const n=run().frames.length;cur.i=Math.max(0,Math.min(n-1,cur.i+d));show();}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('fr').oninput=e=>{cur.i=+e.target.value;show();};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);});
+const ro=new ResizeObserver(()=>D&&draw());ro.observe($('fig'));
+
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;tally();groups();const s0=D.q.find(r=>r.seed===0);cur={set:'q',seed:0,i:s0.frames.findIndex(f=>f.tau>1000)};show();})
+ .catch(e=>{$('note').textContent='Could not load data.json: '+e;});
+}
+</script>

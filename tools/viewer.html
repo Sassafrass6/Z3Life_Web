@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>TriLife trajectory viewer</title>
+<style>
+ body { font: 14px system-ui, sans-serif; background: #f4f5f7; color: #1d232b; margin: 20px; display: flex; gap: 20px; align-items: flex-start; }
+ #img { width: min(calc(100vh - 40px), 70vw); image-rendering: pixelated; border: 1px solid #d9dde3; background: #fff; }
+ .panel { width: 300px; display: flex; flex-direction: column; gap: 12px; background: #fff; border: 1px solid #d9dde3; border-radius: 8px; padding: 16px; }
+ button, select { font: inherit; padding: 6px 10px; border: 1px solid #d9dde3; border-radius: 5px; background: #f0f2f5; cursor: pointer; }
+ .row { display: flex; gap: 6px; flex-wrap: wrap; } label { display: flex; flex-direction: column; gap: 4px; }
+ output { font-weight: 600; font-variant-numeric: tabular-nums; } small { color: #6b7380; }
+ .key span { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; } .key i { width: 10px; height: 10px; display: inline-block; }
+</style></head>
+<body>
+<img id="img" alt="grid snapshot">
+<div class="panel">
+ <h2 style="margin:0">Trajectory viewer</h2>
+ <label>Seed <select id="seed"></select></label>
+ <div class="row"><button id="play">Play</button><button id="prev">◀</button><button id="next">▶</button></div>
+ <label>Frame <output id="fnum"></output><input id="slider" type="range" min="0" value="0"></label>
+ <label>Speed <output id="fpsOut">8</output> frames/s<input id="fps" type="range" min="1" max="30" value="8"></label>
+ <div>τ <output id="tau"></output><br>Weights (w<sub>A</sub>, w<sub>B</sub>, w<sub>C</sub>) <output id="w"></output><br><small id="tag"></small></div>
+ <div class="key"><span><i style="background:#eeff00"></i>A</span><span><i style="background:#2f6fdb"></i>B</span><span><i style="background:#f22828"></i>C</span><br>
+  <span><i style="background:#2e9e4f"></i>G</span><span><i style="background:#8a4fc7"></i>P</span><span><i style="background:#f28c28"></i>O</span></div>
+ <small>Frames: the start, the end of each of the first three segments, then one every 250 τ through the last segment. Most of the change happens in the first ~2,000 τ.</small>
+</div>
+<script src="frames.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let frames = [], i = 0, timer = null;
+for (const s of Object.keys(FRAMES)) $('seed').add(new Option('seed ' + s, s));
+function show() {
+  const f = frames[i]; $('img').src = f.f; $('slider').value = i;
+  $('fnum').textContent = (i + 1) + ' / ' + frames.length; $('tau').textContent = f.tau.toLocaleString();
+  $('w').textContent = f.w + '  (segment ' + (f.seg + 1) + ')'; $('tag').textContent = f.tag;
+}
+function load() { frames = FRAMES[$('seed').value]; $('slider').max = frames.length - 1; i = Math.min(i, frames.length - 1); show(); }
+function stop() { clearInterval(timer); timer = null; $('play').textContent = 'Play'; }
+function start() { if (i >= frames.length - 1) i = 0; $('play').textContent = 'Pause';
+  timer = setInterval(() => { if (i >= frames.length - 1) return stop(); i++; show(); }, 1000 / +$('fps').value); }
+$('play').onclick = () => timer ? stop() : start();
+$('prev').onclick = () => { stop(); i = Math.max(0, i - 1); show(); };
+$('next').onclick = () => { stop(); i = Math.min(frames.length - 1, i + 1); show(); };
+$('slider').oninput = e => { stop(); i = +e.target.value; show(); };
+$('fps').oninput = e => { $('fpsOut').textContent = e.target.value; if (timer) { stop(); start(); } };
+$('seed').onchange = load;
+addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); $('play').click(); } if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click(); });
+load();
+</script></body></html>

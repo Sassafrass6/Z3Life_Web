@@ -1,0 +1,228 @@
+<title>TriLife synchronous criticality test</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research note in the v7.4 page family
+   IDEA a lab sheet for a finite-size test: the same measurement at five board sizes, the point beside its neighbours and a Life control
+   PICTURE activity against time on log-log axes, one panel per configuration, one line per board size
+   COLOUR white / night ground, ink, board sizes as one blue ramp; species colours only in frames and outcome bars (C #d93a3a, G #2e9e4f, O #f28c28)
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: title, key figures, four activity panels in a row of two, outcome bars beside the transient table, then clusters and frames; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#d5dbe0,#363d43);--panel:light-dark(#f4f6f8,#1e2226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid var(--rule)}.nav span:first-child{color:var(--ink2)}.nav a{color:var(--ink);text-underline-offset:3px}.nav b{font-weight:600}
+h1{font:600 clamp(28px,3.6vw,42px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;max-width:30ch}
+h2{font:600 22px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+h3{font:600 17px/1.3 "Inter Tight",Inter,sans-serif;margin:0 0 2px}
+p{margin:0 0 12px;max-width:80ch}
+.lede{max-width:86ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:4px 22px;margin-top:18px;border-top:2px solid var(--ink);padding-top:10px}
+.figs b{display:block;font:600 28px/1.1 "Inter Tight",Inter,sans-serif}
+.figs span{font-size:14px;color:var(--ink2)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink2);margin:10px 0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:18px;font-size:14px;color:var(--ink2)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 11px;min-height:36px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:2px solid #2f6fdb;outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;height:320px;margin-top:6px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,sans-serif;font-size:13px;fill:var(--ink2);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.cap{font-size:14px;color:var(--ink2);margin-top:4px}
+section{margin-top:36px;border-top:1px solid var(--rule);padding-top:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{padding:6px 7px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;border-bottom:1.5px solid var(--ink);vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+tr.e2 td:first-child{font-weight:600}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+@media(max-width:820px){.strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.strip figure,.big figure{margin:0}
+.strip img,.big img{width:100%;aspect-ratio:1;display:block;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px}
+figcaption{font-size:13px;color:var(--ink2);margin-top:3px}
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+@media(max-width:820px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.row{margin-top:18px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:7px 9px;border-radius:4px;line-height:1.45;z-index:9}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}.figs b{font-size:23px}}
+
+.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}
+@media(max-width:820px){.four{grid-template-columns:minmax(0,1fr)}}
+.four .fig{height:250px}
+.note{background:var(--panel);border-left:3px solid #f28c28;padding:8px 12px;font-size:14px;margin:12px 0;max-width:86ch}
+.bars{display:grid;gap:5px;font-size:13px}
+.bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center}
+.bar .tr{display:flex;height:18px;border-radius:2px;overflow:hidden;background:var(--panel)}
+.bar .tr i{display:block;height:100%}
+.bar b{font-weight:500;color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
+.grp{font-weight:600;margin-top:8px}
+.aswitch{display:flex;gap:6px;margin:0 0 14px;font-size:14px}.aswitch a,.aswitch b{padding:6px 12px;border:1px solid var(--rule);border-radius:4px;color:var(--ink);text-decoration:none}.aswitch b{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+</style>
+
+
+<div class="band">
+<nav class="nav" aria-label="Related pages"><span>TriLife v7.4 pages:</span><a href="https://claude.ai/artifact/L8L2UkxXPYHMb4gEtprqpP">Weight quench</a><a href="https://claude.ai/artifact/TP7PYmQMcjiUj3WyezyrzG">Three-stage schedule</a><a href="https://claude.ai/artifact/QNtyCN6bHxGzVQYtigi7fY">Structures guide</a><a href="https://claude.ai/artifact/MeyjhBvEGdfC7KypyV8vCG">Dense map, α 0.70</a><a href="https://claude.ai/artifact/XQo4bikkGppq8WbouP5VZq">Outcome uncertainty</a><a href="https://claude.ai/artifact/Jv7ctun2kKpz81bxwmi4FJ">Hidden-order line</a><b>Synchronous criticality</b></nav>
+<p class="aswitch">__ASW__</p>
+<h1 id="head">__HEAD__</h1>
+<p class="lede">__LEDE__</p>
+<p id="partial" class="note" hidden></p>
+<div class="figs" id="figs"></div>
+</div>
+
+<div class="band">
+<h2>__ACTH__</h2>
+<p>Changed cells per cell and step, mean over seeds. A run that became exactly periodic keeps its final level. A critical state would show a power law whose cut-off moves out with L; a frozen or flickering state reaches the same floor at every size.</p>
+<div class="key" id="lkey"></div>
+<div class="four" id="act"></div>
+</div>
+
+<div class="band two">
+<div>
+<h2>Large boards always end in the G crystal</h2>
+<p>End state of every run, from the phase classifier on the final frame. C ash is pure-C Life ash; the G crystal carries traces of A, C and O.</p>
+<div class="bars" id="ends"></div>
+<div class="key"><span><i class="sw" style="background:#d93a3a"></i>C ash</span><span><i class="sw" style="background:#2e9e4f"></i>G crystal</span><span><i class="sw" style="background:#f28c28"></i>G+O crystal</span><span><i class="sw" style="background:#8a939a"></i>other</span></div>
+</div>
+<div>
+<h2>__TH__</h2>
+<p>Transient T: the first step after which the board repeats itself 60 steps later or is frozen, or after which only gliders move. "Settled" counts runs that got there within 50,000 steps.</p>
+<div class="scroll"><table id="ttab"></table></div>
+<p class="cap" id="zfit"></p>
+</div>
+</div>
+
+<div class="band">
+<h2>Cluster sizes: the same tail as randomly placed cells</h2>
+<p>Sizes of 8-connected clusters of live cells in the final frames, per site and per factor-of-2 size bin. The dashed line is the same frames with their cells shuffled: same density, no structure. The live density (~0.42) sits near the 8-connected percolation threshold (0.407), so a tail exponent near 2 appears without any dynamics.</p>
+<div class="ctl"><span>Board size</span><div class="seg" id="lsel"></div></div>
+<div class="two row">
+<div><h3>Cluster size distribution</h3><div class="fig" id="cl"></div></div>
+<div><h3>Occupancy correlation C(r)</h3><div class="fig" id="cr"></div></div>
+</div>
+<div class="scroll row"><table id="ctab"></table></div>
+</div>
+
+<div class="band">
+<h2>Final frames</h2>
+<p>256 × 256 crops (whole board at L = 128) in the app's colours: A yellow, B blue, C red, O orange, P purple, G green.</p>
+<div class="big" id="shots"></div>
+</div>
+
+<div class="band">
+<h2>Settings</h2>
+<p>v7.4 rules, decay 0, __ASET__, initial density 0.4 with the three species mixed uniformly, cap 50,000 steps, stop only on an exact repeat 60 steps apart (periods 1–6, 10, 12, 15, 20, 30, 60). Points: P = (0.1277, 0.6842, 0.1881), i.e. attack probabilities (0.187, 1, 0.275); NA = (0.1477, 0.6642, 0.1881) and NC = (0.1277, 0.6642, 0.2081), each 0.02 of w<sub>B</sub> moved to A or C. Life control: the same rule with a C-only start, which is exactly synchronous B3/S23 (checked cell by cell against a reference step at α = 1). Seeds: 64, 64, 32, 16, 8 at L = 128 to 2048. Engine: lifecid GPU (__CFG__); analysis analysis/crit_sync.py and crit_sync_page.py.</p>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+{
+const D=__DATA__;
+const NAMES={P:"Point P",NA:"Near, toward A",NC:"Near, toward C",life:"Conway Life control"};
+const CFG=["P","NA","NC","life"];
+const LS=[128,256,512,1024,2048];
+const LCOL={128:"#9cc3ee",256:"#6aa1e0",512:"#3a7bd0",1024:"#1d55a8",2048:"#0c2f6b"};
+const ECOL={"C ash":"#d93a3a","G crystal":"#2e9e4f","G+O crystal":"#f28c28","empty":"#c9ced3","other":"#8a939a"};
+const has=k=>k in D.T;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const present=LS.filter(L=>CFG.some(c=>has(c+"|"+L)));
+const missing=[];CFG.forEach(c=>LS.forEach(L=>{if(!has(c+"|"+L))missing.push(c+" L="+L)}));
+if(missing.length){const p=document.getElementById("partial");p.hidden=false;p.textContent="Run still in progress: not yet in this page: "+missing.join(", ")+". Figures update when the run finishes."}
+const fmt=(x,d=0)=>x==null?"–":Number(x).toLocaleString("en",{maximumFractionDigits:d,minimumFractionDigits:d});
+// key figures
+{
+const big=Math.max(...present.filter(L=>has("P|"+L)));
+const e=D.ends["P|"+big]||{};const n=Object.values(e).reduce((a,b)=>a+b,0);
+const lifeL=present.filter(L=>has("life|"+L));
+const t=D.T["life|"+Math.max(...lifeL)];
+const a=D.act["P|"+big];
+const f=[[`${e["G crystal"]||0}/${n}`,`runs at P end in the G crystal (L = ${big})`],
+[`${fmt(D.T["P|"+big].exact)}/${D.T["P|"+big].n}`,`runs at P settle (L = ${big})`],
+[`${fmt(a[a.length-1]*100,2)}%`,`cells still changing per step at P after 50,000 steps`],
+[t&&t.T_quiet_q?fmt(t.T_quiet_q[1]):"–",`median Life transient in steps (L = ${Math.max(...lifeL)})`]];
+document.getElementById("figs").innerHTML=f.map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+}
+document.getElementById("lkey").innerHTML=present.map(L=>`<span><i class="sw" style="background:${LCOL[L]}"></i>L = ${L}</span>`).join("");
+const tip=document.getElementById("tip");
+function showTip(e,h){tip.hidden=false;tip.innerHTML=h;tip.style.left=Math.min(e.clientX+12,innerWidth-200)+"px";tip.style.top=(e.clientY+12)+"px"}
+function hideTip(){tip.hidden=true}
+// log-log line chart
+function loglog(box,series,o){
+  const draw=()=>{
+    const W=box.clientWidth,H=box.clientHeight,m={l:52,r:12,t:10,b:34};
+    const lx=v=>Math.log10(v),X=v=>m.l+(lx(v)-o.x0)/(o.x1-o.x0)*(W-m.l-m.r),Y=v=>H-m.b-((o.ylog?lx(v):v)-o.y0)/(o.y1-o.y0)*(H-m.t-m.b);
+    let g="";
+    for(let k=Math.ceil(o.x0);k<=o.x1;k++){if(W<420&&k%2)continue;g+=`<line x1="${X(10**k)}" x2="${X(10**k)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)"/><text x="${X(10**k)}" y="${H-m.b+18}" text-anchor="middle">${k<4?fmt(10**k):"10"+["⁰","¹","²","³","⁴","⁵","⁶","⁷"][k]}</text>`}
+    for(const v of o.yt){const y=Y(v);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--rule)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${o.yl(v)}</text>`}
+    g+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end">${o.xlab}</text>`;
+    for(const s of series){
+      const pts=s.x.map((x,i)=>[x,s.y[i]]).filter(([x,y])=>x>0&&(!o.ylog||y>0)&&lx(x)>=o.x0&&lx(x)<=o.x1).map(([x,y])=>`${X(x).toFixed(1)},${Y(Math.max(y,o.ylog?10**o.y0:o.y0)).toFixed(1)}`);
+      if(pts.length)g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2" ${s.dash?'stroke-dasharray="5 4"':""} points="${pts.join(" ")}" data-n="${esc(s.n)}"/>`;
+    }
+    if(o.title)g+=`<text x="${m.l+6}" y="${m.t+14}" style="fill:var(--ink);font-weight:600">${esc(o.title)}</text>`;
+    box.innerHTML=`<svg role="img" aria-label="${esc(o.aria)}">${g}</svg>`;
+    box.querySelectorAll("polyline").forEach(p=>{p.addEventListener("mousemove",e=>showTip(e,esc(p.dataset.n)));p.addEventListener("mouseleave",hideTip)});
+  };
+  new ResizeObserver(draw).observe(box);
+}
+// activity panels
+{
+const host=document.getElementById("act");
+CFG.forEach(c=>{
+  const d=document.createElement("div");d.innerHTML=`<div class="fig"></div>`;host.appendChild(d);
+  const ser=present.filter(L=>has(c+"|"+L)).map(L=>({x:D.t,y:D.act[c+"|"+L],c:LCOL[L],n:`${NAMES[c]}, L = ${L}`}));
+  loglog(d.firstChild,ser,{x0:1,x1:Math.log10(50000),y0:-3.5,y1:-0.9,ylog:true,yt:[1e-3,1e-2,1e-1],yl:v=>v>=0.01?(v*100)+"%":(v*100).toFixed(1)+"%",xlab:"steps",title:NAMES[c],aria:`Activity against time for ${NAMES[c]}`});
+});
+}
+// outcome bars
+{
+const order=["C ash","G crystal","G+O crystal","empty","other"];
+let h="";
+CFG.forEach(c=>{h+=`<div class="grp">${esc(NAMES[c])}</div>`;
+  present.forEach(L=>{const e=D.ends[c+"|"+L];if(!e)return;const n=Object.values(e).reduce((a,b)=>a+b,0);
+    h+=`<div class="bar"><span>L = ${L}</span><span class="tr">${order.filter(k=>e[k]).map(k=>`<i style="width:${100*e[k]/n}%;background:${ECOL[k]}" title="${k}: ${e[k]}/${n}"></i>`).join("")}</span><b>${n} runs</b></div>`});});
+document.getElementById("ends").innerHTML=h;
+}
+// transient table
+{
+let h=`<thead><tr><th>Config</th><th>L</th><th>Runs</th><th>Settled</th><th>T median</th><th>T quartiles</th></tr></thead><tbody>`;
+CFG.forEach(c=>present.forEach(L=>{const t=D.T[c+"|"+L];if(!t)return;const q=t.T_quiet_q;
+  h+=`<tr><td>${esc(NAMES[c])}</td><td>${L}</td><td>${t.n}</td><td>${t.quiet}</td><td>${q?fmt(q[1]):"none"}</td><td>${q?fmt(q[0])+"–"+fmt(q[2]):"–"}</td></tr>`}));
+document.getElementById("ttab").innerHTML=h+"</tbody>";
+const pts=present.filter(L=>has("life|"+L)&&D.T["life|"+L].T_quiet_q).map(L=>[Math.log(L),Math.log(D.T["life|"+L].T_quiet_q[1])]);
+if(pts.length>=3){const n=pts.length,mx=pts.reduce((a,p)=>a+p[0],0)/n,my=pts.reduce((a,p)=>a+p[1],0)/n;
+  const z=pts.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0)/pts.reduce((a,p)=>a+(p[0]-mx)**2,0);
+  const loc=pts.slice(1).map((p,i)=>((p[1]-pts[i][1])/(p[0]-pts[i][0])).toFixed(2));
+  document.getElementById("zfit").textContent=`Life control: median transient against L, overall slope ${z.toFixed(2)}; slope per doubling of L: ${loc.join(", ")}. The growth slows at large L, so it is not a clean power law. P and its neighbours have no finite transient from L = 512 up: the G crystal keeps flickering.`}
+}
+// clusters
+{
+const sel=document.getElementById("lsel");let cur=present.includes(1024)?1024:present[present.length-1];
+const clBox=document.getElementById("cl"),crBox=document.getElementById("cr");
+const bins=[...Array(31).keys()].map(k=>2**k*1.41);
+function render(){
+  sel.innerHTML=present.map(L=>`<button type="button" aria-pressed="${L==cur}" data-l="${L}">L = ${L}</button>`).join("");
+  const S=[];
+  [["P","#1d55a8",false],["life","#5b6369",false]].forEach(([c,col])=>{const k=c+"|"+cur;if(D.clus[k])S.push({x:bins,y:D.clus[k].hist.map((v,i)=>v/2**i),c:col,n:`${NAMES[c]}, L = ${cur}`});
+    if(D.null[k])S.push({x:bins,y:D.null[k].hist.map((v,i)=>v/2**i),c:col,dash:true,n:`${NAMES[c]}, shuffled, L = ${cur}`})});
+  loglog(clBox,S,{x0:0,x1:Math.log10(cur*cur/4),y0:-12,y1:0,ylog:true,yt:[1e-12,1e-9,1e-6,1e-3,1],yl:v=>"10"+String(Math.round(Math.log10(v))).replace("-","−"),xlab:"cluster size (cells)",aria:"Cluster size distributions"});
+  const R=[];[["P","#1d55a8"],["life","#5b6369"]].forEach(([c,col])=>{const v=D.corr[c+"|"+cur];if(v)R.push({x:v.map((_,i)=>i),y:v,c:col,n:`${NAMES[c]}, L = ${cur}`})});
+  loglog(crBox,R,{x0:0,x1:Math.log10(64),y0:-0.15,y1:1,ylog:false,yt:[0,0.5,1],yl:v=>v,xlab:"r (cells)",aria:"Occupancy correlation against distance"});
+  let h=`<thead><tr><th>Config</th><th>Frames</th><th>Clusters</th><th>Largest</th><th>Tail τ (s ≥ 10)</th><th>Shuffled τ</th><th>Shuffled largest</th></tr></thead><tbody>`;
+  CFG.forEach(c=>{const k=c+"|"+cur,a=D.clus[k],b=D.null[k];if(!a)return;h+=`<tr><td>${esc(NAMES[c])}</td><td>${a.n_frames}</td><td>${fmt(a.hist.reduce((x,y)=>x+y,0)*cur*cur*a.n_frames)}</td><td>${fmt(a.max)}</td><td>${a.tau10?a.tau10.toFixed(2):"–"}</td><td>${b&&b.tau10?b.tau10.toFixed(2):"–"}</td><td>${b?fmt(b.max):"–"}</td></tr>`});
+  document.getElementById("ctab").innerHTML=h+"</tbody>";
+}
+sel.addEventListener("click",e=>{const b=e.target.closest("button");if(b){cur=+b.dataset.l;render()}});
+render();
+}
+// shots
+document.getElementById("shots").innerHTML=D.shots.map(s=>`<figure><img src="${esc(s.file)}" alt="${esc(NAMES[s.name])}, L ${s.L}, final frame"><figcaption>${esc(NAMES[s.name])}, L = ${s.L}, seed ${s.seed}, step ${fmt(s.t)}${s.L>256?" (crop)":""}</figcaption></figure>`).join("");
+}
+</script>

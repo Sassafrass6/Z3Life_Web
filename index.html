@@ -22,6 +22,7 @@
         <button id="play">Play</button>
         <button id="step">Step</button>
         <button id="reset">Reset</button>
+        <label class="seedbox" title="A whole number: Reset gives the Rust simulator's start grid for this seed, and the run after it repeats exactly. Blank: a new seed is drawn at each Reset, shown next to the box.">Seed <input id="seed" type="text" inputmode="numeric" placeholder="random" size="7"> <span id="seedUsed" title="The seed this run started from. Type it in the Seed box to replay the run."></span></label>
         <button id="clear">Clear</button>
         <button id="reseed" class="species-only" title="Sprinkle small clumps of any species that has died out">Reseed missing</button>
       </div>
@@ -37,6 +38,20 @@
         </label>
         <label>Rule
           <select id="variant">
+            <option value="22">v8 – symmetry lab (per-family switches)</option>
+            <option value="21">v7.4 – v7.3, green doesn't spawn yellow</option>
+            <option value="20">v7.3 – v7.1, only yellow decays</option>
+            <option value="19">v7.2 – v7.1 + green crystals (A among G turns G)</option>
+            <option value="18">v7.1 – v7 with roles that vary across the triangle</option>
+            <option value="17">v7 – family roles: decay, liquid, solids</option>
+            <option value="12">v6 – yellow decay + squeezed triangle</option>
+            <option value="16">v5.7 – v5.2 + yellow among green turns green</option>
+            <option value="15">v5.6 – v5.4 + encirclement (A only)</option>
+            <option value="14">v5.5 – v5.4 + encirclement</option>
+            <option value="13">v5.4 – v5.2 + A, B, C decay</option>
+            <option value="11">v5.3.2 – v5.2 + red decay</option>
+            <option value="10">v5.3 – v5.2 + yellow decay</option>
+            <option value="9">v5.2 – v5.1 + plain pincer</option>
             <option value="8" selected>v5.1 – v5 + weighted births</option>
             <option value="7">v5 – v4.1 + O, P, G</option>
             <option value="6">v4.1 – v3 + A kills, loose pincer</option>
@@ -48,6 +63,79 @@
           </select>
         </label>
       </div>
+
+      <fieldset class="species-only">
+        <legend id="triLegend">Birth weights</legend>
+        <svg id="tri" viewBox="0 0 220 200" aria-label="Triangle picker for birth weights">
+          <polygon id="triShape" points="110,12 210,185 10,185" />
+          <circle class="centre" cx="110" cy="127.33" r="2.5" />
+          <circle id="triHandle" r="7" cx="110" cy="127.33" />
+          <text x="110" y="6" text-anchor="middle" class="corner a">A</text>
+          <text x="4" y="198" class="corner b">B</text>
+          <text x="216" y="198" text-anchor="end" class="corner c">C</text>
+        </svg>
+        <div class="weights">
+          <span class="a">w<sub>A</sub> <output id="wA">0.333</output></span>
+          <span class="b">w<sub>B</sub> <output id="wB">0.333</output></span>
+          <span class="c">w<sub>C</sub> <output id="wC">0.333</output></span>
+        </div>
+        <label class="v6-only">Squeeze γ <output id="squeezeOut">0.85</output>
+          <input id="squeeze" type="range" min="0.1" max="1" step="0.05" value="0.85">
+          <small>Lower = smaller equal-weight region at the centre. 1 = no squeeze. The handle shows where you clicked; w shows the squeezed weights the rules use.</small>
+        </label>
+        <div class="weights v3-only">
+          <span class="a">p<sub>A</sub> <output id="pA">1.00</output></span>
+          <span class="b">p<sub>B</sub> <output id="pB">1.00</output></span>
+          <span class="c">p<sub>C</sub> <output id="pC">1.00</output></span>
+        </div>
+      </fieldset>
+
+      <fieldset class="species-only wpath">
+        <legend>Weight path</legend>
+        <div class="row">
+          <label class="check"><input type="radio" name="pathMode" value="off" checked> Off</label>
+          <label class="check"><input type="radio" name="pathMode" value="record"> Record</label>
+          <label class="check"><input type="radio" name="pathMode" value="follow"> Follow</label>
+        </div>
+        <textarea id="pathText" rows="6" spellcheck="false" placeholder="steps  wA  wB  wC&#10;3  0.1667 0.3333 0.5&#10;2  0.24 0.57 0.19"></textarea>
+        <div id="pathStatus" class="lab-status"></div>
+        <div class="row">
+          <button id="pathClear">Clear</button>
+          <button id="pathSave" title="Save as path.json; put it in a run folder and the runner plays it before the timed segments">Save path.json</button>
+        </div>
+        <small>One line per stretch of steps: how many steps, then w<sub>A</sub> w<sub>B</sub> w<sub>C</sub> (rescaled to sum to 1). <b>Record</b> adds a step to the list each time the grid steps, starting a new line when the weights change. <b>Follow</b> sets the weights from the list, counting steps from Reset.</small>
+      </fieldset>
+
+      <label class="v53-only"><span><span id="decayName">Yellow (A)</span> decay δ <output id="decayOut">0.050</output></span>
+        <input id="decay" type="range" min="0" max="0.5" step="0.005" value="0.05">
+        <small>Chance <span id="decayNote">an A</span> cell dies each time it updates, before any other rule.</small>
+      </label>
+
+      <fieldset class="lab-only lab">
+        <legend>Symmetry lab</legend>
+        <table class="lab-table">
+          <thead><tr><th></th><th class="a">A+G</th><th class="b">B+P</th><th class="c">C+O</th></tr></thead>
+          <tbody id="labBody"></tbody>
+        </table>
+        <div id="labStatus" class="lab-status"></div>
+        <div class="row">
+          <button id="labCore" title="Every row has three equal switches">Symmetric core</button>
+          <button id="labV73">v7.3</button>
+          <button id="labV74">v7.4</button>
+        </div>
+        <div class="row">
+          <select id="labBreak">
+            <option value="parent,0,0">G not a parent</option>
+            <option value="pincer,2,1">C pincer</option>
+            <option value="liquid,1,1">B liquid</option>
+            <option value="cannibal,1,1">B cannibal</option>
+            <option value="decay,0,1">A decay</option>
+          </select>
+          <button id="labOneBreak" title="Symmetric core plus this one break">One break</button>
+        </div>
+        <button id="labRotate" title="Shift every switch one column right, rotate the weights and rename every cell A→B→C→A, G→P→O→G">Rotate everything ⟳</button>
+        <small>Switches apply from the next step. The decay slider appears only while a decay switch is on.</small>
+      </fieldset>
 
       <label class="seeds-only">Seeds share α <output id="seedsMixOut">0.50</output>
         <input id="seedsMix" type="range" min="0" max="1" step="0.01" value="0.5">
@@ -65,28 +153,6 @@
       <label>Initial live density <output id="densityOut">40</output>%
         <input id="density" type="range" min="1" max="100" value="40">
       </label>
-
-      <fieldset class="species-only">
-        <legend id="triLegend">Birth weights</legend>
-        <svg id="tri" viewBox="0 0 220 200" aria-label="Triangle picker for birth weights">
-          <polygon id="triShape" points="110,12 210,185 10,185" />
-          <circle class="centre" cx="110" cy="127.33" r="2.5" />
-          <circle id="triHandle" r="7" cx="110" cy="127.33" />
-          <text x="110" y="6" text-anchor="middle" class="corner a">A</text>
-          <text x="4" y="198" class="corner b">B</text>
-          <text x="216" y="198" text-anchor="end" class="corner c">C</text>
-        </svg>
-        <div class="weights">
-          <span class="a">w<sub>A</sub> <output id="wA">0.333</output></span>
-          <span class="b">w<sub>B</sub> <output id="wB">0.333</output></span>
-          <span class="c">w<sub>C</sub> <output id="wC">0.333</output></span>
-        </div>
-        <div class="weights v3-only">
-          <span class="a">p<sub>A</sub> <output id="pA">1.00</output></span>
-          <span class="b">p<sub>B</sub> <output id="pB">1.00</output></span>
-          <span class="c">p<sub>C</sub> <output id="pC">1.00</output></span>
-        </div>
-      </fieldset>
 
       <fieldset class="v5-only products">
         <legend>Products (O, P, G)</legend>
@@ -133,5 +199,7 @@
     </aside>
   </main>
   <script src="main.js"></script>
+  <script src="lab.js"></script>
+  <script src="path.js"></script>
 </body>
 </html>

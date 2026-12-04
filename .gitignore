@@ -13,3 +13,20 @@ sims/lifecid/viz/**/*.json
 *.png
 *.gif
 *.pdf
+
+# Trajectory runs from tools/traj_run.js
+runs/
+
+# Extra cargo build dirs and the generated collection build
+sims/lifecid/target-*/
+sims/lifecid/viz/hub/
+*.bin
+
+# LaTeX build files
+*.aux
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.bbl
+*.blg

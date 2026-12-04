@@ -1,0 +1,227 @@
+<title>TriLife v7.4 hidden-order line</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: research note in the v7.4 page family
+   IDEA a lab sheet for one transition: two specimens (the line's ends) side by side, each with its growth curve, size series and frames
+   PICTURE phase fractions against time at both ends, drawn large in the app's species colours, with an L switch
+   COLOUR white / night ground, ink, species colours only for phases (Y #e6b400, B #2f6fdb, R #d93a3a, G #2e9e4f)
+   TYPE Inter Tight 600 + Inter
+   LAYOUT laptop: title and figures, two time charts side by side, size chart beside the table, then filmstrips; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111416,#eef1f3);--ink2:light-dark(#5b6369,#9aa4ab);--rule:light-dark(#d5dbe0,#363d43);--panel:light-dark(#f4f6f8,#1e2226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(18px,2.6vw,34px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid var(--rule)}.nav span:first-child{color:var(--ink2)}.nav a{color:var(--ink);text-underline-offset:3px}.nav b{font-weight:600}
+h1{font:600 clamp(28px,3.6vw,42px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;max-width:30ch}
+h2{font:600 22px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+h3{font:600 17px/1.3 "Inter Tight",Inter,sans-serif;margin:0 0 2px}
+p{margin:0 0 12px;max-width:80ch}
+.lede{max-width:86ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:4px 22px;margin-top:18px;border-top:2px solid var(--ink);padding-top:10px}
+.figs b{display:block;font:600 28px/1.1 "Inter Tight",Inter,sans-serif}
+.figs span{font-size:14px;color:var(--ink2)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink2);margin:10px 0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:18px;font-size:14px;color:var(--ink2)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:6px 11px;min-height:36px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:2px solid #2f6fdb;outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;height:320px;margin-top:6px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,sans-serif;font-size:13px;fill:var(--ink2);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.cap{font-size:14px;color:var(--ink2);margin-top:4px}
+section{margin-top:36px;border-top:1px solid var(--rule);padding-top:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{padding:6px 7px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;border-bottom:1.5px solid var(--ink);vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+tr.e2 td:first-child{font-weight:600}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+@media(max-width:820px){.strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.strip figure,.big figure{margin:0}
+.strip img,.big img{width:100%;aspect-ratio:1;display:block;image-rendering:pixelated;border:1px solid var(--rule);border-radius:3px}
+figcaption{font-size:13px;color:var(--ink2);margin-top:3px}
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+@media(max-width:820px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.row{margin-top:18px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:7px 9px;border-radius:4px;line-height:1.45;z-index:9}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}.figs b{font-size:23px}}
+</style>
+
+<div class="band">
+<nav class="nav" aria-label="Related pages"><span>TriLife v7.4 pages:</span><a href="https://claude.ai/artifact/L8L2UkxXPYHMb4gEtprqpP">Weight quench</a><a href="https://claude.ai/artifact/TP7PYmQMcjiUj3WyezyrzG">Three-stage schedule</a><a href="https://claude.ai/artifact/QNtyCN6bHxGzVQYtigi7fY">Structures guide</a><a href="https://claude.ai/artifact/MeyjhBvEGdfC7KypyV8vCG">Dense map, α 0.70</a><a href="https://claude.ai/artifact/XQo4bikkGppq8WbouP5VZq">Outcome uncertainty</a><b>Hidden-order line</b></nav>
+<h1>One end keeps a green crystal; the other grows a blue gas out of it</h1>
+<p class="lede">The line runs at attack probabilities p<sub>C</sub> = 1 from (p<sub>A</sub>, p<sub>B</sub>) = (0.25, 0.05) to (0.16, 0.18), weights w = p / Σp: from (0.192, 0.038, 0.769) to (0.119, 0.134, 0.746). At both ends the starting mix turns into C gas and then into G crystal by step ~100. At the first end that is the end state at every board size from 128 to 2048: G crystal holding small Y gas pockets at a fixed density. At the second end B gas nucleates inside the crystal at a fixed density per area, all four phases coexist from step ~1000 to ~5000, then the Y gas dies and B gas, R gas and G crystal stay together. On boards of 1024 and 2048 that three-phase state has the same make-up at both sizes; on small boards it collapses to one phase. The three lasting phases chase each other in a cycle: G advances into R, R into B, B into G, and the flows round the cycle balance.</p>
+<div class="figs">
+ <div><b>0 of 120</b><span>runs at end 1 where B gas emerges, L 128–2048</span></div>
+ <div><b>28 per 10⁴ blocks</b><span>B nuclei at end 2, the same from L 256 to 2048</span></div>
+ <div><b>0.68 · 0.17 · 0.06</b><span>B gas · G crystal · R gas at end 2, L 1024 and 2048</span></div>
+ <div><b>~1000–5000</b><span>steps with all four phases at end 2 (L ≥ 1024)</span></div>
+</div>
+
+<div class="ctl"><span>Board size</span><div class="seg" id="lsel" role="group" aria-label="Board size"></div></div>
+<div class="key"><span><b class="sw" style="background:#e6b400"></b>Y gas (active A)</span><span><b class="sw" style="background:#2f6fdb"></b>B gas (active B, P)</span><span><b class="sw" style="background:#d93a3a"></b>R gas (active C, O)</span><span><b class="sw" style="background:#2e9e4f"></b>G crystal (static G)</span><span><b class="sw" style="background:repeating-linear-gradient(90deg,var(--ink2) 0 2px,transparent 2px 4px)"></b>runs with all four phases</span></div>
+<div class="two">
+ <div><h3>End 1: p = (0.25, 0.05, 1)</h3><div class="fig"><svg id="t1" role="img" aria-label="Phase fractions against steps at end 1"></svg></div></div>
+ <div><h3>End 2: p = (0.16, 0.18, 1)</h3><div class="fig"><svg id="t2" role="img" aria-label="Phase fractions against steps at end 2"></svg></div></div>
+</div>
+<p class="cap">Share of the board in each phase (8×8-block classification), mean over seeds; a run that stopped keeps its last frame. Dashed: share of runs in which all four phases each cover over 0.5% of the board. Log time axis, steps.</p>
+
+<section>
+<h2>Size effects: what stays and what goes</h2>
+<div class="two">
+ <div>
+  <h3>End 2, late make-up against board size</h3>
+  <div class="fig"><svg id="sz" role="img" aria-label="Late phase fractions at end 2 against board size"></svg></div>
+  <p class="cap">Mean over steps 5000–20 000 and over all runs (stopped runs at their final state). Above: share of runs where B gas emerges.</p>
+ </div>
+ <div>
+  <p><b>End 1 has no B at any size.</b> B is gone within a few steps, and no run of any size grows B gas later. The Y gas sits in pockets: about 7 per 10⁴ blocks at every size, holding 0.3% of the board. The largest pocket grows with the number of pockets (from 1 block at L 128 to 15 at L 2048) but its share of the board falls, and no pocket spans it. These are trapped droplets, not a phase.</p>
+  <p><b>End 2 nucleates B at a fixed density.</b> B gas appears at step ~150 at every size, from about 28 nuclei per 10⁴ blocks. At L 128 a board has 256 blocks, 0.7 nuclei on average, so the chance of at least one is 1 − e<sup>−0.7</sup> ≈ 0.50; observed 0.44. Small boards miss out by chance; large ones always nucleate.</p>
+  <p><b>Coexistence needs room.</b> At L 128 and 256 every run collapses to one phase (G crystal or B gas). From L 1024 no run stops in 20 000 steps, B, R and G are present in every run at the end, and the late shares agree between 1024 and 2048. The four-phase window is the same at both sizes; the Y gas dies out everywhere by ~10 000 steps.</p>
+ </div>
+</div>
+<div class="scroll" style="margin-top:14px"><table>
+<thead><tr><th>End, L</th><th>Runs</th><th>Stopped by 20k</th><th>B emerges</th><th>B at step</th><th>B nuclei /10⁴ blocks</th><th>Late Y</th><th>Late B</th><th>Late R</th><th>Late G</th><th>4-phase frames</th><th>Y pockets /10⁴ blocks</th><th>Largest Y pocket (blocks)</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+<p class="cap">“4-phase frames”: share of frames from step 200 on with all four phases above 0.5%. Pockets counted on the last frame. Blocks are 8×8 cells.</p>
+</section>
+
+<section>
+<h2>End 2 is a cycle: each phase chases the next</h2>
+<p>The coexistence at end 2 is not three phases sitting still. Measured block by block (L 1024, steps 10 000–12 000), each of the three lasting phases advances into one neighbour and retreats from the other, the rock–paper–scissors pattern at the level of whole phases. The G “crystal” moves: half of its 8×8 blocks are gone within about 100 steps, while its total area holds steady. The Y gas loses at every border it has, so it plays the part of the metastable phase: its domains vanish one at a time without growing (127, 32, 4 and 0.1 per 10⁴ blocks over steps 1–2k, 2–4k, 4–8k, 8–20k, mean size 5–8 blocks throughout).</p>
+<div class="two">
+ <figure style="margin:0">
+  <svg viewBox="0 0 560 420" role="img" aria-label="Cycle of phases: G crystal advances into R gas at 0.4 cells per step, R gas advances into B gas at 0.2, B gas advances into G crystal at 0.06; Y gas loses to B and R" style="width:100%;height:auto;display:block">
+   <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"/></marker></defs>
+   <path d="M246,86 L120,286" style="stroke:var(--ink);stroke-width:2.2;fill:none" marker-end="url(#ah)"/>
+   <path d="M150,330 L380,330" style="stroke:var(--ink);stroke-width:2.2;fill:none" marker-end="url(#ah)"/>
+   <path d="M410,286 L300,86" style="stroke:var(--ink);stroke-width:2.2;fill:none" marker-end="url(#ah)"/>
+   <circle cx="272" cy="62" r="44" fill="#2e9e4f"/><text x="272" y="58" text-anchor="middle" style="fill:#fff;stroke:none;font-weight:600;font-size:15px">G</text><text x="272" y="76" text-anchor="middle" style="fill:#fff;stroke:none;font-size:12px">crystal</text>
+   <circle cx="110" cy="330" r="44" fill="#d93a3a"/><text x="110" y="326" text-anchor="middle" style="fill:#fff;stroke:none;font-weight:600;font-size:15px">R</text><text x="110" y="344" text-anchor="middle" style="fill:#fff;stroke:none;font-size:12px">gas</text>
+   <circle cx="430" cy="330" r="44" fill="#2f6fdb"/><text x="430" y="326" text-anchor="middle" style="fill:#fff;stroke:none;font-weight:600;font-size:15px">B</text><text x="430" y="344" text-anchor="middle" style="fill:#fff;stroke:none;font-size:12px">gas</text>
+   <text x="160" y="170" text-anchor="end" style="fill:var(--ink);font-weight:600">G eats R</text><text x="160" y="187" text-anchor="end">front 0.39–0.44 cells/step</text><text x="160" y="204" text-anchor="end">converts C, p = 1</text>
+   <text x="270" y="356" text-anchor="middle" style="fill:var(--ink);font-weight:600">R eats B</text><text x="270" y="373" text-anchor="middle">front 0.19–0.22 cells/step</text>
+   <text x="384" y="170" style="fill:var(--ink);font-weight:600">B eats G</text><text x="384" y="187">front 0.06 cells/step</text><text x="384" y="204">B, P kill G at 2+</text>
+   <circle cx="500" cy="62" r="22" fill="#e6b400"/><text x="500" y="67" text-anchor="middle" style="fill:#111;stroke:none;font-weight:600">Y</text>
+   <text x="500" y="104" text-anchor="middle">loses to B and R</text><text x="500" y="120" text-anchor="middle">(metastable)</text>
+  </svg>
+ </figure>
+ <div>
+  <h3>Block invasion rates</h3>
+  <div class="scroll"><table>
+   <thead><tr><th>Border</th><th>Forward</th><th>Back</th><th>Advances</th></tr></thead>
+   <tbody>
+    <tr><td>R | G</td><td>G takes R 0.79</td><td>0.004</td><td>G</td></tr>
+    <tr><td>B | R</td><td>R takes B 0.27</td><td>0.08</td><td>R</td></tr>
+    <tr><td>G | B</td><td>B takes G 0.61</td><td>0.06</td><td>B</td></tr>
+    <tr><td>Y | B</td><td>B takes Y 0.17</td><td>0.09</td><td>B</td></tr>
+    <tr><td>Y | R</td><td>R takes Y 0.36</td><td>0</td><td>R</td></tr>
+   </tbody></table></div>
+  <p class="cap">Chance that a block of one phase with a neighbour of the other is that phase 50 steps later.</p>
+  <p>In rule terms, G next to C converts it with certainty, and B and P kill G when two or more touch it. R advancing into B is probably the birth vote (w<sub>C</sub> ≈ 0.75 against w<sub>B</sub> ≈ 0.13 makes new cells at a B|R border mostly C); not yet checked.</p>
+ </div>
+</div>
+
+<h3 style="margin-top:22px">Green, red and green + red area over time (end 2, L 1024)</h3>
+<div class="key"><span><b class="sw" style="background:#2e9e4f"></b>G crystal</span><span><b class="sw" style="background:#d93a3a"></b>R gas</span><span><b class="sw" style="background:var(--ink)"></b>G + R</span><span><b class="sw" style="background:#2f6fdb"></b>B gas</span></div>
+<div class="fig" style="height:340px"><svg id="ar" role="img" aria-label="Phase areas against steps at end 2: G falls from 0.99 to 0.08 by step 2200 while B grows, then G recovers to about 0.17 once R appears"></svg></div>
+<p class="cap">Share of the board in each phase, mean of 4 seeds (thin lines: G + R of each seed), frame every 100 steps. Log time axis.</p>
+<div class="two" style="margin-top:12px">
+ <div>
+  <p><b>Three stages.</b> Up to step ~2200, B eats the crystal and G falls from 99% to 8% with almost no R present. From ~2000, R appears and G recovers to about 17% beside it: G grows only by converting C. After ~8000 steps the shares hold (G 0.17 ± 0.04, R 0.055 ± 0.02, B 0.68).</p>
+  <p><b>G + R is not conserved.</b> Short-term changes in G and R are anticorrelated (−0.34 to −0.58 per seed), as G eats R, but the sum swings about as much as G alone (sd 0.04–0.05 on 0.22–0.25), so area passes through B as well.</p>
+ </div>
+ <div>
+  <h3>Front speeds and the flux balance</h3>
+  <div class="scroll"><table>
+   <thead><tr><th>Front</th><th>Net speed (cells/step)</th><th>Border (cell edges)</th><th>Flux (cells/step)</th></tr></thead>
+   <tbody>
+    <tr><td>G into R</td><td>0.39–0.44</td><td>3 100</td><td>1 185</td></tr>
+    <tr><td>R into B</td><td>0.19–0.22</td><td>5 800</td><td>1 121</td></tr>
+    <tr><td>B into G</td><td>0.06</td><td>19 500</td><td>1 207</td></tr>
+   </tbody></table></div>
+  <p class="cap">One board, L 1024, frames every 10 steps over steps 10 000–11 000. Each cell labelled by the dominant phase in a 9×9 (or 15×15) window; speed = cells taken over per unit border per step, forward minus backward, at 10-step gaps. Flux = speed × border (9×9 window).</p>
+  <p>Each phase gains about as much as it loses (within 7%). G gains on a short, fast front facing R and loses on a long, slow border facing B (two thirds of its perimeter). G outruns R by about 0.2 cells per step, and R bands are about 14 cells thick (R area over its B border), so G eats through a band in about 70 steps; that keeps R thin and its share small. The speed of G matches the earlier conversion-front measurement (median 0.47, limit α = 0.7 cells per step).</p>
+ </div>
+</div>
+</section>
+
+<section>
+<h2>Frames</h2>
+<p>Seed 0 at each end, L 512 (full resolution) and L 2048 (2×2 cells per pixel, most common type). Colours as in the app: A yellow, B blue, C red, O orange, P purple, G green.</p>
+<div class="row"><h3>End 1, L 512</h3><div class="strip" id="s1"></div></div>
+<div class="row"><h3>End 2, L 512</h3><div class="strip" id="s2"></div></div>
+<div class="row"><h3>End 1, L 2048</h3><div class="big" id="b1"></div></div>
+<div class="row"><h3>End 2, L 2048</h3><div class="big" id="b2"></div></div>
+</section>
+
+<section>
+<h2>Method</h2>
+<p>lifecid v5sweep, rule v7.4, α = 0.70, decay 0, 40% random start split between A, B, C, stop when one species is left, when ≤ 0.1% of cells differ 100 steps apart, or at 20 000 steps. Seeds: 32 at L 128, 256, 512; 16 at L 1024; 8 at L 2048. Every snapshot frame (40, log-spaced) is classified into 8×8 blocks, active if ≥ 10% of its cells could change, labelled by its most common live type (new option --frame-maps stores the block map). Phases: Y gas = active A blocks, B gas = active B or P, R gas = active C or O, G crystal = static G. Domains are 8-connected on the torus. Scripts: analysis/phase_census.py, hidden_size.py, hidden_page_data.py, hidden_contacts.py, hidden_fronts.py; runs configs/hidden_size_ends.sh plus area_L1024 (4 seeds, frame every 100 steps) and front_L1024 (full frames every 10 steps, steps 10 000–11 000), data D:/TriLife/runs/hidden.</p>
+<p><b>Open.</b> Where along the line B stops emerging, and whether the switch is sharp (nucleation density falling to zero at one point) or gradual; and whether the Y gas could persist at end 2 on longer runs. Next: a scan of about 12 points along the line at L 1024.</p>
+</section>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+{
+const D=__DATA__;
+const AR=__AREA__;
+const $=id=>document.getElementById(id);
+const PC={"Y gas":"#e6b400","B gas":"#2f6fdb","R gas":"#d93a3a","G solid":"#2e9e4f"};
+const KS=Object.keys(PC);
+const LS=[128,256,512,1024,2048];
+let L=1024;
+$("lsel").innerHTML=LS.map(l=>`<button data-l="${l}" aria-pressed="${l===L}">${l}</button>`).join("");
+$("lsel").addEventListener("click",e=>{const l=e.target.dataset?.l;if(!l)return;L=+l;[...$("lsel").children].forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.l===L)));drawT()});
+function tchart(svg,end){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const m={l:40,r:12,t:10,b:28};const s=D.series[end+"|"+L];const t=D.t;
+ const X=v=>m.l+(Math.log10(v)-0)/(Math.log10(t[t.length-1]))*(W-m.l-m.r),Y=v=>m.t+(1-v)*(H-m.t-m.b);
+ let h="";for(const v of[0,.25,.5,.75,1])h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)" stroke-width=".7"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ for(const v of[1,10,100,1000,10000]){const x=X(v);h+=`<text x="${x}" y="${H-8}" text-anchor="middle">${v>=1000?v/1000+"k":v}</text>`}
+ h+=`<polyline points="${t.map((v,i)=>X(v).toFixed(1)+","+Y(s.four[i]).toFixed(1)).join(" ")}" fill="none" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+ KS.forEach(k=>{h+=`<polyline points="${t.map((v,i)=>X(v).toFixed(1)+","+Y(s[k][i]).toFixed(1)).join(" ")}" fill="none" stroke="${PC[k]}" stroke-width="2.4" stroke-linejoin="round"/>`});
+ h+=`<rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent" data-end="${end}"/>`;
+ svg.innerHTML=h;svg._X=X;svg._m=m}
+function drawT(){tchart($("t1"),1);tchart($("t2"),2)}
+for(const id of["t1","t2"]){const svg=$(id);new ResizeObserver(drawT).observe(svg);
+ svg.addEventListener("mousemove",e=>{const r=svg.getBoundingClientRect(),x=e.clientX-r.left,m=svg._m;if(!m)return;const t=D.t,W=svg.clientWidth;
+  const lv=(x-m.l)/(W-m.l-m.r)*Math.log10(t[t.length-1]);let i=0,bd=1e9;t.forEach((v,j)=>{const d=Math.abs(Math.log10(v)-lv);if(d<bd){bd=d;i=j}});
+  const s=D.series[(id==="t1"?1:2)+"|"+L],tp=$("tip");tp.innerHTML=`step ${t[i]} · L ${L}<br>`+KS.map(k=>`${k}: ${(s[k][i]*100).toFixed(1)}%`).join("<br>")+`<br>all four phases: ${(s.four[i]*100).toFixed(0)}% of runs`;tp.hidden=false;
+  tp.style.left=Math.min(e.clientX+14,innerWidth-tp.offsetWidth-8)+"px";tp.style.top=(e.clientY+14)+"px"});
+ svg.addEventListener("mouseleave",()=>$("tip").hidden=true)}
+function drawS(){const svg=$("sz"),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const m={l:40,r:64,t:34,b:28};const rows=D.table.filter(r=>r.end===2);
+ const X=l=>m.l+(Math.log2(l)-7)/4*(W-m.l-m.r),Y=v=>m.t+(1-v)*(H-m.t-m.b);let h="";
+ for(const v of[0,.25,.5,.75,1])h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)" stroke-width=".7"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ rows.forEach(r=>{h+=`<text x="${X(r.L)}" y="${H-8}" text-anchor="middle">${r.L}</text><text x="${X(r.L)}" y="16" text-anchor="middle" style="fill:var(--ink)">${Math.round(r.pB*100)}%</text>`});
+ h+=`<text x="${m.l-6}" y="16" text-anchor="end">B emerges</text>`;
+ ["B gas","G solid","R gas"].forEach(k=>{const pts=rows.map(r=>[X(r.L),Y(r.late[k])]);h+=`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${PC[k]}" stroke-width="2.4"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${PC[k]}" stroke="var(--bg)" stroke-width="2"/>`).join("");
+  const lp=pts[pts.length-1];h+=`<text x="${lp[0]+9}" y="${lp[1]+4}" style="fill:var(--ink)">${k.replace(" solid"," crystal")}</text>`});
+ svg.innerHTML=h}
+new ResizeObserver(drawS).observe($("sz"));
+function drawA(){const svg=$("ar"),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const m={l:40,r:14,t:10,b:28};
+ const seeds=Object.values(AR),n=seeds.length,rows=seeds[0].length;const t=seeds[0].map(r=>r[0]);
+ const mean=c=>t.map((_,i)=>seeds.reduce((a,s)=>a+s[i][c],0)/n);
+ const G=mean(5),R=mean(6),B=mean(7),GR=G.map((v,i)=>v+R[i]);
+ const lo=Math.log10(100),hi=Math.log10(t[t.length-1]);const X=v=>m.l+(Math.log10(Math.max(v,100))-lo)/(hi-lo)*(W-m.l-m.r),Y=v=>m.t+(1-v)*(H-m.t-m.b);
+ const ok=i=>t[i]>=100;const line=(v,c,w,da)=>`<polyline points="${t.map((x,i)=>ok(i)?X(x).toFixed(1)+","+Y(v[i]).toFixed(1):"").filter(Boolean).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}"${da?` stroke-dasharray="${da}"`:""} stroke-linejoin="round"/>`;
+ let h="";for(const v of[0,.25,.5,.75,1])h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)" stroke-width=".7"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ for(const v of[100,300,1000,3000,10000,20000])h+=`<text x="${X(v)}" y="${H-8}" text-anchor="middle">${v>=1000?v/1000+"k":v}</text>`;
+ seeds.forEach(s=>{h+=line(s.map(r=>r[5]+r[6]),"var(--ink2)",0.8)});
+ h+=line(B,"#2f6fdb",2.2)+line(G,"#2e9e4f",2.6)+line(R,"#d93a3a",2.6)+line(GR,"var(--ink)",2,"5 3");
+ svg.innerHTML=h}
+new ResizeObserver(drawA).observe($("ar"));
+const f=(v,d=2)=>v==null?"–":v.toFixed(d);
+$("tb").innerHTML=D.table.map(r=>`<tr class="e${r.end}"><td>End ${r.end}, ${r.L}</td><td>${r.runs}</td><td>${r.stopped}</td><td>${Math.round(r.pB*100)}%</td><td>${r.pB>0?f(r.tB,0):"–"}</td><td>${r.pB>0?f(r.nuc,0):"–"}</td><td>${f(r.late["Y gas"],3)}</td><td>${f(r.late["B gas"])}</td><td>${f(r.late["R gas"],3)}</td><td>${f(r.late["G solid"])}</td><td>${Math.round(r.four*100)}%</td><td>${f(r.y_dom,1)}</td><td>${f(r.y_big,1)}</td></tr>`).join("");
+const T5=[5,44,150,398,1060,2822,5600],T20=[150,1060,4604,20001];
+for(const e of[1,2]){$("s"+e).innerHTML=T5.map(t=>`<figure><img src="shots/e${e}_s0_t${t}_L512.png" alt="End ${e}, L 512, step ${t}" loading="lazy"><figcaption>step ${t}</figcaption></figure>`).join("");
+ $("b"+e).innerHTML=T20.map(t=>`<figure><img src="shots/e${e}_s0_t${t}_L2048.png" alt="End ${e}, L 2048, step ${t}" loading="lazy"><figcaption>step ${t}</figcaption></figure>`).join("")}
+}
+</script>
