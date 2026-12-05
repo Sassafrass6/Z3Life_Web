@@ -16,6 +16,7 @@ mod v5;
 mod v5proto;
 mod clusters;
 mod phases;
+mod damage;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use engine::{Model, Replica};
@@ -138,6 +139,40 @@ enum Cmd {
         /// v5, v5.1 (weighted births) or v5.2 (weighted births, plain pincer)
         #[arg(long, default_value = "v5")]
         rule: String,
+    },
+    /// TriLife v5/v7.x damage spreading: twin replicas with shared noise, one cell flipped after a burn-in
+    /// (see damage.rs); one JSON line per run with D(t), R2(t) and the healing step
+    V5damage {
+        /// triangle grid with n divisions ((n+1)(n+2)/2 points)
+        #[arg(long)]
+        triangle: Option<usize>,
+        /// explicit points "wA,wB,wC;wA,wB,wC;..."
+        #[arg(long)]
+        weights: Option<String>,
+        #[arg(long)]
+        alphas: String,
+        #[arg(long, default_value = "8")]
+        seeds: String,
+        #[arg(long, default_value_t = 256)]
+        l: usize,
+        /// steps before the flip
+        #[arg(long, default_value_t = 2000)]
+        burn: u32,
+        /// steps after the flip
+        #[arg(long, default_value_t = 20000)]
+        steps: u32,
+        /// compare the twins every this many steps
+        #[arg(long, default_value_t = 20)]
+        every: u32,
+        #[arg(long, default_value = "v7.4")]
+        rule: String,
+        /// start with every live cell of this species (A = plain asynchronous Life)
+        #[arg(long)]
+        init_species: Option<String>,
+        #[arg(long, default_value_t = 600)]
+        max_mb: u64,
+        #[arg(long)]
+        out: String,
     },
     /// TriLife v5: whole-triangle alpha sweep (see v5proto.rs)
     V5sweep {
@@ -699,6 +734,37 @@ fn main() {
         Cmd::V5trace { l, alpha, w, seeds, tau_max, checkpoints, rule } => {
             let v: Vec<f64> = w.split(',').map(|x| x.trim().parse().unwrap()).collect();
             println!("{}", v5proto::trace(l, alpha, [v[0], v[1], v[2]], seeds, tau_max, checkpoints, v5_rule(&rule).0, v5_rule(&rule).1, v5_rule(&rule).2, v5_rule(&rule).3));
+        }
+        Cmd::V5damage { triangle, weights, alphas, seeds, l, burn, steps, every, rule, init_species, max_mb, out } => {
+            let mut pts = vec![];
+            if let Some(n) = triangle {
+                pts.extend(rps::triangle(n));
+            }
+            if let Some(ws) = &weights {
+                for item in ws.split(';').map(str::trim).filter(|x| !x.is_empty()) {
+                    pts.extend(rps::parse_path(item, 1).unwrap_or_else(|e| panic!("{e}")));
+                }
+            }
+            assert!(!pts.is_empty(), "give --triangle or --weights");
+            let (wb, pp, v7, gnv) = v5_rule(&rule);
+            let model = v5::V5 {
+                weighted_births: wb,
+                plain_pincer: pp,
+                v7,
+                green_no_vote: gnv,
+                lab: rule.trim().strip_prefix("lab:").map(|s| v5::Lab::parse(s).unwrap_or_else(|e| panic!("{e}"))),
+                ..Default::default()
+            };
+            let isp = match init_species.as_deref().map(str::trim) {
+                None => 0,
+                Some("A") => 1,
+                Some("B") => 2,
+                Some("C") => 3,
+                Some(x) => panic!("--init-species must be A, B or C, got {x}"),
+            };
+            let g = gpu::Gpu::new().expect("v5damage needs the GPU");
+            let o = damage::DamageOpts { l, burn, steps, every, model, init_species: isp, max_bytes: max_mb << 20, rule: rule.clone() };
+            damage::run(&pts, &parse_list_f64(&alphas), &parse_seeds(&seeds), &g, &o, &out);
         }
         Cmd::V5sweep { triangle, weights, weights_file, runs_file, alphas, seeds, l, tau_max, bins, snaps, late_snaps, est_from, late_from, est, no_shuffle, max_mb, series_out, rule, settle_window, settle_frac, stop_mono, grid_div, frame_maps, act_every, save_final, init_species, init_drop, init_drop_even, init_halves, track, track_every, save_frames, switch_to, switch_tau, switch_jitter, switch_alpha, save_all_frames, schedule, stop_caged, caged_reach, caged_prey, out } => {
             let mut pts = vec![];

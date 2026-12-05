@@ -18,6 +18,9 @@ PAGES = [
     ("end2big", "viz/end2_L2048", "End-2 at L 2048",
      "w = (0.1180, 0.1341, 0.7480) on a 2048 board for 100,000 steps: a steady moving A gas holds from α = 1 down to 0.950; "
      "every run freezes at 0.920–0.940; below that a G-armoured three-species gas and a fading Y/B Life gas.", "a1.0_s0_t100000_crop.png"),
+    ("centresize", "viz/centre_size", "Centre-point size test",
+     "w = (1/3, 1/3, 1/3), α = 0.9–0.9999, L = 64–4096, 100,000 steps: every board of 256 or more ends as a Y Life gas around G; "
+     "its activity stops depending on L from 256 and dips at α = 0.99. On small boards its lifetime grows about as exp(c L²).", "L256_a0.99_s0_t100001.png"),
     ("abcoexist", "viz/ab_coexist_tab", "Blue/yellow coexistence",
      "Fixed weights, random starts: yellow and blue coexist only where w_C is the largest weight (36 of 23,368 runs, 0 of 34,934 "
      "elsewhere). On the user's paths, B domains left behind are metastable: fixed size, dying one at a time, half-life ~1,400 steps.",
