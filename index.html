@@ -38,6 +38,8 @@
         </label>
         <label>Rule
           <select id="variant">
+            <option value="25">v11 – v9, α only gates births</option>
+            <option value="24">v10 – v9, certain attacks</option>
             <option value="23" selected>v9 – v8 + palettes</option>
             <option value="22">v8 – symmetry lab (per-family switches)</option>
             <option value="21">v7.4 – v7.3, green doesn't spawn yellow</option>
@@ -149,7 +151,7 @@
         <small>Chance each cell uses Seeds (B2/S) instead of Life (B3/S23) per step. 0 = Life, 1 = Seeds.</small>
       </label>
 
-      <label class="species-only">Synchrony α <output id="alphaOut">0.65</output>
+      <label class="species-only"><span id="alphaName">Synchrony</span> α <output id="alphaOut">0.65</output>
         <input id="alpha" type="range" min="0.05" max="1" step="0.01" value="0.65">
       </label>
 

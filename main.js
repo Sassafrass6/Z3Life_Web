@@ -25,10 +25,15 @@ const V73 = 20;    // v7.3: v7.1, but only A decays (G does not)
 const V74 = 21;    // v7.4: v7.3, but G no longer counts as an A parent in births
 const V8 = 22;     // v8 symmetry lab: v7.4 with its five family-specific rules as per-family switches (state.lab)
 const V9 = 23;     // v9: v8 rules unchanged + a choice of colour palette (soft by default)
-const isLab = v => v === V8 || v === V9;   // v8 and v9 share the lab rules
-const isV5 = v => v >= V5 && v <= V9;    // v5.x, v6, v7.x and v8 share all product rules
-const plainPincerRule = v => v >= V52 && v <= V9;   // no FRESH_C
-const weightedBirthRule = v => v >= V51 && v <= V9;
+const V10 = 24;    // v10: v9 + certain attacks: a selected cell that qualifies for an attack or cannibalism always takes it
+const V11 = 25;    // v11: v9, but alpha gates only births; every other rule acts on every cell every step
+const isLab = v => v >= V8 && v <= V11;   // v8-v11 share the lab rules
+const hasPalette = v => v >= V9 && v <= V11;   // palette menu (soft by default)
+const birthOnlyAlpha = v => v === V11;          // alpha is the birth probability, not the update probability
+const certainAttacks = v => v === V10;                 // no second draw for attacks or cannibalism
+const isV5 = v => v >= V5 && v <= V11;    // v5.x, v6, v7.x and v8 share all product rules
+const plainPincerRule = v => v >= V52 && v <= V11;   // no FRESH_C
+const weightedBirthRule = v => v >= V51 && v <= V11;
 const v7Rules = v => v === V7 || v === V71 || v === V72 || v === V73 || v === V74;   // family roles (decay, cannibal, parent-product support)
 const scaledRoles = v => v === V71 || v === V72 || v === V73 || v === V74;   // v7.1-v7.4: roles vary across the triangle
 const greenDecays = v => v === V7 || v === V71 || v === V72;            // v7.3/v7.4: G does not decay
@@ -217,6 +222,7 @@ function weightedVote(cnt) {
 
 // v3 attack probabilities p_S = w_S / max(w).
 function attackProbs() {
+  if (certainAttacks(state.variant)) return [1, 1, 1];   // v10: every qualifying attack lands
   const w = state.w, m = Math.max(w[A], w[B], w[C]);
   return [w[A] / m, w[B] / m, w[C] / m];
 }
@@ -358,7 +364,8 @@ function proposeLab(s, p, cur, flags, pA, pB, pC) {
   if ((L.pincer[fa] ? pincerBy(cur, a) : cnt[a] >= 3) && (pa >= 1 || Math.random() < pa)) cand[k++] = LAB_PROD[fa];
   if (neighbourWith(cur, flags, SURVIVOR_PRODUCT[s], P_SURVIVES)) cand[k++] = SURVIVOR_PRODUCT[s];
   if (L.cannibal[f] && neighbourWith(cur, flags, LAB_PROD[f], P_SURVIVES)) {
-    const c = ramp(w[s]);
+    // v10: certain wherever the rule is active (w_s > 1/3), no draw
+    const c = certainAttacks(state.variant) ? (ramp(w[s]) > 0 ? 1 : 0) : ramp(w[s]);
     if (c >= 1 || (c > 0 && Math.random() < c)) cand[k++] = LAB_PROD[f];
   }
   if (k === 0) return p;
@@ -378,6 +385,7 @@ function step() {
   const n = state.N, cur = state.cells, nxt = state.next;
   const fr = state.fresh, nf = state.nextFresh;
   const variant = state.variant, alpha = state.alpha, v1 = variant === 1;
+  const birthGate = birthOnlyAlpha(variant);
   const v5 = isV5(variant);
   // v3-style (inherited births, weighted attacks): v3, v4.1, v5
   const v3 = variant === V3 || variant === V41 || v5;
@@ -403,7 +411,8 @@ function step() {
 
       // 5.2: a cell not selected this step keeps its state. Its proposal would
       // be thrown away, so it is skipped rather than computed.
-      if (alpha < 1 && Math.random() >= alpha) {
+      // v11: no selection; every cell runs the rule every step and only births are gated by alpha (below).
+      if (!birthGate && alpha < 1 && Math.random() >= alpha) {
         nxt[i] = s;
         nf[i] = 0;
         continue;
@@ -446,6 +455,8 @@ function step() {
         if (pincer && (pC >= 1 || Math.random() < pC)) p = C;
       }
 
+      // v11: a birth (empty cell that would become live) happens with probability alpha
+      if (birthGate && s === EMPTY && p !== EMPTY && alpha < 1 && Math.random() >= alpha) p = EMPTY;
       nxt[i] = p;
       nf[i] = (!noFresh && p === C && s !== C) ? 1 : 0;   // 5.3 (never set in v5.2)
     }
@@ -455,7 +466,7 @@ function step() {
   state.cells = nxt; state.next = cur;
   state.fresh = nf; state.nextFresh = fr;
   state.steps++;
-  state.tau += alpha;
+  state.tau += birthGate ? 1 : alpha;   // v11: every cell updates every step, so tau = steps
 }
 
 // Seeds-Life: one species, synchronous. Each step, each cell independently uses
@@ -831,15 +842,17 @@ document.getElementById('variant').addEventListener('change', e => {
   document.body.classList.toggle('v5-mode', isV5(state.variant));
   document.body.classList.toggle('v3-mode', weightedAttacks);
   el.triLegend.textContent = state.variant === V6 ? 'Attack + birth weights (squeezed)'
+    : certainAttacks(state.variant) ? 'Birth weights (attacks always land)'
     : weightedBirthRule(state.variant) ? 'Attack + birth weights'
     : weightedAttacks ? 'Attack strengths' : 'Birth weights';
   if (plainPincerRule(state.variant)) state.fresh.fill(0);   // v5.2 / v5.3 keep no fresh-C marks
   document.body.classList.toggle('v53-mode', hasDecay(state.variant));
   document.body.classList.toggle('v6-mode', state.variant === V6);
   document.body.classList.toggle('lab-mode', isLab(state.variant));
-  document.body.classList.toggle('v9-mode', state.variant === V9);
-  applyPalette(state.variant === V9 ? document.getElementById('palette').value : 'primary');
-  setWeights(state.pick);   // re-apply (or remove) the v6 filter
+  document.body.classList.toggle('v9-mode', hasPalette(state.variant));
+  document.getElementById('alphaName').textContent = birthOnlyAlpha(state.variant) ? 'Birth rate' : 'Synchrony';
+  applyPalette(hasPalette(state.variant) ? document.getElementById('palette').value : 'primary');
+  setWeights(state.pick);   // re-apply (or remove) the v6 filter; refreshes the p_S shown
   document.getElementById('decayName').textContent =
     allDecay(state.variant) ? 'A, B, C' : state.variant === V532 ? 'Red (C)' : isLab(state.variant) ? 'Family' : (state.variant === V73 || state.variant === V74) ? 'Yellow (A), scaled by w_A,' : scaledRoles(state.variant) ? 'Yellow + green (A, G), scaled by w_A,' : state.variant === V7 ? 'Yellow + green (A, G)' : 'Yellow (A)';
   document.getElementById('decayNote').textContent =
