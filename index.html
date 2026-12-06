@@ -38,6 +38,7 @@
         </label>
         <label>Rule
           <select id="variant">
+            <option value="23" selected>v9 – v8 + palettes</option>
             <option value="22">v8 – symmetry lab (per-family switches)</option>
             <option value="21">v7.4 – v7.3, green doesn't spawn yellow</option>
             <option value="20">v7.3 – v7.1, only yellow decays</option>
@@ -52,7 +53,7 @@
             <option value="11">v5.3.2 – v5.2 + red decay</option>
             <option value="10">v5.3 – v5.2 + yellow decay</option>
             <option value="9">v5.2 – v5.1 + plain pincer</option>
-            <option value="8" selected>v5.1 – v5 + weighted births</option>
+            <option value="8">v5.1 – v5 + weighted births</option>
             <option value="7">v5 – v4.1 + O, P, G</option>
             <option value="6">v4.1 – v3 + A kills, loose pincer</option>
             <option value="5">v4.0 – v2 + A kills, loose pincer</option>
@@ -63,6 +64,12 @@
           </select>
         </label>
       </div>
+      <label class="v9-only">Colour palette
+        <select id="palette">
+          <option value="soft" selected>Soft</option>
+          <option value="primary">Primary</option>
+        </select>
+      </label>
 
       <fieldset class="species-only">
         <legend id="triLegend">Birth weights</legend>

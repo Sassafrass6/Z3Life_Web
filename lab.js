@@ -69,7 +69,7 @@ function labSync() {
   }
   labStatus.textContent = broken.length ? 'Broken: ' + broken.join(', ') : 'Symmetric';
   labStatus.classList.toggle('sym', !broken.length);
-  if (state.variant === V8) document.body.classList.toggle('v53-mode', hasDecay(V8));
+  if (isLab(state.variant)) document.body.classList.toggle('v53-mode', hasDecay(state.variant));
 }
 
 function labApply(table) { state.lab = labCopy(table); labSync(); }

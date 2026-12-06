@@ -188,6 +188,11 @@ pub struct V5SweepOpts {
     pub init_drop_even: bool,
     /// start with two straight walls: every live cell in the left half (x < L/2) becomes A, in the right half B
     pub init_halves: bool,
+    /// > 0: start with a disc of this radius at the board centre: live cells with their centre within it become
+    /// init_disc_in, all other live cells init_disc_out (overrides init_halves and init_drop)
+    pub init_disc: f64,
+    pub init_disc_in: u8,
+    pub init_disc_out: u8,
 }
 
 /// Caged test between two states of one replica (one byte per cell, low 3 bits = type) on an l x l torus.
@@ -423,7 +428,16 @@ pub fn run_sweep(points: &[[f64; 3]], alphas: &[f64], seeds: &[u64], gpu: &Gpu, 
                     let x = v5::init_grid(l, models[k].density, seed_key(gs));
                     if isp > 0 { x.into_iter().map(|v| if v != 0 { isp } else { 0 }).collect() } else { x }
                 });
-                if o.init_halves {
+                if o.init_disc > 0.0 {
+                    // one disc of init_disc_in at the centre, init_disc_out everywhere else
+                    let (c, r2) = (l as f64 / 2.0, o.init_disc * o.init_disc);
+                    let x: Vec<u8> = g.iter().enumerate().map(|(i, &v)| {
+                        if v == 0 { return 0; }
+                        let (dx, dy) = ((i % l) as f64 + 0.5 - c, (i / l) as f64 + 0.5 - c);
+                        if dx * dx + dy * dy < r2 { o.init_disc_in } else { o.init_disc_out }
+                    }).collect();
+                    cells.extend_from_slice(&x);
+                } else if o.init_halves {
                     // two straight vertical walls on the torus (at x = 0 and x = L/2): live cells left half A, right half B
                     let x: Vec<u8> = g.iter().enumerate().map(|(i, &v)| if v == 0 { 0 } else if i % l < l / 2 { 1 } else { 2 }).collect();
                     cells.extend_from_slice(&x);
@@ -767,6 +781,11 @@ pub fn run_sweep(points: &[[f64; 3]], alphas: &[f64], seeds: &[u64], gpu: &Gpu, 
                 }
                 if o.init_halves {
                     m.insert("init_halves".into(), json!(true));
+                }
+                if o.init_disc > 0.0 {
+                    let nm = ["", "A", "B", "C"];
+                    let (di, dout) = (nm[o.init_disc_in as usize], nm[o.init_disc_out as usize]);
+                    m.insert("init_disc".into(), json!({"radius": o.init_disc, "in": di, "out": dout}));
                 }
                 if o.init_species > 0 {
                     m.insert("init_species".into(), json!(["", "A", "B", "C"][o.init_species as usize]));

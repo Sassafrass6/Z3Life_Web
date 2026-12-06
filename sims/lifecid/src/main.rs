@@ -255,6 +255,16 @@ enum Cmd {
         /// start with two straight walls: live cells in the left half become A, in the right half B (overrides --init-drop)
         #[arg(long)]
         init_halves: bool,
+        /// start with a disc: live cells within this radius of the board centre become --init-disc-in, all other
+        /// live cells --init-disc-out (0 = off; overrides --init-halves and --init-drop)
+        #[arg(long, default_value_t = 0.0)]
+        init_disc: f64,
+        /// species inside the disc (A, B or C)
+        #[arg(long, default_value = "A")]
+        init_disc_in: String,
+        /// species outside the disc (A, B or C)
+        #[arg(long, default_value = "B")]
+        init_disc_out: String,
         /// track the clusters of one family (A, B or C: the parent with its product) at every settle check
         #[arg(long)]
         track: Option<String>,
@@ -766,7 +776,7 @@ fn main() {
             let o = damage::DamageOpts { l, burn, steps, every, model, init_species: isp, max_bytes: max_mb << 20, rule: rule.clone() };
             damage::run(&pts, &parse_list_f64(&alphas), &parse_seeds(&seeds), &g, &o, &out);
         }
-        Cmd::V5sweep { triangle, weights, weights_file, runs_file, alphas, seeds, l, tau_max, bins, snaps, late_snaps, est_from, late_from, est, no_shuffle, max_mb, series_out, rule, settle_window, settle_frac, stop_mono, grid_div, frame_maps, act_every, save_final, init_species, init_drop, init_drop_even, init_halves, track, track_every, save_frames, switch_to, switch_tau, switch_jitter, switch_alpha, save_all_frames, schedule, stop_caged, caged_reach, caged_prey, out } => {
+        Cmd::V5sweep { triangle, weights, weights_file, runs_file, alphas, seeds, l, tau_max, bins, snaps, late_snaps, est_from, late_from, est, no_shuffle, max_mb, series_out, rule, settle_window, settle_frac, stop_mono, grid_div, frame_maps, act_every, save_final, init_species, init_drop, init_drop_even, init_halves, init_disc, init_disc_in, init_disc_out, track, track_every, save_frames, switch_to, switch_tau, switch_jitter, switch_alpha, save_all_frames, schedule, stop_caged, caged_reach, caged_prey, out } => {
             let mut pts = vec![];
             if let Some(n) = triangle {
                 pts.extend(rps::triangle(n));
@@ -845,6 +855,19 @@ fn main() {
                 },
                 init_drop_even,
                 init_halves,
+                init_disc,
+                init_disc_in: { let x = &init_disc_in; match x.trim() {
+                    "A" => 1u8,
+                    "B" => 2,
+                    "C" => 3,
+                    y => panic!("--init-disc-in/out must be A, B or C, got {y}"),
+                } },
+                init_disc_out: { let x = &init_disc_out; match x.trim() {
+                    "A" => 1u8,
+                    "B" => 2,
+                    "C" => 3,
+                    y => panic!("--init-disc-in/out must be A, B or C, got {y}"),
+                } },
                 only,
                 track: track.as_deref().map(|f| match f.trim() {
                     "A" => 0,

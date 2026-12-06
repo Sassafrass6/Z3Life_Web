@@ -24,9 +24,11 @@ const V72 = 19;    // v7.2: v7.1 + an A whose live neighbours are all G becomes 
 const V73 = 20;    // v7.3: v7.1, but only A decays (G does not)
 const V74 = 21;    // v7.4: v7.3, but G no longer counts as an A parent in births
 const V8 = 22;     // v8 symmetry lab: v7.4 with its five family-specific rules as per-family switches (state.lab)
-const isV5 = v => v >= V5 && v <= V8;    // v5.x, v6, v7.x and v8 share all product rules
-const plainPincerRule = v => v >= V52 && v <= V8;   // no FRESH_C
-const weightedBirthRule = v => v >= V51 && v <= V8;
+const V9 = 23;     // v9: v8 rules unchanged + a choice of colour palette (soft by default)
+const isLab = v => v === V8 || v === V9;   // v8 and v9 share the lab rules
+const isV5 = v => v >= V5 && v <= V9;    // v5.x, v6, v7.x and v8 share all product rules
+const plainPincerRule = v => v >= V52 && v <= V9;   // no FRESH_C
+const weightedBirthRule = v => v >= V51 && v <= V9;
 const v7Rules = v => v === V7 || v === V71 || v === V72 || v === V73 || v === V74;   // family roles (decay, cannibal, parent-product support)
 const scaledRoles = v => v === V71 || v === V72 || v === V73 || v === V74;   // v7.1-v7.4: roles vary across the triangle
 const greenDecays = v => v === V7 || v === V71 || v === V72;            // v7.3/v7.4: G does not decay
@@ -44,7 +46,7 @@ const V7_P_LO = 2, V7_P_HI = 3;        // v7: P survives like Life (2-3 B-or-P n
 const allDecay = v => v === V54 || v === V55 || v === V56;
 const decays = (v, s) => allDecay(v) || ((v === V53 || v === V6 || v7Rules(v)) && s === A) || (v === V532 && s === C);
 const hasDecay = v => v === V53 || v === V532 || v === V6 || v7Rules(v) || allDecay(v) ||
-  (v === V8 && state.lab.decay.some(Boolean));
+  (isLab(v) && state.lab.decay.some(Boolean));
 // ---------- v8 symmetry lab ----------
 // Families are indexed f = 0, 1, 2 for A+G, B+P, C+O. Each row of state.lab is one
 // rule that v7.4 applies to only some families; in v8 every family has its own switch.
@@ -125,7 +127,7 @@ const state = {
   prodLo: 1,        // a product survives with prodLo..prodHi neighbours of its parent or own type
   prodHi: 4,
   prodKill: 2,      // ...and dies with prodKill or more neighbours of its killers
-  variant: 8,       // 2 = weighted births (spec v2), 1 = per-species Life (spec v1), SEEDS = Seeds-Life
+  variant: 23,      // 2 = weighted births (spec v2), 1 = per-species Life (spec v1), SEEDS = Seeds-Life
   alpha: 0.65,
   seedsMix: 0.5,    // Seeds-Life: probability a cell uses Seeds (B2/S) instead of Life (B3/S23)
   w: [0, 1 / 3, 1 / 3, 1 / 3], // weights the rules use, indexed by species: w[A], w[B], w[C]
@@ -274,7 +276,7 @@ function computeProductFlags(cur, flags, n) {
   // Which products use Life's 2-3 survival range (stay liquid): P in v7, and in
   // v7.1-v7.4 where w_B > 1/3; in v8 each family's product per its 'liquid' switch
   liquidProd.fill(0);
-  if (state.variant === V8) {
+  if (isLab(state.variant)) {
     for (let f = 0; f < 3; f++) if (state.lab.liquid[f] && state.w[LAB_SP[f]] > 1 / 3) liquidProd[LAB_PROD[f]] = 1;
   } else if (pLiquid()) liquidProd[P] = 1;
   flags.fill(0);
@@ -313,7 +315,7 @@ function proposeV5(i, s, p, cur, fr, flags, pA, pB, pC) {
     return (flags[i] & P_SURVIVES) ? s : EMPTY;
   }
   if (s === EMPTY) return p;
-  if (state.variant === V8) return proposeLab(s, p, cur, flags, pA, pB, pC);
+  if (isLab(state.variant)) return proposeLab(s, p, cur, flags, pA, pB, pC);
   // v5.7 (priority, before anything else): an A whose live neighbours (at least one)
   // are all G becomes G
   // (also v7.2, where it lets green crystals form)
@@ -387,7 +389,7 @@ function step() {
   if (v5) computeProductFlags(cur, pf, n);
   noVote.fill(0);
   if (greenNoVote(variant)) noVote[G] = 1;
-  if (variant === V8) for (let f = 0; f < 3; f++) if (!state.lab.parent[f]) noVote[LAB_PROD[f]] = 1;
+  if (isLab(variant)) for (let f = 0; f < 3; f++) if (!state.lab.parent[f]) noVote[LAB_PROD[f]] = 1;
   anyNoVote = noVote.some(Boolean);
   // Attack success probabilities: always 1 in v1/v2/v4.0; weighted in v3/v4.1.
   const [pA, pB, pC] = v3 ? attackProbs() : [1, 1, 1];
@@ -425,7 +427,7 @@ function step() {
         else p = (cnt[s] === 2 || cnt[s] === 3) ? s : EMPTY;
       } else {
         if (s === EMPTY) p = live === 3 ? (v3 ? inheritSpecies(cnt, cur) : drawSpecies()) : EMPTY;
-        else if ((v7Rules(variant) || variant === V8) && s <= C && cnt[OWN_PRODUCT[s]] > 0)
+        else if ((v7Rules(variant) || isLab(variant)) && s <= C && cnt[OWN_PRODUCT[s]] > 0)
           p = (live >= 2 && live <= 4) ? s : EMPTY;   // v7: next to its own product, survives on 2-4
         else p = (live === 2 || live === 3) ? s : EMPTY;
       }
@@ -554,6 +556,26 @@ const COLORS = [
   [138, 79, 199],   // P purple #8a4fc7
   [46, 158, 79],    // G green  #2e9e4f
 ];
+// Colour palettes (v9 lets you choose; every other rule uses primary).
+// grid: A, B, C, O, P, G. text: the A colour used for text and plot lines on
+// white, since both yellows are too light to read there.
+const PALETTES = {
+  primary: { A: '#eeff00', B: '#2f6fdb', C: '#f22828', O: '#f28c28', P: '#8a4fc7', G: '#2e9e4f', Atext: '#8c9600' },
+  soft:    { A: '#f0e442', B: '#0072b2', C: '#d55e00', O: '#e69f00', P: '#cc79a7', G: '#009e73', Atext: '#9a8c00' },
+};
+const hexRGB = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
+let paletteName = 'primary';
+function applyPalette(name) {
+  const p = PALETTES[name] || PALETTES.primary;
+  paletteName = name;
+  [[A, 'A'], [B, 'B'], [C, 'C'], [O, 'O'], [P, 'P'], [G, 'G']].forEach(([t, k]) => { COLORS[t] = hexRGB(p[k]); });
+  const root = document.documentElement.style;
+  for (const k of ['A', 'B', 'C', 'O', 'P', 'G']) root.setProperty('--' + k, p[k]);
+  root.setProperty('--A-text', p.Atext);
+  // called only after PLOT_SERIES (below) exists. samples: [tau, dA, dB, dC, dLive, dG, dO, dP]
+  const byIdx = { 1: p.Atext, 2: p.B, 3: p.C, 5: p.G, 6: p.O, 7: p.P };
+  for (const s of PLOT_SERIES) if (byIdx[s.idx]) s.color = byIdx[s.idx];
+}
 const FRESH_COLOR = [120, 16, 16];  // dark red
 let showFresh = false;
 
@@ -814,12 +836,14 @@ document.getElementById('variant').addEventListener('change', e => {
   if (plainPincerRule(state.variant)) state.fresh.fill(0);   // v5.2 / v5.3 keep no fresh-C marks
   document.body.classList.toggle('v53-mode', hasDecay(state.variant));
   document.body.classList.toggle('v6-mode', state.variant === V6);
-  document.body.classList.toggle('lab-mode', state.variant === V8);
+  document.body.classList.toggle('lab-mode', isLab(state.variant));
+  document.body.classList.toggle('v9-mode', state.variant === V9);
+  applyPalette(state.variant === V9 ? document.getElementById('palette').value : 'primary');
   setWeights(state.pick);   // re-apply (or remove) the v6 filter
   document.getElementById('decayName').textContent =
-    allDecay(state.variant) ? 'A, B, C' : state.variant === V532 ? 'Red (C)' : state.variant === V8 ? 'Family' : (state.variant === V73 || state.variant === V74) ? 'Yellow (A), scaled by w_A,' : scaledRoles(state.variant) ? 'Yellow + green (A, G), scaled by w_A,' : state.variant === V7 ? 'Yellow + green (A, G)' : 'Yellow (A)';
+    allDecay(state.variant) ? 'A, B, C' : state.variant === V532 ? 'Red (C)' : isLab(state.variant) ? 'Family' : (state.variant === V73 || state.variant === V74) ? 'Yellow (A), scaled by w_A,' : scaledRoles(state.variant) ? 'Yellow + green (A, G), scaled by w_A,' : state.variant === V7 ? 'Yellow + green (A, G)' : 'Yellow (A)';
   document.getElementById('decayNote').textContent =
-    allDecay(state.variant) ? 'an A, B or C' : state.variant === V8 ? 'an original of a family whose decay switch is on,' : state.variant === V532 ? 'a C' : greenDecays(state.variant) ? 'an A or G' : 'an A';
+    allDecay(state.variant) ? 'an A, B or C' : isLab(state.variant) ? 'an original of a family whose decay switch is on,' : state.variant === V532 ? 'a C' : greenDecays(state.variant) ? 'an A or G' : 'an A';
   if (!isV5(state.variant)) {
     // Only v5 has rules for O, P, G: clear any left over from a v5 run
     const c = state.cells;
@@ -888,6 +912,11 @@ state.squeeze = +document.getElementById('squeeze').value;
 document.getElementById('squeezeOut').textContent = state.squeeze.toFixed(2);
 state.decay = +document.getElementById('decay').value;
 document.getElementById('decayOut').textContent = state.decay.toFixed(3);
+document.getElementById('palette').addEventListener('change', e => {
+  applyPalette(e.target.value);
+  render();
+  drawPlot();
+});
 document.getElementById('variant').dispatchEvent(new Event('change'));
 randomize();
 requestAnimationFrame(loop);
