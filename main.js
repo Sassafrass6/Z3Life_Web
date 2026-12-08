@@ -27,17 +27,21 @@ const V8 = 22;     // v8 symmetry lab: v7.4 with its five family-specific rules 
 const V9 = 23;     // v9: v8 rules unchanged + a choice of colour palette (soft by default)
 const V10 = 24;    // v10: v9 + certain attacks: a selected cell that qualifies for an attack or cannibalism always takes it
 const V11 = 25;    // v11: v9, but alpha gates only births; every other rule acts on every cell every step
+const V12 = 26;    // v12: v7.4 with no rolls except alpha (selection) and decay; every other choice is a weight vote, a tie means no action
 const isLab = v => v >= V8 && v <= V11;   // v8-v11 share the lab rules
 const hasPalette = v => v >= V9 && v <= V11;   // palette menu (soft by default)
 const birthOnlyAlpha = v => v === V11;          // alpha is the birth probability, not the update probability
 const certainAttacks = v => v === V10;                 // no second draw for attacks or cannibalism
-const isV5 = v => v >= V5 && v <= V11;    // v5.x, v6, v7.x and v8 share all product rules
-const plainPincerRule = v => v >= V52 && v <= V11;   // no FRESH_C
-const weightedBirthRule = v => v >= V51 && v <= V11;
-const v7Rules = v => v === V7 || v === V71 || v === V72 || v === V73 || v === V74;   // family roles (decay, cannibal, parent-product support)
-const scaledRoles = v => v === V71 || v === V72 || v === V73 || v === V74;   // v7.1-v7.4: roles vary across the triangle
+// v12: each roll other than alpha and decay has a switch (state.rolls). Off: the choice is a
+// weight vote and a tie means no action. On: it rolls exactly as in v7.4.
+const fixed = key => state.variant === V12 && !state.rolls[key];
+const isV5 = v => v >= V5 && v <= V12;    // v5.x, v6, v7.x and v8 share all product rules
+const plainPincerRule = v => v >= V52 && v <= V12;   // no FRESH_C
+const weightedBirthRule = v => v >= V51 && v <= V12;
+const v7Rules = v => v === V7 || v === V71 || v === V72 || v === V73 || v === V74 || v === V12;   // family roles (decay, cannibal, parent-product support)
+const scaledRoles = v => v === V71 || v === V72 || v === V73 || v === V74 || v === V12;   // v7.1-v7.4: roles vary across the triangle
 const greenDecays = v => v === V7 || v === V71 || v === V72;            // v7.3/v7.4: G does not decay
-const greenNoVote = v => v === V74;   // v7.4: G is live for the birth count but never a parent
+const greenNoVote = v => v === V74 || v === V12;   // v7.4: G is live for the birth count but never a parent
 // v7.1 ramp: 0 when w <= 1/3 (the centre value), rising linearly to 1 at the family's corner
 const ramp = w => Math.min(1, Math.max(0, (w - 1 / 3) / (2 / 3)));
 // v7.1: whether P is in its liquid (2-3) regime: always in v7, only where w_B > 1/3 in v7.1
@@ -119,6 +123,7 @@ function mulberry32(seed) {
 
 // ---------- State ----------
 const state = {
+  rolls: { attack: false, cannibal: false, pick: false, tie: false, parent: false },   // v12 roll switches
   N: 128,
   cells: null,      // current grid (Uint8Array)
   next: null,       // scratch grid
@@ -192,9 +197,11 @@ function inheritSpecies(cnt, cur) {
   if (fold) for (let s = O; s <= G; s++) { cnt[PARENT[s]] += cnt[s]; cnt[s] = 0; }
   if (weightedBirthRule(state.variant)) {
     const t = weightedVote(cnt);
+    if (t < 0) return EMPTY;   // v12: tied vote, no birth
     if (t) return t;   // 0 only if every parent type has weight 0: fall back to majority
   }
   for (let s = 1; s < NTYPES; s++) if (cnt[s] >= 2) return s;
+  if (fixed('parent')) return EMPTY;   // v12: three different parents, no majority: a tie, no birth
   let npar = 0;
   for (let k = 0; k < 8; k++) { const v = cur[nb[k]]; if (v !== EMPTY && !noVote[v]) npar++; }
   let pick = Math.floor(Math.random() * npar);
@@ -209,20 +216,27 @@ function inheritSpecies(cnt, cur) {
 // (its weight; a product uses its parent's weight). The highest score wins,
 // ties broken at random. With equal weights this is the ordinary majority rule.
 function weightedVote(cnt) {
-  const w = state.w;
+  const w = state.w, nr = fixed('tie');
   let best = 0, bestScore = 0, ties = 0;
   for (let t = 1; t < NTYPES; t++) {
     if (!cnt[t]) continue;
     const score = cnt[t] * w[t > C ? PARENT[t] : t];
     if (score > bestScore + 1e-12) { best = t; bestScore = score; ties = 1; }
-    else if (score > 0 && Math.abs(score - bestScore) <= 1e-12 && Math.random() < 1 / ++ties) best = t;
+    else if (score > 0 && Math.abs(score - bestScore) <= 1e-12) {
+      if (nr) ties++;                                   // v12: counted, never drawn
+      else if (Math.random() < 1 / ++ties) best = t;
+    }
   }
-  return best;
+  return nr && ties > 1 ? -1 : best;   // v12: -1 = tie at the top, no birth
 }
 
 // v3 attack probabilities p_S = w_S / max(w).
 function attackProbs() {
   if (certainAttacks(state.variant)) return [1, 1, 1];   // v10: every qualifying attack lands
+  if (fixed('attack')) {   // v12: an attack lands only if the attacker outweighs its victim (A>B, B>C, C>A)
+    const w = state.w;
+    return [+(w[A] > w[B]), +(w[B] > w[C]), +(w[C] > w[A])];
+  }
   const w = state.w, m = Math.max(w[A], w[B], w[C]);
   return [w[A] / m, w[B] / m, w[C] / m];
 }
@@ -338,18 +352,29 @@ function proposeV5(i, s, p, cur, fr, flags, pA, pB, pC) {
   }
   // Every conversion this A/B/C cell qualifies for; one is picked at random.
   let k = 0;
-  if (s === B) { if (cnt[A] >= 3 && (pA >= 1 || Math.random() < pA)) cand[k++] = G; }
-  else if (s === C) { if (cnt[B] >= 3 && (pB >= 1 || Math.random() < pB)) cand[k++] = P; }
+  const nr = fixed('attack');   // v12: p is 0 or 1, never drawn
+  if (s === B) { if (cnt[A] >= 3 && (pA >= 1 || (!nr && Math.random() < pA))) cand[k++] = G; }
+  else if (s === C) { if (cnt[B] >= 3 && (pB >= 1 || (!nr && Math.random() < pB))) cand[k++] = P; }
   else if ((plainPincerRule(state.variant) ? plainPincer(cur) : loosePincer(cur, fr)) &&
-           (pC >= 1 || Math.random() < pC)) cand[k++] = O;
+           (pC >= 1 || (!nr && Math.random() < pC))) cand[k++] = O;
   if (neighbourWith(cur, flags, SURVIVOR_PRODUCT[s], P_SURVIVES)) cand[k++] = SURVIVOR_PRODUCT[s];
   // v7 cannibal: a surviving P converts a neighbouring B into P, with probability p_B
   // (v7.1: with probability ramp(w_B) instead, so only where w_B > 1/3)
   if (v7Rules(state.variant) && s === B && neighbourWith(cur, flags, P, P_SURVIVES)) {
-    const c = scaledRoles(state.variant) ? ramp(state.w[B]) : pB;
+    const c = fixed('cannibal') ? (ramp(state.w[B]) > 0 ? 1 : 0)   // v12: certain wherever w_B > 1/3
+      : scaledRoles(state.variant) ? ramp(state.w[B]) : pB;
     if (c >= 1 || (c > 0 && Math.random() < c)) cand[k++] = P;
   }
   if (k === 0) return p;
+  if (k > 1 && fixed('pick')) {   // v12: the candidate whose family weighs most wins; a tie means no conversion
+    let best = -1, bw = -1, tie = false;
+    for (let j = 0; j < k; j++) {
+      const wj = state.w[PARENT[cand[j]]];
+      if (wj > bw + 1e-12) { best = j; bw = wj; tie = false; }
+      else if (Math.abs(wj - bw) <= 1e-12) tie = true;
+    }
+    return tie ? p : cand[best];
+  }
   return cand[k === 1 ? 0 : Math.floor(Math.random() * k)];
 }
 
@@ -822,7 +847,7 @@ document.getElementById('size').addEventListener('change', e => {
 // Rules with their own default alpha / delta. Selecting one sets the sliders;
 // leaving it restores the general defaults. Other rule changes keep the sliders as they are.
 const BASE_DEFAULTS = { alpha: 0.65, decay: 0.05 };
-const VARIANT_DEFAULTS = { [V74]: { alpha: 0.7, decay: 0 } };
+const VARIANT_DEFAULTS = { [V74]: { alpha: 0.7, decay: 0 }, [V12]: { alpha: 0.7, decay: 0 } };
 function setSlider(id, v) {
   const input = document.getElementById(id);
   input.value = v;
@@ -850,11 +875,12 @@ document.getElementById('variant').addEventListener('change', e => {
   document.body.classList.toggle('v6-mode', state.variant === V6);
   document.body.classList.toggle('lab-mode', isLab(state.variant));
   document.body.classList.toggle('v9-mode', hasPalette(state.variant));
+  document.body.classList.toggle('v12-mode', state.variant === V12);
   document.getElementById('alphaName').textContent = birthOnlyAlpha(state.variant) ? 'Birth rate' : 'Synchrony';
   applyPalette(hasPalette(state.variant) ? document.getElementById('palette').value : 'primary');
   setWeights(state.pick);   // re-apply (or remove) the v6 filter; refreshes the p_S shown
   document.getElementById('decayName').textContent =
-    allDecay(state.variant) ? 'A, B, C' : state.variant === V532 ? 'Red (C)' : isLab(state.variant) ? 'Family' : (state.variant === V73 || state.variant === V74) ? 'Yellow (A), scaled by w_A,' : scaledRoles(state.variant) ? 'Yellow + green (A, G), scaled by w_A,' : state.variant === V7 ? 'Yellow + green (A, G)' : 'Yellow (A)';
+    allDecay(state.variant) ? 'A, B, C' : state.variant === V532 ? 'Red (C)' : isLab(state.variant) ? 'Family' : (state.variant === V73 || state.variant === V74 || state.variant === V12) ? 'Yellow (A), scaled by w_A,' : scaledRoles(state.variant) ? 'Yellow + green (A, G), scaled by w_A,' : state.variant === V7 ? 'Yellow + green (A, G)' : 'Yellow (A)';
   document.getElementById('decayNote').textContent =
     allDecay(state.variant) ? 'an A, B or C' : isLab(state.variant) ? 'an original of a family whose decay switch is on,' : state.variant === V532 ? 'a C' : greenDecays(state.variant) ? 'an A or G' : 'an A';
   if (!isV5(state.variant)) {
@@ -925,6 +951,12 @@ state.squeeze = +document.getElementById('squeeze').value;
 document.getElementById('squeezeOut').textContent = state.squeeze.toFixed(2);
 state.decay = +document.getElementById('decay').value;
 document.getElementById('decayOut').textContent = state.decay.toFixed(3);
+// v12 roll switches
+for (const key of Object.keys(state.rolls)) {
+  const box = document.getElementById('roll-' + key);
+  state.rolls[key] = box.checked;
+  box.addEventListener('change', () => { state.rolls[key] = box.checked; setWeights(state.pick); });   // refresh the p shown
+}
 document.getElementById('palette').addEventListener('change', e => {
   applyPalette(e.target.value);
   render();

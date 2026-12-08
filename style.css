@@ -101,6 +101,8 @@ body.v3-mode .v3-only { display: flex; }
 body.lab-mode .lab-only { display: flex; flex-direction: column; gap: 8px; }
 .v9-only { display: none; }
 body.v9-mode .v9-only { display: flex; }
+.v12-only { display: none; }
+body.v12-mode .v12-only { display: flex; flex-direction: column; gap: 4px; }
 .lab-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .lab-table th, .lab-table td { padding: 3px 2px; text-align: center; }
 .lab-table th:first-child, .lab-table td:first-child { text-align: left; }

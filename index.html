@@ -38,6 +38,7 @@
         </label>
         <label>Rule
           <select id="variant">
+            <option value="26">v12 – v7.4, only α and decay are random</option>
             <option value="25">v11 – v9, α only gates births</option>
             <option value="24">v10 – v9, certain attacks</option>
             <option value="23" selected>v9 – v8 + palettes</option>
@@ -119,6 +120,16 @@
         <input id="decay" type="range" min="0" max="0.5" step="0.005" value="0.05">
         <small>Chance <span id="decayNote">an A</span> cell dies each time it updates, before any other rule.</small>
       </label>
+
+      <fieldset class="v12-only">
+        <legend>Rolls</legend>
+        <label class="check" title="On: an attack lands with p = w_attacker / max(w). Off: it lands only if the attacker outweighs its victim"><input type="checkbox" id="roll-attack"> Attack success</label>
+        <label class="check" title="On: B next to a surviving P becomes P with probability ramp(w_B). Off: always, wherever w_B &gt; 1/3"><input type="checkbox" id="roll-cannibal"> Cannibalism</label>
+        <label class="check" title="On: one of several qualifying conversions is picked at random. Off: the heaviest family wins; a tie means no conversion"><input type="checkbox" id="roll-pick"> Conversion pick</label>
+        <label class="check" title="On: tied top scores in the birth vote are broken at random. Off: a tie means no birth"><input type="checkbox" id="roll-tie"> Birth-vote tie</label>
+        <label class="check" title="On: with every voter weight 0 and no majority, a random voting parent is copied. Off: no birth"><input type="checkbox" id="roll-parent"> Random parent (zero weights)</label>
+        <small>Unchecked: decided by weights, a tie means no action. All checked = v7.4.</small>
+      </fieldset>
 
       <fieldset class="lab-only lab">
         <legend>Symmetry lab</legend>
