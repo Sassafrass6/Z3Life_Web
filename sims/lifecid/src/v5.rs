@@ -58,6 +58,10 @@ pub struct V5 {
     /// Symmetry lab (BRIEF_symmetry_lab.md): per-family switches replacing the fixed v7.3/v7.4 roles.
     /// Needs weighted births, plain pincer and v7 (parent-product support); decay is not implemented (delta = 0).
     pub lab: Option<Lab>,
+    /// attack-success override (pA, pB, pC) replacing w_S / max(w); the birth vote still uses w (None = rules as written)
+    pub attack_p: Option<[f64; 3]>,
+    /// test switch: every tie-break draw (birth-vote tie, neighbour pick, conversion pick) takes the first option
+    pub det_pick: bool,
 }
 
 /// Per-family rule switches, index 0 = A+G, 1 = B+P, 2 = C+O.
@@ -117,7 +121,7 @@ pub fn ramp(w: f64) -> f64 {
 
 impl Default for V5 {
     fn default() -> Self {
-        V5 { w: [1.0 / 3.0; 3], lo: 1, hi: 4, kill: 2, density: 0.4, weighted_births: false, plain_pincer: false, v7: false, green_no_vote: false, lab: None }
+        V5 { w: [1.0 / 3.0; 3], lo: 1, hi: 4, kill: 2, density: 0.4, weighted_births: false, plain_pincer: false, v7: false, green_no_vote: false, lab: None, attack_p: None, det_pick: false }
     }
 }
 
@@ -150,6 +154,8 @@ pub struct V5Th {
     /// birth tables for 2 parents (bits 0-17, index [`comp_index_n`] with n = 2) and 1 (bits 18-26), when some
     /// product is not a parent
     pub vote2: u32,
+    /// `V5::det_pick`: the r[1] draw is replaced by 0 (first option of every pick)
+    pub det: bool,
 }
 
 /// Index 0..10 of a folded parent composition (cA, cB, cC = 3 - cA - cB).
@@ -200,6 +206,9 @@ pub fn vote_table_n(w: &[f64; 3], n: u32) -> u32 {
 
 impl V5 {
     pub fn attack_probs(&self) -> [f64; 3] {
+        if let Some(p) = self.attack_p {
+            return p;
+        }
         let m = self.w[0].max(self.w[1]).max(self.w[2]);
         [self.w[0] / m, self.w[1] / m, self.w[2] / m]
     }
@@ -225,7 +234,7 @@ impl V5 {
         let cann = std::array::from_fn(|f| if lab.cannibal[f] { threshold(ramp(self.w[f])) } else { (0, false) });
         V5Th { alpha: threshold(alpha), pa: threshold(p[0]), pb: threshold(p[1]), pc: threshold(p[2]), lo: self.lo, hi: self.hi, kill: self.kill, vote: if self.weighted_births { Some(vote_table(&self.w)) } else { None }, plain: self.plain_pincer,
             v7: self.v7, pmask, pinc: mask(lab.pincer), prange, cann,
-            vote2: if pmask != 7 { vote_table_n(&self.w, 2) | vote_table_n(&self.w, 1) << 18 } else { 0 } }
+            vote2: if pmask != 7 { vote_table_n(&self.w, 2) | vote_table_n(&self.w, 1) << 18 } else { 0 }, det: self.det_pick }
     }
 }
 
@@ -383,6 +392,7 @@ pub fn step_cell(src: &[u8], flags: &[u8], l: usize, i: usize, th: &V5Th, key: [
     let live = 8 - cnt[0];
     let r = draws(key, i as u32, t);
     let selected = hit(th.alpha, r[0]);
+    let r1 = if th.det { 0 } else { r[1] };
     let surv_nb = |ty: u8| nb.iter().any(|&j| src[j] & 7 == ty && flags[j] & 1 == 1);
     let (q, unstable) = if s > C {
         let q = if surv_nb(REVERTER[s as usize]) {
@@ -396,7 +406,7 @@ pub fn step_cell(src: &[u8], flags: &[u8], l: usize, i: usize, th: &V5Th, key: [
     } else if s == EMPTY {
         let np = |f: usize, s: u8, t: u8| cnt[s as usize] + if th.pmask >> f & 1 == 1 { cnt[t as usize] } else { 0 };
         let parents = np(0, A, G) + np(1, B, P) + np(2, C, O);
-        (if live == 3 { inherit(&cnt, src, &nb, r[1], th) } else { EMPTY }, live == 3 && parents > 0)
+        (if live == 3 { inherit(&cnt, src, &nb, r1, th) } else { EMPTY }, live == 3 && parents > 0)
     } else {
         let support = th.v7 && cnt[OWN_PRODUCT[s as usize] as usize] > 0;
         let p = if live == 2 || live == 3 || (support && live == 4) { s } else { EMPTY };
@@ -439,7 +449,7 @@ pub fn step_cell(src: &[u8], flags: &[u8], l: usize, i: usize, th: &V5Th, key: [
         let q = match k {
             0 => p,
             1 => cand[0],
-            _ if th.v7 => cand[((r[1] as u64 * k as u64) >> 32) as usize],
+            _ if th.v7 => cand[((r1 as u64 * k as u64) >> 32) as usize],
             _ => cand[(r[3] >> 31) as usize],
         };
         (q, can)
@@ -591,7 +601,7 @@ impl RepV5 {
             pa: th.pa.0,
             pb: th.pb.0,
             pc: th.pc.0,
-            flags: th.alpha.1 as u32 | (th.pa.1 as u32) << 2 | (th.pb.1 as u32) << 3 | (th.pc.1 as u32) << 4 | (th.vote.is_some() as u32) << 5 | (th.plain as u32) << 6 | (th.v7 as u32) << 7,
+            flags: th.alpha.1 as u32 | (th.pa.1 as u32) << 2 | (th.pb.1 as u32) << 3 | (th.pc.1 as u32) << 4 | (th.vote.is_some() as u32) << 5 | (th.plain as u32) << 6 | (th.v7 as u32) << 7 | (th.det as u32) << 8,
             key0: key[0],
             key1: key[1],
             prod: th.lo | th.hi << 8 | th.kill << 16,
@@ -1060,7 +1070,7 @@ mod tests {
             (V5 { w: [0.6, 0.3, 0.1], ..Default::default() }, 0.8),
             (V5 { w: [0.1, 0.5, 0.4], ..Default::default() }, 0.5),
             (V5 { w: [0.0, 0.5, 0.5], ..Default::default() }, 0.9),
-            (V5 { w: [0.2, 0.2, 0.6], lo: 2, hi: 3, kill: 1, density: 0.6, weighted_births: false, plain_pincer: false, v7: false, green_no_vote: false, lab: None }, 0.7),
+            (V5 { w: [0.2, 0.2, 0.6], lo: 2, hi: 3, kill: 1, density: 0.6, weighted_births: false, plain_pincer: false, v7: false, green_no_vote: false, lab: None, attack_p: None, det_pick: false }, 0.7),
             (V5 { w: [1.0 / 3.0; 3], weighted_births: true, plain_pincer: true, ..Default::default() }, 0.59),
             (V5 { w: [0.2, 0.3, 0.5], weighted_births: true, plain_pincer: true, ..Default::default() }, 0.8),
             (V5 { w: [0.5, 0.25, 0.25], weighted_births: true, plain_pincer: true, ..Default::default() }, 1.0),
@@ -1068,6 +1078,8 @@ mod tests {
             (V5 { w: [0.1, 0.6, 0.3], weighted_births: true, plain_pincer: true, v7: true, ..Default::default() }, 0.55),
             (V5 { w: [0.0, 1.0, 0.0], weighted_births: true, plain_pincer: true, v7: true, ..Default::default() }, 0.65),
             (V5 { w: [0.2, 0.45, 0.35], weighted_births: true, plain_pincer: true, v7: true, ..Default::default() }, 1.0),
+            (V5 { w: [0.125, 0.175, 0.7], weighted_births: true, plain_pincer: true, v7: true, green_no_vote: true, attack_p: Some([1.0; 3]), det_pick: true, ..Default::default() }, 1.0),
+            (V5 { w: [1.0 / 3.0; 3], weighted_births: true, plain_pincer: true, v7: true, green_no_vote: true, det_pick: true, ..Default::default() }, 0.8),
             (V5 { w: [1.0 / 3.0; 3], weighted_births: true, plain_pincer: true, v7: true, green_no_vote: true, ..Default::default() }, 0.6),
             (V5 { w: [0.5, 0.2, 0.3], weighted_births: true, plain_pincer: true, v7: true, green_no_vote: true, ..Default::default() }, 0.65),
             (V5 { w: [0.0, 0.5, 0.5], weighted_births: true, plain_pincer: true, v7: true, green_no_vote: true, ..Default::default() }, 0.7),

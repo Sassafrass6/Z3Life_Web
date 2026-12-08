@@ -8,7 +8,7 @@ struct Rep {
     pa: u32,
     pb: u32,
     pc: u32,
-    flags: u32,   // bit0 alpha = 1, bit1 done, bit2 pA = 1, bit3 pB = 1, bit4 pC = 1, bit5 v5.1 vote, bit6 v5.2 plain pincer, bit7 v7.3 support and uniform conversion pick
+    flags: u32,   // bit0 alpha = 1, bit1 done, bit2 pA = 1, bit3 pB = 1, bit4 pC = 1, bit5 v5.1 vote, bit6 v5.2 plain pincer, bit7 v7.3 support and uniform conversion pick, bit8 deterministic picks
     key0: u32,
     key1: u32,
     prod: u32,    // lo | hi << 8 | kill << 16
@@ -163,6 +163,7 @@ fn step_main(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_in
             let live = 8u - cnt[0];
             let r = philox(vec4<u32>(cell, sp.t, STREAM, 0u), vec2<u32>(rp.key0, rp.key1));
             let selected = hit(rp.alpha, (rp.flags & 1u) != 0u, r.x);
+            let ry = select(r.y, 0u, (rp.flags & 256u) != 0u);   // bit8: deterministic picks (test switch)
             var q = 0u;
             var unstable = false;
             if (s > 3u) {
@@ -204,7 +205,7 @@ fn step_main(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_in
                     if (np == 0u) {
                         q = 0u;
                     } else if (vset != 0u) {
-                        var pk = mulhilo(r.y, countOneBits(vset)).x;
+                        var pk = mulhilo(ry, countOneBits(vset)).x;
                         var got = false;
                         for (var t = 0u; t < 3u; t = t + 1u) {
                             if (!got && ((vset >> t) & 1u) == 1u) {
@@ -218,7 +219,7 @@ fn step_main(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_in
                     } else if (fc >= 2u) {
                         q = 3u;
                     } else {
-                        var pick = mulhilo(r.y, np).x;
+                        var pick = mulhilo(ry, np).x;
                         var done = false;
                         for (var k = 0u; k < 8u; k = k + 1u) {
                             let v = nv[k] & 7u;
@@ -309,7 +310,7 @@ fn step_main(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_in
                 } else if (kc == 1u) {
                     q = c0;
                 } else if (v7) {
-                    let ix = mulhilo(r.y, kc).x;
+                    let ix = mulhilo(ry, kc).x;
                     q = select(select(c2, c1, ix == 1u), c0, ix == 0u);
                 } else {
                     q = select(c0, c1, (r.w >> 31u) == 1u);

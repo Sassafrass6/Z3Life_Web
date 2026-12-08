@@ -115,6 +115,8 @@ pub struct V5SweepOpts {
     pub tau_max: f64,
     pub n_bins: usize,
     pub n_snaps: usize,
+    /// > 0: each primary snapshot t gets a partner primary snapshot at t + pair_gap
+    pub pair_gap: u32,
     pub late_snaps: usize,
     pub late_from: f64,
     pub est_from: f64,
@@ -170,6 +172,8 @@ pub struct V5SweepOpts {
     pub caged_prey: bool,
     /// save every snapshot frame (not only final coexistence frames) to save_frames
     pub save_all_frames: bool,
+    /// attack-success override (pA, pB, pC); the vote keeps the weights (None = p_S = w_S / max w)
+    pub attack_p: Option<[f64; 3]>,
     /// > 0: run with seed s starts from the initial grid of seed s / grid_div, while its update noise
     /// stays that of seed s (separates starting-grid and noise effects; 0 = grid and noise both from s)
     pub grid_div: u64,
@@ -191,6 +195,10 @@ pub struct V5SweepOpts {
     /// > 0: start with a disc of this radius at the board centre: live cells with their centre within it become
     /// init_disc_in, all other live cells init_disc_out (overrides init_halves and init_drop)
     pub init_disc: f64,
+    /// start from this board (L*L bytes, low 3 bits = type) instead of the random grid; with init_disc > 0 the
+    /// disc keeps the seed's random grid (a patch of fresh soup in the given board)
+    pub init_board: Option<std::sync::Arc<Vec<u8>>>,
+    pub init_board_name: Option<String>,
     pub init_disc_in: u8,
     pub init_disc_out: u8,
 }
@@ -399,6 +407,12 @@ pub fn run_sweep(points: &[[f64; 3]], alphas: &[f64], seeds: &[u64], gpu: &Gpu, 
         // snapshot steps: log-spaced primary frames (estimators from est_from * tau_max... and all late frames)
         let mut prim: Vec<u32> = if o.n_snaps == 0 { vec![] } else { geomspace(1.0, o.tau_max, o.n_snaps).iter().map(|&tau| ((tau / a_eff).round() as u32).clamp(1, n_steps)).collect() };
         prim.dedup();
+        if o.pair_gap > 0 {
+            let extra: Vec<u32> = prim.iter().map(|&t| (t + o.pair_gap).min(n_steps)).collect();
+            prim.extend(extra);
+            prim.sort();
+            prim.dedup();
+        }
         let mut late: Vec<u32> = (0..o.late_snaps)
             .map(|k| {
                 let f = if o.late_snaps == 1 { 1.0 } else { k as f64 / (o.late_snaps - 1) as f64 };
@@ -416,7 +430,7 @@ pub fn run_sweep(points: &[[f64; 3]], alphas: &[f64], seeds: &[u64], gpu: &Gpu, 
         for chunk in reps.chunks(max_r) {
             let t0 = Instant::now();
             let r = chunk.len();
-            let mut models: Vec<V5> = chunk.iter().map(|(w, _)| V5 { w: *w, weighted_births: o.weighted_births, plain_pincer: o.plain_pincer, v7: o.v7, green_no_vote: o.green_no_vote, lab: o.lab, ..Default::default() }).collect();
+            let mut models: Vec<V5> = chunk.iter().map(|(w, _)| V5 { w: *w, weighted_births: o.weighted_births, plain_pincer: o.plain_pincer, v7: o.v7, green_no_vote: o.green_no_vote, lab: o.lab, attack_p: o.attack_p, ..Default::default() }).collect();
             let keys: Vec<[u32; 2]> = chunk.iter().map(|(_, s)| seed_key(*s)).collect();
             // initial grids depend only on the seed
             let mut init_cache: std::collections::HashMap<u64, Vec<u8>> = std::collections::HashMap::new();
@@ -428,7 +442,14 @@ pub fn run_sweep(points: &[[f64; 3]], alphas: &[f64], seeds: &[u64], gpu: &Gpu, 
                     let x = v5::init_grid(l, models[k].density, seed_key(gs));
                     if isp > 0 { x.into_iter().map(|v| if v != 0 { isp } else { 0 }).collect() } else { x }
                 });
-                if o.init_disc > 0.0 {
+                if let Some(b) = &o.init_board {
+                    let (c, r2) = (l as f64 / 2.0, o.init_disc * o.init_disc);
+                    let x: Vec<u8> = b.iter().zip(g.iter()).enumerate().map(|(i, (&bv, &gv))| {
+                        let (dx, dy) = ((i % l) as f64 + 0.5 - c, (i / l) as f64 + 0.5 - c);
+                        if dx * dx + dy * dy < r2 { gv } else { bv & 7 }
+                    }).collect();
+                    cells.extend_from_slice(&x);
+                } else if o.init_disc > 0.0 {
                     // one disc of init_disc_in at the centre, init_disc_out everywhere else
                     let (c, r2) = (l as f64 / 2.0, o.init_disc * o.init_disc);
                     let x: Vec<u8> = g.iter().enumerate().map(|(i, &v)| {
@@ -762,6 +783,9 @@ pub fn run_sweep(points: &[[f64; 3]], alphas: &[f64], seeds: &[u64], gpu: &Gpu, 
                 let abs_tau = a.absorbed.map(|t| a_eff * t as f64);
                 let mut m = Map::new();
                 m.insert("protocol".into(), json!("v5sweep"));
+                if let Some(p) = o.attack_p {
+                    m.insert("attack_p".into(), json!(p));
+                }
                 m.insert("rules".into(), json!(format!("TriLife-{} (decay 0)", o.rules_tag()).replace("v5 (decay 0)", "v5").replace("v5.1 (decay 0)", "v5.1").replace("v5.2 (decay 0)", "v5.2")));
                 m.insert("w".into(), json!(w));
                 if let Some(st) = sw[i] {
@@ -781,6 +805,9 @@ pub fn run_sweep(points: &[[f64; 3]], alphas: &[f64], seeds: &[u64], gpu: &Gpu, 
                 }
                 if o.init_halves {
                     m.insert("init_halves".into(), json!(true));
+                }
+                if let Some(b) = &o.init_board_name {
+                    m.insert("init_board".into(), json!(b));
                 }
                 if o.init_disc > 0.0 {
                     let nm = ["", "A", "B", "C"];

@@ -17,6 +17,7 @@ mod v5proto;
 mod clusters;
 mod phases;
 mod damage;
+mod path;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use engine::{Model, Replica};
@@ -140,6 +141,29 @@ enum Cmd {
         #[arg(long, default_value = "v5")]
         rule: String,
     },
+    /// TriLife v5/v7.x, one seed along a path in (weights, alpha) with every frame saved (see path.rs)
+    V5path {
+        #[arg(long)]
+        seed: u64,
+        #[arg(long, default_value_t = 256)]
+        l: usize,
+        /// number of steps (frames 1..=steps; frame 0 is the initial grid)
+        #[arg(long)]
+        steps: u32,
+        /// alpha(t): "const:A" or "sigmoid:AMAX,T0,TAU" (shifted so alpha(0) = 0)
+        #[arg(long)]
+        alpha: String,
+        /// starting weights "wA,wB,wC" (normalised)
+        #[arg(long)]
+        w: String,
+        /// later weights: "STEP>wA,wB,wC;..." (frames from STEP on)
+        #[arg(long, default_value = "")]
+        wsched: String,
+        #[arg(long, default_value = "v7.4")]
+        rule: String,
+        #[arg(long)]
+        out: String,
+    },
     /// TriLife v5/v7.x damage spreading: twin replicas with shared noise, one cell flipped after a burn-in
     /// (see damage.rs); one JSON line per run with D(t), R2(t) and the healing step
     V5damage {
@@ -171,6 +195,24 @@ enum Cmd {
         init_species: Option<String>,
         #[arg(long, default_value_t = 600)]
         max_mb: u64,
+        /// override the attack-success probabilities "pA,pB,pC" (default w_S / max w); the birth vote keeps the weights
+        #[arg(long)]
+        attack_p: Option<String>,
+        /// test switch: every random pick (birth-vote tie, neighbour pick, conversion pick) takes the first option
+        #[arg(long)]
+        det_pick: bool,
+        /// patch mode: start both twins from this raw board (L*L bytes), no burn-in
+        #[arg(long)]
+        init_board: Option<String>,
+        /// patch mode: the twin gets a disc of the seed's random soup of this radius at the centre
+        #[arg(long, default_value_t = 0.0)]
+        patch: f64,
+        /// > 0: compare at this many log-spaced steps (each with a partner 2 steps later) instead of every --every
+        #[arg(long, default_value_t = 0)]
+        log_compares: usize,
+        /// stop a pair once the twin's extra activity is 0 at this many consecutive partner compares (0 = never)
+        #[arg(long, default_value_t = 0)]
+        quiet_stop: usize,
         #[arg(long)]
         out: String,
     },
@@ -259,6 +301,10 @@ enum Cmd {
         /// live cells --init-disc-out (0 = off; overrides --init-halves and --init-drop)
         #[arg(long, default_value_t = 0.0)]
         init_disc: f64,
+        /// start from this raw board (L*L bytes) instead of the random grid; with --init-disc the disc is the
+        /// seed's random soup pasted into it
+        #[arg(long)]
+        init_board: Option<String>,
         /// species inside the disc (A, B or C)
         #[arg(long, default_value = "A")]
         init_disc_in: String,
@@ -298,6 +344,12 @@ enum Cmd {
         /// save every snapshot frame, not only final coexistence frames
         #[arg(long)]
         save_all_frames: bool,
+        /// > 0: every log-spaced primary snapshot at step t also gets a partner at t + pair_gap (activity maps)
+        #[arg(long, default_value_t = 0)]
+        pair_gap: u32,
+        /// override the attack-success probabilities "pA,pB,pC" (default w_S / max w); the birth vote keeps the weights
+        #[arg(long)]
+        attack_p: Option<String>,
         /// multi-stage weights: "STEPS:JITTER>wA,wB,wC;STEPS:JITTER>wA,wB,wC;..." = run the current weights for
         /// STEPS +- JITTER steps (uniform per seed and stage), then move to the given weights
         #[arg(long)]
@@ -745,7 +797,18 @@ fn main() {
             let v: Vec<f64> = w.split(',').map(|x| x.trim().parse().unwrap()).collect();
             println!("{}", v5proto::trace(l, alpha, [v[0], v[1], v[2]], seeds, tau_max, checkpoints, v5_rule(&rule).0, v5_rule(&rule).1, v5_rule(&rule).2, v5_rule(&rule).3));
         }
-        Cmd::V5damage { triangle, weights, alphas, seeds, l, burn, steps, every, rule, init_species, max_mb, out } => {
+        Cmd::V5path { seed, l, steps, alpha, w, wsched, rule, out } => {
+            let (wb, pp, v7, gnv) = v5_rule(&rule);
+            let model = v5::V5 { weighted_births: wb, plain_pincer: pp, v7, green_no_vote: gnv, ..Default::default() };
+            let curve = path::AlphaCurve::parse(&alpha).unwrap_or_else(|e| panic!("{e}"));
+            let w0 = path::parse_w(&w).unwrap_or_else(|e| panic!("{e}"));
+            let ws = path::parse_wsched(&wsched).unwrap_or_else(|e| panic!("{e}"));
+            let meta = json!({"cmd": "v5path", "seed": seed, "L": l, "steps": steps, "alpha": alpha, "w_arg": w, "wsched_arg": wsched,
+                              "w0": w0, "wsched": ws.iter().map(|(s, w)| json!({"from_frame": s, "w": w})).collect::<Vec<_>>(),
+                              "rule": rule, "density": model.density, "binary": std::env::current_exe().ok().map(|p| p.display().to_string())});
+            path::run(model, seed, l, steps, &curve, w0, &ws, meta, &out);
+        }
+        Cmd::V5damage { triangle, weights, alphas, seeds, l, burn, steps, every, rule, init_species, max_mb, attack_p, det_pick, init_board, patch, log_compares, quiet_stop, out } => {
             let mut pts = vec![];
             if let Some(n) = triangle {
                 pts.extend(rps::triangle(n));
@@ -763,6 +826,12 @@ fn main() {
                 v7,
                 green_no_vote: gnv,
                 lab: rule.trim().strip_prefix("lab:").map(|s| v5::Lab::parse(s).unwrap_or_else(|e| panic!("{e}"))),
+                attack_p: attack_p.as_deref().map(|x| {
+                    let v: Vec<f64> = x.split(',').map(|z| z.trim().parse().expect("--attack-p pA,pB,pC")).collect();
+                    assert!(v.len() == 3 && v.iter().all(|p| (0.0..=1.0).contains(p)), "--attack-p needs three probabilities in [0, 1]");
+                    [v[0], v[1], v[2]]
+                }),
+                det_pick,
                 ..Default::default()
             };
             let isp = match init_species.as_deref().map(str::trim) {
@@ -773,10 +842,16 @@ fn main() {
                 Some(x) => panic!("--init-species must be A, B or C, got {x}"),
             };
             let g = gpu::Gpu::new().expect("v5damage needs the GPU");
-            let o = damage::DamageOpts { l, burn, steps, every, model, init_species: isp, max_bytes: max_mb << 20, rule: rule.clone() };
+            let board = init_board.as_deref().map(|f| {
+                let b = std::fs::read(f).unwrap_or_else(|e| panic!("--init-board {f}: {e}"));
+                assert_eq!(b.len(), l * l, "--init-board must hold L*L bytes");
+                std::sync::Arc::new(b)
+            });
+            let o = damage::DamageOpts { l, burn, steps, every, model, init_species: isp, max_bytes: max_mb << 20, rule: rule.clone(),
+                init_board: board, init_board_name: init_board.clone(), patch, log_compares, quiet_stop };
             damage::run(&pts, &parse_list_f64(&alphas), &parse_seeds(&seeds), &g, &o, &out);
         }
-        Cmd::V5sweep { triangle, weights, weights_file, runs_file, alphas, seeds, l, tau_max, bins, snaps, late_snaps, est_from, late_from, est, no_shuffle, max_mb, series_out, rule, settle_window, settle_frac, stop_mono, grid_div, frame_maps, act_every, save_final, init_species, init_drop, init_drop_even, init_halves, init_disc, init_disc_in, init_disc_out, track, track_every, save_frames, switch_to, switch_tau, switch_jitter, switch_alpha, save_all_frames, schedule, stop_caged, caged_reach, caged_prey, out } => {
+        Cmd::V5sweep { triangle, weights, weights_file, runs_file, alphas, seeds, l, tau_max, bins, snaps, late_snaps, est_from, late_from, est, no_shuffle, max_mb, series_out, rule, settle_window, settle_frac, stop_mono, grid_div, frame_maps, act_every, save_final, init_species, init_drop, init_drop_even, init_halves, init_disc, init_board, init_disc_in, init_disc_out, track, track_every, save_frames, switch_to, switch_tau, switch_jitter, switch_alpha, save_all_frames, pair_gap, schedule, stop_caged, caged_reach, caged_prey, attack_p, out } => {
             let mut pts = vec![];
             if let Some(n) = triangle {
                 pts.extend(rps::triangle(n));
@@ -815,6 +890,7 @@ fn main() {
             let g = gpu::Gpu::new().expect("v5sweep needs the GPU");
             let opts = v5proto::V5SweepOpts {
                 l,
+                pair_gap,
                 tau_max,
                 n_bins: bins,
                 n_snaps: snaps,
@@ -856,6 +932,12 @@ fn main() {
                 init_drop_even,
                 init_halves,
                 init_disc,
+                init_board: init_board.as_deref().map(|f| {
+                    let b = std::fs::read(f).unwrap_or_else(|e| panic!("--init-board {f}: {e}"));
+                    assert_eq!(b.len(), l * l, "--init-board must hold L*L bytes");
+                    std::sync::Arc::new(b)
+                }),
+                init_board_name: init_board.clone(),
                 init_disc_in: { let x = &init_disc_in; match x.trim() {
                     "A" => 1u8,
                     "B" => 2,
@@ -893,6 +975,11 @@ fn main() {
                 switch_jitter,
                 switch_alpha,
                 save_all_frames,
+                attack_p: attack_p.as_deref().map(|x| {
+                    let v: Vec<f64> = x.split(',').map(|z| z.trim().parse().expect("--attack-p pA,pB,pC")).collect();
+                    assert!(v.len() == 3 && v.iter().all(|p| (0.0..=1.0).contains(p)), "--attack-p needs three probabilities in [0, 1]");
+                    [v[0], v[1], v[2]]
+                }),
                 stop_caged,
                 caged_reach,
                 caged_prey,
