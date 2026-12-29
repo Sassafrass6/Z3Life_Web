@@ -1,6 +1,6 @@
 'use strict';
 // The site's visit count, from GoatCounter (goatcounter.com): counts this page view and shows the site's total, the
-// number alone, in light text at the bottom of the page. Every page of the site loads this file, so the total is one
+// number alone, in light text fixed to the bottom left corner of the window. Every page of the site loads this file, so the total is one
 // count for the whole site. Needs the GoatCounter setting "Allow adding visitor counts on your website" turned on.
 // With CODE empty nothing is counted or shown.
 (function () {
@@ -17,7 +17,7 @@
       const el = document.createElement('div');
       el.id = 'visits';
       el.textContent = String(d.count).trim();
-      el.style.cssText = 'position: relative; z-index: 1; text-align: center; font: 12px system-ui, sans-serif; color: #ffffff8c; padding: 18px 0 14px; font-variant-numeric: tabular-nums;';
+      el.style.cssText = 'position: fixed; left: 10px; bottom: 8px; z-index: 5; font: 12px system-ui, sans-serif; color: #ffffff8c; font-variant-numeric: tabular-nums; pointer-events: none;';
       document.body.appendChild(el);
     })
     .catch(() => {});
