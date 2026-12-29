@@ -36,7 +36,7 @@
      the tag and the small simplex sit on small midnight panels */
   #regionBox > #regionFig { flex: 1 1 auto; }
   #regionFig { position: relative; width: 100%; min-height: 300px; user-select: none; -webkit-user-select: none; background: radial-gradient(ellipse 62% 58% at 50% 59%, #ffffff 0%, #ffffff 18%, #3f78c0 100%); border-radius: 6px; overflow: hidden; }
-  #regionImg { position: absolute; left: 50%; bottom: 2%; height: 78%; max-width: 98%; transform: translateX(-50%); display: block; }
+  #regionImg, .diceL { position: absolute; left: 50%; bottom: 2%; height: 78%; max-width: 98%; transform: translateX(-50%); display: block; }
   .mini { background: linear-gradient(#00000080, #00000080), #16306a; border: 1px solid #ffffff2e; border-radius: 6px; box-shadow: 0 2px 8px #0a143366; }
   #regionTag { position: absolute; left: 10px; top: 10px; padding: 2px 10px; font: 700 22px system-ui, sans-serif; color: #fff; }
   #regionMapBox { position: absolute; right: 10px; top: 10px; width: 22%; padding: 8px 7px; box-sizing: border-box; }
@@ -206,7 +206,7 @@
     </fieldset>
     <fieldset id="regionBox">
       <div id="regionFig">
-        <img id="regionImg" alt="">
+        <img id="regionImg" alt=""><img class="diceL" data-k="attack-Y" alt="" hidden><img class="diceL" data-k="attack-B" alt="" hidden><img class="diceL" data-k="attack-R" alt="" hidden><img class="diceL" data-k="self-Y" alt="" hidden><img class="diceL" data-k="self-B" alt="" hidden><img class="diceL" data-k="self-R" alt="" hidden>
         <div id="regionTag" class="mini"></div>
         <div id="regionMapBox" class="mini"><svg id="regionMap" viewBox="0 0 120 106" aria-hidden="true"></svg></div>
       </div>
@@ -445,7 +445,8 @@ const mapXY = w => [w[0] * MV.Y[0] + w[1] * MV.B[0] + w[2] * MV.R[0], w[0] * MV.
 let regionShown = '';
 function showRegion() {
   if (!sim || !window.Z3Regions) return;
-  const base = sim.base === 'lv' ? 'lv' : 'life', c = locusOf(weights, base), key = base + ':' + (c ? c.kind + ':' + c.name : 'tie:' + weights.join());
+  const base = sim.base === 'lv' ? 'lv' : 'life', c = locusOf(weights, base), dice = !!sim.sw && sim.dice;
+  const key = base + ':' + (dice ? 'dice:' : '') + (c ? c.kind + ':' + c.name : 'tie') + (dice || !c ? ':' + weights.join() : '');
   if (key === regionShown) return;
   regionShown = key;
   const xy = w => mapXY(w).map(v => v.toFixed(2)), pts = poly => poly.map(v => xy(v).join(',')).join(' ');
@@ -455,9 +456,19 @@ function showRegion() {
   $('regionMap').innerHTML = Z3Regions[base].map(q => `<polygon points="${pts(q.poly)}" fill="${c && c.kind === 'region' && q.name === c.name ? '#16306a' : '#f6f7f9'}" stroke="#9aa1ab" stroke-width="0.6" stroke-linejoin="round"/>`).join('')
     + `<polygon points="${pts([[1, 0, 0], [0, 1, 0], [0, 0, 1]])}" fill="none" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>` + here;
   $('regionTag').textContent = locusTag(c);
-  const src = locusImg(c, base), img = $('regionImg');
+  // With dice the graph is the dice base (every arrow the weights do not touch, for the families whose weight is above 0)
+  // and over it one layer per weighted arrow, its opacity the arrow's chance: an attack of a lands with w_a / max w,
+  // self-conversion of f happens with ramp(w_f). The dotted path under each arrow stays, so a faded arrow shows its route.
+  const zero = 'YBR'.split('').filter((f, i) => weights[i] === 0).join('');
+  const src = dice ? `regions/${base}/dice/base${zero ? '-' + zero : ''}.png` : locusImg(c, base), img = $('regionImg');
   if (src) { img.hidden = false; img.onerror = () => { img.hidden = true; }; img.src = src; }   // a graph not rendered yet: tag only
   else { img.hidden = true; img.removeAttribute('src'); }
+  const pa = sim.attackP();
+  document.querySelectorAll('.diceL').forEach(L => {
+    const [k, f] = L.dataset.k.split('-'), i = 'YBR'.indexOf(f), op = !dice ? 0 : k === 'attack' ? pa[i] : sim.selfP(i);
+    L.hidden = !(op > 0);
+    if (op > 0) { if (!L.getAttribute('src')) L.src = `regions/${base}/dice/${L.dataset.k}.png`; else if (!L.src.includes(`/${base}/`)) L.src = `regions/${base}/dice/${L.dataset.k}.png`; L.style.opacity = op.toFixed(3); }
+  });
 }
 function showProbs() {
   const p = sim.attackP(), rolled = !!sim.sw && sim.dice;
@@ -621,9 +632,10 @@ function readParams() {
   $('densOut').textContent = (+$('density').value / 100).toFixed(2);
   $('keepOut').textContent = (+$('keep').value / 100).toFixed(2);
   $('shareOut').textContent = (+$('share').value / 100).toFixed(2);
-  $('ruleNote').textContent = custom ? 'The rule with its transitions behind switches. With the switches of the rule it is ' + (lv ? 'Covariant Lotka–Volterra' : 'Covariant Conway\'s Life') + '.'
-    : lv ? 'Covariant Lotka–Volterra: the rule on the full lattice. Every cell holds one of the six states, and a product that does not survive returns to its original. Pseudocode under the chart.'
-         : 'Covariant Conway\'s Life: the rule in its Conway version. A cell can also be empty, occupancy follows Conway\'s rule where no colour transition applies, and a product that does not survive dies. Pseudocode under the chart.';
+  $('ruleNote').hidden = custom;   // Custom: no text under the menu
+  $('ruleNote').textContent = custom ? ''
+    : lv ? 'Covariant Lotka–Volterra without empty cells. Pseudocode below.'
+         : 'Covariant Conway\'s Life with empty cells. Pseudocode below.';
   const nodice = 'the clock is the only randomness; an attack lands only if the attacker outweighs its victim, and a tie means no change.';
   const dice = 'attacks land with probability w_attacker / max w, self-conversion is rolled, ties are broken at random.';
   $('desc').textContent = (sec.id === 'free' ? '' : sec.title + '. ') +
