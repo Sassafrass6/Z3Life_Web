@@ -181,6 +181,7 @@
     <div class="pair">
     <fieldset data-ctrl="weights">
       <legend>Weights</legend>
+      <div class="row"><button id="wReset" title="A new board at these weights">New board</button></div>
       <svg id="tri" viewBox="0 0 220 200">
         <polygon points="110,12 10,185 210,185" fill="#f6f7f9" stroke="#b9bec6"/>
         <line x1="110" y1="12" x2="110" y2="185" stroke="#e1e4e8"/>
@@ -764,6 +765,7 @@ $('play').onclick = () => { playing = !playing; $('play').textContent = playing 
 $('step').onclick = () => advance(1);
 const fresh = () => { stopAt = null; newBoard(); };
 $('reset').onclick = fresh;
+$('wReset').onclick = fresh;   // the same as Run's New board, beside the weights
 $('size').onchange = fresh;
 $('section').onchange = () => chooseSection($('section').value);
 $('example').onchange = showExample;
