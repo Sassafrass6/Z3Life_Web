@@ -23,36 +23,34 @@
   <div class="board">
     <div class="toprow">
       <fieldset>
-        <legend>Clock</legend>
-        <div id="plainClock" class="col">
-        <label class="row">Clock
-          <select id="clock">
-            <option value="coin" selected>Coin</option>
-            <option value="period">Period</option>
-            <option value="generational">Generational</option>
-          </select>
-        </label>
-        <label id="alphaBox"><span>α <output id="alphaOut"></output></span>
-          <input id="alpha" type="range" min="1" max="1000" value="1000">
-        </label>
-        <small class="life-only">Conway's Life: the birth and death rates in the Model panel set the clock, so α is not used.</small>
-        <small data-clock="coin">Coin: each cell updates with probability α, fresh every step. α = 1: every cell every step (synchronous).</small>
-        <small data-clock="period">Period: each cell adds α to its own phase every step and updates when it passes a whole number (phases drawn once per board). α = 1: every cell every step (synchronous).</small>
-        <div class="gen-only">
-        <label class="row">Ticks
-          <select id="gentick">
-            <option value="coin" selected>Coin</option>
-            <option value="period">Period</option>
-          </select>
-        </label>
-        <label><span>β (premature read) <output id="betaOut"></output></span>
-          <input id="beta" type="range" min="0" max="1000" value="1000">
-        </label>
-        <label><span>K (generation lag) <output id="kOut"></output></span>
-          <input id="klag" type="range" min="1" max="17" value="17">
-        </label>
-        <small>Generational: ticks from a coin or a period clock at rate α, and each cell counts its updates (its generation g) and reads its neighbours at g (8 for Life, 4 for LV and ML). A neighbour that is ahead gives its newest state with probability β, otherwise its state at g. A neighbour that is behind gives its newest state if it is at most K − 1 generations behind; otherwise the cell waits. β = 1, K = ∞: the same as the plain clock. β = 0, K = 1: the synchronous run, only slower. Mobility is off on this clock. Choosing it restarts every cell's count at 0.</small>
+        <legend>Model</legend>
+        <select id="model">
+          <option value="life" selected>Conway's Life</option>
+          <option value="lv">Lotka–Volterra (rock–paper–scissors)</option>
+          <option value="ml">May–Leonard (rock–paper–scissors)</option>
+        </select>
+        <div class="col life-only">
+          <label><span>α<sub>B</sub> (birth rate) <output id="aBOut"></output></span>
+            <input id="aB" type="range" min="1" max="1000" value="1000">
+          </label>
+          <label><span>α<sub>D</sub> (death rate) <output id="aDOut"></output></span>
+            <input id="aD" type="range" min="1" max="1000" value="1000">
+          </label>
+          <label class="check"><input id="lockBD" type="checkbox" checked> Lock the two together</label>
+          <small id="bdNote"></small>
         </div>
+        <small id="modelNote"></small>
+        <div class="rps-only">
+          <label><span>σ (predation / selection rate) <output id="sigmaOut"></output></span>
+            <input id="sigma" type="range" min="0" max="300" value="100">
+          </label>
+          <label class="ml-only"><span>μ (reproduction rate) <output id="muOut"></output></span>
+            <input id="mu" type="range" min="0" max="300" value="100">
+          </label>
+          <label><span>ε (mobility rate) <output id="epsOut"></output></span>
+            <input id="eps" type="range" min="0" max="600" value="0">
+          </label>
+          <small id="epsNote"></small>
         </div>
       </fieldset>
 
@@ -88,34 +86,36 @@
 
   <div class="panel">
     <fieldset>
-      <legend>Model</legend>
-      <select id="model">
-        <option value="life" selected>Conway's Life</option>
-        <option value="lv">Lotka–Volterra (rock–paper–scissors)</option>
-        <option value="ml">May–Leonard (rock–paper–scissors)</option>
-      </select>
-      <div class="col life-only">
-        <label><span>α<sub>B</sub> (birth rate) <output id="aBOut"></output></span>
-          <input id="aB" type="range" min="1" max="1000" value="1000">
-        </label>
-        <label><span>α<sub>D</sub> (death rate) <output id="aDOut"></output></span>
-          <input id="aD" type="range" min="1" max="1000" value="1000">
-        </label>
-        <label class="check"><input id="lockBD" type="checkbox" checked> Lock the two together</label>
-        <small id="bdNote"></small>
+      <legend>Clock</legend>
+      <div id="plainClock" class="col">
+      <label class="row">Clock
+        <select id="clock">
+          <option value="coin" selected>Coin</option>
+          <option value="period">Period</option>
+          <option value="generational">Generational</option>
+        </select>
+      </label>
+      <label id="alphaBox"><span>α <output id="alphaOut"></output></span>
+        <input id="alpha" type="range" min="1" max="1000" value="1000">
+      </label>
+      <small class="life-only">Conway's Life: the birth and death rates in the Model panel set the clock, so α is not used.</small>
+      <small data-clock="coin">Coin: each cell updates with probability α, fresh every step. α = 1: every cell every step (synchronous).</small>
+      <small data-clock="period">Period: each cell adds α to its own phase every step and updates when it passes a whole number (phases drawn once per board). α = 1: every cell every step (synchronous).</small>
+      <div class="gen-only">
+      <label class="row">Ticks
+        <select id="gentick">
+          <option value="coin" selected>Coin</option>
+          <option value="period">Period</option>
+        </select>
+      </label>
+      <label><span>β (premature read) <output id="betaOut"></output></span>
+        <input id="beta" type="range" min="0" max="1000" value="1000">
+      </label>
+      <label><span>K (generation lag) <output id="kOut"></output></span>
+        <input id="klag" type="range" min="1" max="17" value="17">
+      </label>
+      <small>Generational: ticks from a coin or a period clock at rate α, and each cell counts its updates (its generation g) and reads its neighbours at g (8 for Life, 4 for LV and ML). A neighbour that is ahead gives its newest state with probability β, otherwise its state at g. A neighbour that is behind gives its newest state if it is at most K − 1 generations behind; otherwise the cell waits. β = 1, K = ∞: the same as the plain clock. β = 0, K = 1: the synchronous run, only slower. Mobility is off on this clock. Choosing it restarts every cell's count at 0.</small>
       </div>
-      <small id="modelNote"></small>
-      <div class="rps-only">
-        <label><span>σ (predation / selection rate) <output id="sigmaOut"></output></span>
-          <input id="sigma" type="range" min="0" max="300" value="100">
-        </label>
-        <label class="ml-only"><span>μ (reproduction rate) <output id="muOut"></output></span>
-          <input id="mu" type="range" min="0" max="300" value="100">
-        </label>
-        <label><span>ε (mobility rate) <output id="epsOut"></output></span>
-          <input id="eps" type="range" min="0" max="600" value="0">
-        </label>
-        <small id="epsNote"></small>
       </div>
     </fieldset>
 
