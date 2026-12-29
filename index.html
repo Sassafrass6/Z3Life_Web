@@ -1,113 +1,155 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TriLife</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cellular automata</title>
+<style>
+  :root { --line: #d6d9de; --muted: #5d6470; --ink: #1d2026; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  html { background: linear-gradient(180deg, #0a1433 0%, #16306a 45%, #3f78c0 100%) fixed; }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  main { position: relative; z-index: 1; }
+  body { margin: 0; font: 15px/1.4 system-ui, -apple-system, Segoe UI, sans-serif; color: #000; background: transparent;
+         display: flex; align-items: center; justify-content: center; }
+  main { display: flex; flex-direction: column; gap: 22px; padding: 24px; width: min(620px, 100%); }
+  a.card { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 26px 30px;
+           background: #ffffffd0; border: 1px solid #ffffff; border-radius: 14px; color: inherit; text-decoration: none; box-shadow: 0 6px 26px #0a14334d;
+           transition: border-color .15s, box-shadow .15s, transform .15s; }
+  a.card:hover { border-color: #fff; box-shadow: 0 10px 34px #0a143380, 0 0 0 3px #ffffff40; transform: translateY(-1px); }
+  a.card:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .name { font-size: 30px; font-weight: 650; letter-spacing: -0.01em; }
+  .sub { margin-top: 6px; color: #000; font-size: 14px; }
+  a.card canvas { width: 160px; height: 160px; flex: none; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .archive { font-size: 13px; color: #dce6f6; text-align: center; }
+  .archive a { color: inherit; }
+  @media (max-width: 480px) { a.card { flex-direction: column-reverse; align-items: flex-start; } }
+</style>
 </head>
 <body>
-  <main>
-    <section class="board">
-      <canvas id="grid"></canvas>
-      <div class="status">
-        <span id="steps">Step 0</span> · <span id="tau">τ 0.0</span>
-      </div>
-    </section>
-
-    <aside class="panel">
-      <h1>TriLife</h1>
-
-      <div class="row">
-        <button id="play">Play</button>
-        <button id="step">Step</button>
-        <button id="reset">Reset</button>
-        <button id="clear">Clear</button>
-        <button id="reseed" class="species-only" title="Sprinkle small clumps of any species that has died out">Reseed missing</button>
-      </div>
-
-      <div class="two">
-        <label>Grid size
-          <select id="size">
-            <option value="64">64 × 64</option>
-            <option value="128" selected>128 × 128</option>
-            <option value="256">256 × 256</option>
-            <option value="512">512 × 512</option>
-          </select>
-        </label>
-        <label>Rule
-          <select id="variant">
-            <option value="6">v4.1 – v3 + A kills, loose pincer</option>
-            <option value="5">v4.0 – v2 + A kills, loose pincer</option>
-            <option value="4" selected>v3 – inherited species</option>
-            <option value="2">v2 – weighted births</option>
-            <option value="1">v1 – per-species Life</option>
-            <option value="3">Seeds-Life</option>
-          </select>
-        </label>
-      </div>
-
-      <label class="seeds-only">Seeds share α <output id="seedsMixOut">0.50</output>
-        <input id="seedsMix" type="range" min="0" max="1" step="0.01" value="0.5">
-        <small>Chance each cell uses Seeds (B2/S) instead of Life (B3/S23) per step. 0 = Life, 1 = Seeds.</small>
-      </label>
-
-      <label class="species-only">Synchrony α <output id="alphaOut">0.65</output>
-        <input id="alpha" type="range" min="0.05" max="1" step="0.01" value="0.65">
-      </label>
-
-      <label>Speed <output id="speedOut">30</output> steps/s
-        <input id="speed" type="range" min="1" max="240" value="30">
-      </label>
-
-      <label>Initial live density <output id="densityOut">40</output>%
-        <input id="density" type="range" min="1" max="100" value="40">
-      </label>
-
-      <fieldset class="species-only">
-        <legend id="triLegend">Birth weights</legend>
-        <svg id="tri" viewBox="0 0 220 200" aria-label="Triangle picker for birth weights">
-          <polygon id="triShape" points="110,12 210,185 10,185" />
-          <circle class="centre" cx="110" cy="127.33" r="2.5" />
-          <circle id="triHandle" r="7" cx="110" cy="127.33" />
-          <text x="110" y="6" text-anchor="middle" class="corner a">A</text>
-          <text x="4" y="198" class="corner b">B</text>
-          <text x="216" y="198" text-anchor="end" class="corner c">C</text>
-        </svg>
-        <div class="weights">
-          <span class="a">w<sub>A</sub> <output id="wA">0.333</output></span>
-          <span class="b">w<sub>B</sub> <output id="wB">0.333</output></span>
-          <span class="c">w<sub>C</sub> <output id="wC">0.333</output></span>
-        </div>
-        <div class="weights v3-only">
-          <span class="a">p<sub>A</sub> <output id="pA">1.00</output></span>
-          <span class="b">p<sub>B</sub> <output id="pB">1.00</output></span>
-          <span class="c">p<sub>C</sub> <output id="pC">1.00</output></span>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Densities</legend>
-        <div class="dens">
-          <span class="a species-only">A <output id="dA">0</output><em id="xA" class="extinct" hidden>extinct</em></span>
-          <span class="b species-only">B <output id="dB">0</output><em id="xB" class="extinct" hidden>extinct</em></span>
-          <span class="c species-only">C <output id="dC">0</output><em id="xC" class="extinct" hidden>extinct</em></span>
-          <span>Live <output id="dL">0</output></span>
-        </div>
-        <canvas id="plot" width="560" height="220"></canvas>
-      </fieldset>
-
-      <label class="species-only">Brush
-        <select id="brush">
-          <option value="1">A</option>
-          <option value="2">B</option>
-          <option value="3">C</option>
-          <option value="0">Erase</option>
-        </select>
-      </label>
-      <label class="check species-only"><input id="showFresh" type="checkbox"> Highlight fresh C (pincer source)</label>
-    </aside>
-  </main>
-  <script src="main.js"></script>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+  <a class="card" href="generic.html">
+    <div>
+      <div class="name">Generic CA</div>
+      <div class="sub">Conway's Life, Lotka–Volterra, May–Leonard</div>
+    </div>
+    <canvas id="cvA" width="64" height="64" aria-label="Asynchronous Conway's Life, alpha 0.9"></canvas>
+  </a>
+  <a class="card" href="z3.html">
+    <div>
+      <div class="name">Z<sub>3</sub> Life</div>
+      <div class="sub">Three colour families: Life-like, LV-like or a custom rule</div>
+    </div>
+    <canvas id="cvB" width="64" height="64" aria-label="Z3 Life, Life-like version, weights 0.2, 0.5, 0.3, alpha 0.7"></canvas>
+  </a>
+  <div class="archive">Archive: <a href="archive/z3_ladder_2026-12-27/index.html">Z<sub>3</sub> Life, the symmetry ladder</a> (the page until 27 December 2026)</div>
+</main>
+<script src="generic.js"></script>
+<script src="z3.js"></script>
+<script>
+'use strict';
+const { Generic } = window.GenericLib, { Z3Life } = window.Z3Lib;
+const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
+const PAL_A = ['#ffffff', '#1d2026'].map(hex);
+const PAL_B = ['#ffffff', '#eeff00', '#2f6fdb', '#f22828', '#f28c28', '#8a4fc7', '#2e9e4f'].map(hex);
+let seed = 1 + Math.floor(Math.random() * 1e6);
+const makeA = () => new Generic({ model: 'life', L: 64, seed: seed++, density: 0.35, alpha: 0.9 });
+// random weights in tenths, none of them zero: one of the 36 ways to write 10 as a + b + c with a, b, c >= 1
+function tenths() {
+  const k = Math.floor(Math.random() * 36);
+  for (let a = 1, n = 0; a <= 8; a++) for (let b = 1; a + b <= 9; b++, n++) if (n === k) return [a, b, 10 - a - b].map(x => x / 10);
+}
+const makeB = () => {
+  const w = tenths();
+  document.getElementById('cvB').setAttribute('aria-label', `Z3 Life, Conway version, weights ${w.join(', ')}, alpha 0.7`);
+  return new Z3Life({ L: 64, seed: seed++, base: 'life', w, alpha: 0.7 });
+};
+const minis = [
+  { cv: document.getElementById('cvA'), make: makeA, pal: PAL_A },
+  { cv: document.getElementById('cvB'), make: makeB, pal: PAL_B },
+];
+for (const m of minis) { m.sim = m.make(); m.quiet = 0; m.ctx = m.cv.getContext('2d'); m.img = m.ctx.createImageData(64, 64); }
+function draw(m) {
+  const d = m.img.data, g = m.sim.g;
+  for (let i = 0; i < 4096; i++) { const c = m.pal[g[i]], k = 4 * i; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255; }
+  m.ctx.putImageData(m.img, 0, 0);
+}
+function stepMini(m) {
+  m.sim.step();
+  // a frozen or empty board starts over with a new seed
+  m.quiet = m.sim.changed === 0 ? m.quiet + 1 : 0;
+  if (m.quiet > 20 || m.sim.steps > 3000) { m.sim = m.make(); m.quiet = 0; }
+}
+const SPS = 10;
+const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (still) { for (const m of minis) { for (let k = 0; k < 60; k++) stepMini(m); draw(m); } }
+else {
+  for (const m of minis) draw(m);
+  let due = 0, last = 0;
+  const loop = t => {
+    if (last) due = Math.min(due + SPS * Math.min(t - last, 250) / 1000, 5);
+    last = t;
+    if (due >= 1) { due -= 1; for (const m of minis) { stepMini(m); draw(m); } }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+</script>
+<script>
+'use strict';
+// White shimmers drifting through the background: soft points of light with a short fading tail,
+// each fading in, crossing part of the sky and fading out. Static (a few faint points) for reduced motion.
+(() => {
+  const cv = document.getElementById('sky'), ctx = cv.getContext('2d');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, dpr = 1;
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize(); addEventListener('resize', resize);
+  const N = Math.round(Math.min(70, Math.max(24, innerWidth * innerHeight / 22000)));
+  const spawn = (p, fresh) => {
+    const ang = -0.35 + (Math.random() - 0.5) * 0.5;           // drift right and slightly up
+    const v = 12 + Math.random() * 38;                          // px per second
+    p.x = Math.random() * W; p.y = Math.random() * H;
+    p.vx = Math.cos(ang) * v; p.vy = Math.sin(ang) * v;
+    p.r = 0.6 + Math.random() * 1.6; p.tail = 6 + Math.random() * 28;
+    p.life = 4 + Math.random() * 8; p.age = fresh ? Math.random() * p.life : 0;
+    p.tw = Math.random() * 6.28; p.tws = 1.5 + Math.random() * 3;
+    return p;
+  };
+  const P = Array.from({ length: N }, () => spawn({}, true));
+  const draw = () => {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of P) {
+      const u = p.age / p.life, fade = Math.sin(Math.PI * Math.min(Math.max(u, 0), 1));
+      const a = fade * (0.55 + 0.45 * Math.sin(p.tw)) * (0.35 + 0.65 * (1 - p.y / H * 0.5));
+      if (a <= 0.01) continue;
+      const sp = Math.hypot(p.vx, p.vy), tx = p.x - p.vx / sp * p.tail, ty = p.y - p.vy / sp * p.tail;
+      const g = ctx.createLinearGradient(tx, ty, p.x, p.y);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,255,255,${0.45 * a})`);
+      ctx.strokeStyle = g; ctx.lineWidth = p.r; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(p.x, p.y); ctx.stroke();
+      const h = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
+      h.addColorStop(0, `rgba(255,255,255,${0.9 * a})`); h.addColorStop(0.3, `rgba(220,235,255,${0.35 * a})`); h.addColorStop(1, 'rgba(220,235,255,0)');
+      ctx.fillStyle = h; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 5, 0, 6.2832); ctx.fill();
+    }
+  };
+  if (still) { for (const p of P) { p.age = p.life / 2; p.tail = 0.01; } draw(); addEventListener('resize', draw); return; }
+  let last = 0;
+  const loop = t => {
+    const dt = last ? Math.min(t - last, 100) / 1000 : 0; last = t;
+    for (const p of P) {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.age += dt; p.tw += p.tws * dt;
+      if (p.age > p.life || p.x > W + 40 || p.y < -40) spawn(p, false);
+    }
+    draw(); requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+})();
+</script>
 </body>
 </html>

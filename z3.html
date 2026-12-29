@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Z₃ Life</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  .status { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted); margin-right: 4px; }
+  .status.shown { color: #1b6b3a; border-color: #9fd3b2; background: #eef8f1; }
+  .status.runs { color: #6b4f12; border-color: #e2c98f; background: #fbf5e7; }
+  .status.open { color: #5d6470; background: #f3f4f6; }
+  .fixed { font-size: 12px; color: var(--muted); }
+  #exText { display: block; }
+  .warn { color: #a3261f; }
+  .panel fieldset { min-width: 0; }
+  #section, #rule, #pattern { width: 100%; min-width: 0; }
+  #customBox { display: flex; flex-direction: column; gap: 6px; }
+  main.z3 { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 756px); grid-template-rows: auto auto; gap: 10px; align-items: start; justify-content: start; }
+  .toprow4 { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 295px)) repeat(2, minmax(0, 373px)); gap: 10px; align-items: stretch; }
+  .toprow4 > fieldset { min-width: 0; }
+  .toprow4 #rule { flex: 1 1 180px; width: auto; }
+  .right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+  .pair > fieldset { min-width: 0; }
+  .stcols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; align-items: start; }
+  .stcols > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  @media (max-width: 1420px) {
+    main.z3 { grid-template-columns: minmax(0, 600px); }
+    .toprow4 { grid-template-columns: repeat(2, minmax(0, 295px)); }
+  }
+  .right .chartbox { width: 100%; }
+  #tri { user-select: none; -webkit-user-select: none; }
+  #tri .vlab { font: 700 15px system-ui, sans-serif; fill: #000; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  #regionBox { justify-content: center; }
+  #regionFig { position: relative; width: 100%; aspect-ratio: 606 / 612; user-select: none; -webkit-user-select: none; }
+  #regionImg { width: 100%; height: 100%; display: block; mix-blend-mode: multiply; }
+  #regionTag { position: absolute; left: 2px; top: 0; font: 700 26px system-ui, sans-serif; color: #000; }
+  #regionMap { position: absolute; right: 0; top: 0; width: 30%; }
+  .wgrid { font-size: 15px; gap: 3px 12px; align-items: center; }
+  .wgrid .wcell { flex-direction: row; align-items: baseline; gap: 4px; font-size: 15px; }
+  .wnum { font: 600 15px system-ui, sans-serif; font-variant-numeric: tabular-nums; width: 4.6em; padding: 1px 4px; border: 1px solid #0000; border-radius: 4px; background: #ffffff80; color: #000; }
+  .wnum:hover { border-color: var(--line); }
+  .wnum:focus { border-color: #16306a; background: #fff; outline: none; }
+  #ruleText summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  #ruleText pre { font: 12px/1.4 ui-monospace, Consolas, Menlo, monospace; margin: 6px 0; padding: 8px 10px; overflow-x: auto;
+                  background: #f6f7f9; border: 1px solid var(--line); border-radius: 6px; }
+  #ruleText small { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Home</a>
+  <div class="titles">
+  <h1>Z₃ Life</h1>
+  <p id="desc"></p>
+  </div>
+</header>
+<main class="z3">
+  <div class="toprow4">
+      <fieldset>
+        <legend>Clock</legend>
+        <label class="row" data-ctrl="clock">Clock
+          <select id="clock">
+            <option value="coin" selected>Coin</option>
+            <option value="period">Period</option>
+            <option value="generational">Generational</option>
+          </select>
+        </label>
+        <label data-ctrl="alpha"><span>α <output id="alphaOut"></output></span>
+          <input id="alpha" type="range" min="1" max="1000" value="700">
+        </label>
+        <small data-ctrl="clock" data-clock="coin">Coin: each cell updates with probability α, fresh every step. α = 1: every cell every step (synchronous).</small>
+        <small data-ctrl="clock" data-clock="period">Period: each cell adds α to its own phase every step and updates when it passes a whole number (phases drawn once per board). α = 1: every cell every step (synchronous).</small>
+        <div class="gen-only" data-ctrl="clock">
+        <label class="row">Ticks
+          <select id="gentick">
+            <option value="coin" selected>Coin</option>
+            <option value="period">Period</option>
+          </select>
+        </label>
+        <label><span>β (premature read) <output id="betaOut"></output></span>
+          <input id="beta" type="range" min="0" max="1000" value="1000">
+        </label>
+        <label><span>K (generation lag) <output id="kOut"></output></span>
+          <input id="klag" type="range" min="1" max="17" value="17">
+        </label>
+        <small>Generational: ticks from a coin or a period clock at rate α, and each cell counts its updates (its generation g) and reads the 5 × 5 block around it. A neighbour that is ahead gives its newest state with probability β, otherwise its state at g. A neighbour that is behind gives its newest state if it is at most K − 1 generations behind; otherwise the cell waits. β = 1, K = ∞: the same as the plain coin or period clock. β = 0, K = 1: the synchronous run, only slower. Neither matters at α = 1. Choosing this clock restarts every cell's count at 0.</small>
+        </div>
+        <small class="fixed" id="clockFixed"></small>
+      </fieldset>
+      <fieldset>
+        <legend>Run</legend>
+        <div class="row">
+          <button id="play" class="primary">Play</button>
+          <button id="step">Step</button>
+          <button id="reset">New board</button>
+          <label class="row">seed <input id="seed" type="number" value="1" min="0" style="width:70px"></label>
+        </div>
+        <div class="row">
+          <label class="row">Size <select id="size"><option>64</option><option selected>128</option><option>256</option><option>512</option></select></label>
+        </div>
+        <label><span>Speed <output id="spsOut"></output> steps/s</span>
+          <input id="sps" type="range" min="0" max="300" value="170">
+        </label>
+        <small id="runNote"></small>
+      </fieldset>
+    <fieldset hidden>
+      <legend>Section</legend>
+      <select id="section"></select>
+      <small id="secNote"></small>
+      <div id="exBox">
+        <div class="row">
+          <select id="example" style="flex:1 1 200px; min-width:0"></select>
+          <button id="loadEx">Load example</button>
+        </div>
+        <small id="exText"></small>
+      </div>
+    </fieldset>
+    <fieldset data-ctrl="start">
+      <legend>Start</legend>
+      <select id="start">
+        <option value="random" selected>Random</option>
+        <option value="pair">Pair: one family taken out</option>
+        <option value="biased">Biased toward one family</option>
+      </select>
+      <label class="row start-fam">Family
+        <select id="fam"><option value="0">Y</option><option value="1">B</option><option value="2" selected>R</option></select>
+      </label>
+      <label class="start-pair"><span>Share of its cells kept <output id="keepOut"></output></span>
+        <input id="keep" type="range" min="0" max="100" value="0">
+      </label>
+      <label class="check start-pair life-only"><input id="emptyDrop" type="checkbox"> <span>Its cells become empty (instead of split between the other two)</span></label>
+      <label class="start-biased"><span>Share of the live cells given to it <output id="shareOut"></output></span>
+        <input id="share" type="range" min="0" max="100" value="60">
+      </label>
+      <label class="life-only"><span>Live share at start <output id="densOut"></output></span>
+        <input id="density" type="range" min="0" max="100" value="40">
+      </label>
+      <small id="startNote"></small>
+    </fieldset>
+    <fieldset>
+      <legend>Rule</legend>
+      <div class="row">
+        <select id="rule"></select>
+        <select id="dice" data-ctrl="dice">
+          <option value="0" selected>Without dice</option>
+          <option value="1">With dice</option>
+        </select>
+      </div>
+      <small id="ruleNote"></small>
+      <div id="customBox">
+        <div class="row">
+          <label class="row" data-ctrl="base">Version <select id="base"></select></label>
+        </div>
+        <label class="check" data-ctrl="knockout"><input id="knockout" type="checkbox"> <span>Knockout: no conversions and no reverts</span></label>
+        <div data-ctrl="switches" style="display:flex; flex-direction:column; gap:6px">
+          <table class="sw">
+            <thead><tr><th></th><th>Y</th><th>B</th><th>R</th></tr></thead>
+            <tbody id="swBody"></tbody>
+          </table>
+          <label class="check"><input id="takeover" type="checkbox"> <span id="lab_takeover">Takeover: the victim becomes the attacker's original (no products)</span></label>
+          <label class="check"><input id="no_conv" type="checkbox"> <span id="lab_no_conv">No conversions</span></label>
+          <label class="check"><input id="no_revert" type="checkbox"> <span id="lab_no_revert">No reverts</span></label>
+          <div class="row"><button id="swReset">Switches of the rule</button></div>
+          <small>Hover a row for its definition. Editing a switch changes the running board. Picking a ruleset or a version starts a new board.</small>
+        </div>
+      </div>
+      <small class="fixed" id="ruleFixed"></small>
+    </fieldset>
+  </div>
+  <div class="board">
+    <canvas id="cv" width="128" height="128"></canvas>
+    <div class="key" id="key"></div>
+  </div>
+  <div class="right">
+    <div class="pair">
+    <fieldset data-ctrl="weights">
+      <legend>Weights</legend>
+      <svg id="tri" viewBox="0 0 220 200">
+        <polygon points="110,12 10,185 210,185" fill="#f6f7f9" stroke="#b9bec6"/>
+        <line x1="110" y1="12" x2="110" y2="185" stroke="#e1e4e8"/>
+        <line x1="10" y1="185" x2="160" y2="98.5" stroke="#e1e4e8"/>
+        <line x1="210" y1="185" x2="60" y2="98.5" stroke="#e1e4e8"/>
+        <line x1="43.3" y1="127.3" x2="176.7" y2="127.3" stroke="#7a818c" stroke-dasharray="4 3"/>
+        <line x1="76.7" y1="69.7" x2="143.3" y2="185" stroke="#7a818c" stroke-dasharray="4 3"/>
+        <line x1="143.3" y1="69.7" x2="76.7" y2="185" stroke="#7a818c" stroke-dasharray="4 3"/>
+        <text class="vlab" x="121" y="21">Y</text>
+        <text class="vlab" x="0" y="199">B</text>
+        <text class="vlab" x="208" y="199">R</text>
+        <circle id="handle" cx="110" cy="127.3" r="6" fill="#fff" stroke="#1d2026" stroke-width="2"/>
+      </svg>
+      <div class="wgrid">
+        <label class="wcell"><span>w<sub>Y</sub></span><input id="wY" class="wnum" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" title="Type a weight; Enter or clicking away applies it, and the other two keep their ratio"></label><label class="wcell"><span>w<sub>B</sub></span><input id="wB" class="wnum" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" title="Type a weight; Enter or clicking away applies it, and the other two keep their ratio"></label><label class="wcell"><span>w<sub>R</sub></span><input id="wR" class="wnum" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" title="Type a weight; Enter or clicking away applies it, and the other two keep their ratio"></label>
+        <span>p<sub>Y→B</sub> <output id="pY"></output></span><span>p<sub>B→R</sub> <output id="pB"></output></span><span>p<sub>R→Y</sub> <output id="pR"></output></span>
+      </div>
+      <small>Second row: 1 where the attack lands (the attacker outweighs its victim); with dice, the chance that it lands. Self-conversion: Y <output id="cY"></output>, B <output id="cB"></output>, R <output id="cR"></output>. Narrow survival band: G <output id="nY"></output>, P <output id="nB"></output>, O <output id="nR"></output>. Dashed lines: a weight of 1/3. Grey lines: two equal weights.</small>
+      <div class="row">
+        <button id="centre">Weights to centre</button>
+        <button id="rotate" data-ctrl="rotate" title="Rename Y → B → R → Y and G → P → O → G on the board and move the weights with it. The rule names no family, so its run is renamed the same way. A Custom rule that gives a switch to one family is not: the switches stay where they are.">Rotate everything</button>
+      </div>
+    </fieldset>
+    <fieldset id="regionBox">
+      <div id="regionFig">
+        <img id="regionImg" alt="">
+        <div id="regionTag"></div>
+        <svg id="regionMap" viewBox="0 0 120 106" aria-hidden="true"></svg>
+      </div>
+    </fieldset>
+    </div>
+    <fieldset data-ctrl="pattern">
+      <legend>Pattern</legend>
+      <select id="pattern">
+        <option value="ship" selected>Ship</option>
+        <option value="gun">Gun</option>
+      </select>
+    </fieldset>
+    <fieldset id="stateBox">
+      <legend>State</legend>
+      <div class="stcols">
+      <div>
+      <table class="stats"><tbody id="fams"></tbody></table>
+      <table class="stats"><tbody>
+        <tr><td>steps</td><td id="stSteps"></td></tr>
+        <tr><td>updated cells per cell, last step</td><td id="stUpd"></td></tr>
+        <tr><td>changed cells per cell, last step (activity)</td><td id="stAct"></td></tr>
+        <tr class="gen-only"><td>waiting cells per cell, last step (K)</td><td id="stIdle"></td></tr>
+        <tr class="gen-only"><td>premature reads per update, last step (β)</td><td id="stPre"></td></tr>
+        <tr class="gen-only"><td>stale reads per update, last step</td><td id="stStale"></td></tr>
+        <tr class="gen-only"><td>generation spread (max − min)</td><td id="stSpread"></td></tr>
+      </tbody></table>
+      </div>
+      <div>
+      <table class="stats"><tbody id="dens"></tbody></table>
+      </div>
+      </div>
+      <small id="ext"></small>
+    </fieldset>
+    <div class="chartbox">
+      <canvas id="chart"></canvas>
+      <div id="tip"></div>
+    </div>
+    <small>Share of the board against step. Products and empty are dashed. Hover for values.</small>
+    <details id="ruleText">
+      <summary>The rule (pseudocode)</summary>
+<pre>survives(X, c):                      # c holds a product of family f
+  own  = neighbours of c in family f (original or product)
+  kill = neighbours of c in the prey family of f
+  (lo, hi) = (2, 3) if w[f] &gt; 1/3 else (1, 4)
+  return lo &lt;= own &lt;= hi and kill &lt; 2
+
+proposal(X, S, c):                   # S = survives(X, .) for every product
+  s = X[c];  live = neighbours of c that are not empty
+  if s is empty:                                         # Conway version only
+    if live != 3: return empty
+    m[f] = neighbours of c in family f
+    if one family has the largest m[f]*w[f] &gt; 0: return its original
+    if several share it: return empty
+    return the original of a family with m[f] &gt;= 2       # all weights present are 0
+  if s is the product of f:
+    if a neighbour is a surviving product of predator(f): return original(f)
+    if S[c]: return s
+    return original(f) on the full lattice, empty in the Conway version
+  # s is the original of f;  a = predator(f), b = prey(f)
+  C = {}
+  if &gt;= 3 neighbours are original(a) and w[a] &gt; w[f]:    add product(a) to C
+  if a neighbour is a surviving product(b):              add product(b) to C
+  if w[f] &gt; 1/3 and a neighbour is a surviving product(f): add product(f) to C
+  if |C| = 1: return its member
+  if |C| &gt; 1 and one family in C has the largest weight: return its state
+  on the full lattice: return s
+  in the Conway version:
+    return s if live is 2 or 3, or 4 with a product(f) neighbour; else empty
+
+step(X):
+  S[c] = survives(X, c) for every product c
+  q[c] = proposal(X, S, c) for every cell c
+  X'[c] = q[c] if the clock selects c, else X[c]</pre>
+      <small>Families Y, B and R with originals Y, B, R and products G, P, O. Y beats B, B beats R and R beats Y: the family a family beats is its prey, the one that beats it its predator. A cell's neighbours are the eight cells around it. Without dice, Covariant Conway's Life (the Conway version) and Covariant Lotka–Volterra (the full lattice) run this text as it stands; two weights, or two scores m·w, that differ by at most 10⁻¹² count as equal. Custom puts the transitions behind switches.</small>
+    </details>
+  </div>
+</main>
+
+<script src="z3.js"></script>
+<script src="regions/regions.js"></script>
+<script src="z3_sections.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const Z = window.Z3Lib, S = window.Z3Sections;
+const { Z3Life } = Z;
+
+// state codes: 0 W, 1 Y, 2 B, 3 R, 4 O, 5 P, 6 G
+const NAMES = ['W', 'Y', 'B', 'R', 'O', 'P', 'G'];
+const KEYTEXT = ['empty', 'Y', 'B', 'R', 'O (R\'s product)', 'P (B\'s product)', 'G (Y\'s product)'];
+const BOARD = ['#ffffff', '#eeff00', '#2f6fdb', '#f22828', '#f28c28', '#8a4fc7', '#2e9e4f'];
+const LINE = ['#9c9c9c', '#8c9600', '#2f6fdb', '#f22828', '#f28c28', '#8a4fc7', '#2e9e4f'];
+const DASH = [true, false, false, false, true, true, true];
+const ORDER = [1, 2, 3, 6, 5, 4, 0];
+const RGB = BOARD.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)));
+const ALL = ['clock', 'alpha', 'start', 'weights', 'rotate', 'base', 'dice', 'knockout', 'switches'];
+const STATUS = { shown: 'Checked in this engine', runs: 'From the GPU and CPU runs only', open: 'Open' };
+const FREE = { id: 'free', title: 'Z₃ Life', bases: ['life', 'lv'], controls: ALL,
+               set: { w: [0.2, 0.5, 0.3], alpha: 0.7 }, examples: [], note: 'Every ruleset and control.' };
+// Wolfram Rule 110: Covariant Lotka-Volterra only (rules: no Custom), the weights fixed (no 'weights' control, so no
+// triangle), and the Pattern menu in the triangle's place. The menu is not connected to anything yet.
+const R110 = { id: 'rule110', title: 'Wolfram Rule 110', bases: ['lv'], rules: ['lv'], controls: ['clock', 'alpha', 'start', 'pattern'],
+               set: { rule: 'lv', w: [0.5, 0.4, 0.1], alpha: 1 }, examples: [] };
+R110.note = `Covariant Lotka–Volterra. Weights fixed at w = (${R110.set.w.join(', ')}) for Y, B, R.`;
+// The sections the page offers. The sections of the paper and their examples stay in z3_sections.js
+// (S.SECTIONS) and come back with [FREE, R110, ...S.SECTIONS].
+const SHOWN = [FREE, R110];
+const sectionOf = id => SHOWN.find(s => s.id === id);
+const VTEXT = { life: 'Conway version (empty cells)', lv: 'Lotka–Volterra version (full lattice)' };
+
+// ---------- the three rulesets; Custom's switch table (definitions from TERMS on hover) ----------
+const SWROWS = [['votes', 'product votes in births', S.TERMS.votes], ['pincer', 'pincer attack', S.TERMS.pincer],
+                ['band', 'narrow survival band', S.TERMS.band], ['selfconv', 'self-conversion', S.TERMS.selfconv]];
+$('swBody').innerHTML = SWROWS.map(([k, t, d]) => `<tr title="${d.replace(/"/g, '&quot;')}"><td>${t}</td>` + [0, 1, 2].map(f => `<td><input type="checkbox" id="sw_${k}_${f}"></td>`).join('') + '</tr>').join('');
+$('lab_takeover').parentNode.title = S.TERMS.takeover;
+$('lab_no_conv').parentNode.title = S.TERMS.conversion;
+$('lab_no_revert').parentNode.title = S.TERMS.revert;
+$('dice').title = S.TERMS.dice;
+function swSet(s) {
+  for (const [k] of SWROWS) for (let f = 0; f < 3; f++) $(`sw_${k}_${f}`).checked = !!s[k][f];
+  for (const k of Z.SW_FLAGS) $(k).checked = !!s[k];
+  $('knockout').checked = !!(s.no_conv && s.no_revert);
+}
+function swRead() {
+  const o = {};
+  for (const [k] of SWROWS) o[k] = [0, 1, 2].map(f => $(`sw_${k}_${f}`).checked ? 1 : 0);
+  for (const k of Z.SW_FLAGS) o[k] = $(k).checked ? 1 : 0;
+  return o;
+}
+const isCustom = () => $('rule').value === 'custom';
+// the version on the board: the ruleset's own, or the one chosen for Custom
+const version = () => isCustom() ? $('base').value : $('rule').value;
+
+// ---------- weights triangle ----------
+const TV = { Y: [110, 12], B: [10, 185], R: [210, 185] };
+let weights = [1 / 3, 1 / 3, 1 / 3];
+function bary(px, py) {
+  const [ax, ay] = TV.Y, [bx, by] = TV.B, [cx, cy] = TV.R;
+  const det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+  let a = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / det;
+  let b = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / det;
+  let c = 1 - a - b;
+  a = a < 0.01 ? 0 : a; b = b < 0.01 ? 0 : b; c = c < 0.01 ? 0 : c;
+  const s = a + b + c;
+  return [a / s, b / s, c / s];
+}
+// Weights the simulator gets: exact thousandths that sum to 1 (k / 1000, the double nearest to the 3-digit decimal),
+// or exactly 1/3 each at the centre. Weights within tol of each other are made exactly equal: all three gives the
+// centre, two gives a tie point (a, b, b) with 2b + a = 1000 thousandths. Otherwise largest-remainder rounding.
+// tol is 1e-9 (only true ties) except for pointer drags, which snap onto the tie lines and the centre.
+const SNAP = 0.005;                                          // about one pixel of the triangle
+function quantW(w, tol = 1e-9) {
+  const s = w[0] + w[1] + w[2], x = w.map(v => Math.max(0, v) / s);
+  if (Math.max(...x) - Math.min(...x) <= tol) return [1 / 3, 1 / 3, 1 / 3];
+  let pair = null, gap = Infinity;
+  for (const [i, j, k] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) {
+    const d = Math.abs(x[i] - x[j]);
+    if (d <= tol && d < gap) { gap = d; pair = [i, j, k]; }
+  }
+  if (pair) {
+    const [i, j, k] = pair, b = Math.min(500, Math.round((x[i] + x[j]) * 500)), t = [0, 0, 0];
+    t[i] = t[j] = b; t[k] = 1000 - 2 * b;
+    return t.map(v => v / 1000);
+  }
+  const n = x.map(v => Math.round(v * 1e9) / 1e6), f = n.map(Math.floor);
+  const order = [0, 1, 2].sort((a, b) => (n[b] - f[b]) - (n[a] - f[a]));
+  for (let d = 1000 - f[0] - f[1] - f[2], q = 0; d > 0; d--, q++) f[order[q % 3]]++;
+  return f.map(v => v / 1000);
+}
+function setWeights(w, tol) {
+  weights = quantW(w, tol); w = weights;
+  $('handle').setAttribute('cx', w[0] * TV.Y[0] + w[1] * TV.B[0] + w[2] * TV.R[0]);
+  $('handle').setAttribute('cy', w[0] * TV.Y[1] + w[1] * TV.B[1] + w[2] * TV.R[1]);
+  $('wY').value = w[0].toFixed(3); $('wB').value = w[1].toFixed(3); $('wR').value = w[2].toFixed(3);
+  if (sim) { sim.w = weights.slice(); showProbs(); showRegion(); }
+}
+// The weight region of the current weights (regions.py: the sign of every line through the simplex), its graph and its
+// place on a small simplex. On a tie line no region holds the weights, so the graph is left out.
+const REGION_LINES = (() => {
+  const E = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], L = [];
+  for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) L.push(E[i].map((v, k) => v - E[j][k]));
+  for (let i = 0; i < 3; i++) L.push(E[i].map(v => 3 * v - 1));
+  const life = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (i !== j) life.push(E[i].map((v, k) => 2 * v - E[j][k]));
+  return { lv: L, life: L.concat(life) };
+})();
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function regionOf(w, base) {
+  const L = REGION_LINES[base], sw = L.map(n => dot3(n, w));
+  if (sw.some(v => Math.abs(v) < 1e-12)) return null;
+  return Z3Regions[base].find(r => L.every((n, k) => dot3(n, r.centroid) * sw[k] > 0)) || null;
+}
+const MV = { Y: [60, 4], B: [4, 101], R: [116, 101] };
+const mapXY = w => [w[0] * MV.Y[0] + w[1] * MV.B[0] + w[2] * MV.R[0], w[0] * MV.Y[1] + w[1] * MV.B[1] + w[2] * MV.R[1]];
+let regionShown = '';
+function showRegion() {
+  if (!sim || !window.Z3Regions) return;
+  const base = sim.base === 'lv' ? 'lv' : 'life', r = regionOf(weights, base), key = base + ':' + (r ? r.name : 'tie:' + weights.join());
+  if (key === regionShown) return;
+  regionShown = key;
+  const pts = poly => poly.map(v => mapXY(v).map(x => x.toFixed(2)).join(',')).join(' ');
+  $('regionMap').innerHTML = Z3Regions[base].map(q => `<polygon points="${pts(q.poly)}" fill="${r && q.name === r.name ? '#16306a' : '#f6f7f9'}" stroke="#9aa1ab" stroke-width="0.6" stroke-linejoin="round"/>`).join('')
+    + `<polygon points="${pts([[1, 0, 0], [0, 1, 0], [0, 0, 1]])}" fill="none" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>`
+    + (r ? '' : `<circle cx="${mapXY(weights)[0].toFixed(2)}" cy="${mapXY(weights)[1].toFixed(2)}" r="3" fill="#16306a" stroke="#fff" stroke-width="1"/>`);
+  $('regionTag').textContent = r ? r.name : 'tie';
+  if (r) { $('regionImg').src = `regions/${base}/${r.name}.png`; $('regionImg').hidden = false; }
+  else { $('regionImg').hidden = true; $('regionImg').removeAttribute('src'); }
+}
+function showProbs() {
+  const p = sim.attackP(), rolled = !!sim.sw && sim.dice;
+  $('pY').textContent = p[0].toFixed(2); $('pB').textContent = p[1].toFixed(2); $('pR').textContent = p[2].toFixed(2);
+  ['cY', 'cB', 'cR'].forEach((id, f) => { const v = sim.selfP(f); $(id).textContent = rolled && v > 0 ? v.toFixed(2) : v > 0 ? 'on' : 'off'; });
+  ['nY', 'nB', 'nR'].forEach((id, f) => $(id).textContent = sim.narrow(f) ? 'on' : 'off');
+}
+const tri = $('tri');
+function triEvent(e) {
+  const pt = tri.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(tri.getScreenCTM().inverse());
+  setWeights(bary(p.x, p.y), SNAP);
+}
+let dragTri = false;
+tri.addEventListener('pointerdown', e => { dragTri = true; tri.setPointerCapture(e.pointerId); triEvent(e); });
+tri.addEventListener('pointermove', e => { if (dragTri) triEvent(e); });
+tri.addEventListener('pointerup', () => { dragTri = false; });
+$('centre').onclick = () => setWeights([1 / 3, 1 / 3, 1 / 3]);
+// typed weights: the typed one is kept (clamped to [0, 1]) and the other two share the rest in their present ratio
+// (equally if both are 0). Enter or leaving the field applies it; Escape puts the old value back.
+['wY', 'wB', 'wR'].forEach((id, i) => {
+  const el = $(id);
+  const apply = () => {
+    const v = parseFloat(el.value.replace(',', '.'));
+    if (!isFinite(v)) { el.value = weights[i].toFixed(3); return; }
+    const X = Math.round(Math.min(1, Math.max(0, v)) * 1000);          // the typed weight, in thousandths
+    if ((X / 1000).toFixed(3) === weights[i].toFixed(3)) { el.value = weights[i].toFixed(3); return; }
+    // the other two share the rest R in their present ratio, in whole thousandths; two equal weights stay equal
+    // when R is even (when it is odd they can't, and the next family round the cycle gets the extra thousandth)
+    const j = (i + 1) % 3, k = (i + 2) % 3, rest = weights[j] + weights[k], R = 1000 - X, t = [0, 0, 0];
+    t[i] = X;
+    t[j] = rest > 0 && Math.abs(weights[j] - weights[k]) > 1e-9 ? Math.round(R * weights[j] / rest) : Math.ceil(R / 2);
+    t[k] = R - t[j];
+    setWeights(t.map(q => q / 1000)); drawStats();
+  };
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); apply(); el.blur(); }
+    else if (e.key === 'Escape') { el.value = weights[i].toFixed(3); el.blur(); }
+  });
+  el.addEventListener('change', apply);
+  el.addEventListener('blur', apply);
+});
+
+// ---------- sections and rulesets ----------
+$('section').innerHTML = SHOWN.map(s => `<option value="${s.id}">${s.title}</option>`).join('');
+let sec = FREE, lastVersion = 'life';
+const can = c => sec.controls.includes(c);
+const rulesOf = s => s.rules || [...s.bases, 'custom'];
+// the ruleset menu and Custom's version menu, limited to the versions the section offers
+function fillRules() {
+  const cur = $('rule').value, ids = rulesOf(sec);
+  $('rule').innerHTML = ids.map(r => `<option value="${r}">${S.RULES[r]}</option>`).join('');
+  $('rule').value = ids.includes(cur) ? cur : ids[0];
+  const b = $('base').value;
+  $('base').innerHTML = sec.bases.map(v => `<option value="${v}">${S.VERSIONS[v]}</option>`).join('');
+  $('base').value = sec.bases.includes(b) ? b : sec.bases[0];
+}
+function showControls() {
+  const custom = isCustom();
+  document.querySelectorAll('[data-ctrl]').forEach(e => { e.hidden = !can(e.dataset.ctrl); });
+  $('customBox').hidden = !custom;
+  const gen = $('clock').value === 'generational';
+  document.querySelectorAll('[data-clock]').forEach(e => { if (can('clock')) e.hidden = e.dataset.clock !== $('clock').value; });
+  document.querySelectorAll('.gen-only').forEach(e => { if (!e.dataset.ctrl || can(e.dataset.ctrl)) e.hidden = !gen; });
+  const lv = version() === 'lv', st = $('start').value;
+  document.querySelectorAll('.start-fam').forEach(e => e.hidden = st === 'random');
+  document.querySelectorAll('.start-pair').forEach(e => e.hidden = st !== 'pair');
+  document.querySelectorAll('.start-biased').forEach(e => e.hidden = st !== 'biased');
+  document.querySelectorAll('.life-only').forEach(e => { if (!e.classList.contains('start-pair') || st === 'pair') e.hidden = lv; });
+  for (let f = 0; f < 3; f++) $(`sw_votes_${f}`).disabled = lv;   // the full lattice has no births
+  // what the section fixes
+  const fx = [];
+  if (!can('clock')) fx.push(($('clock').value === 'period' ? 'period' : 'coin') + ' clock');
+  if (!can('alpha')) fx.push('α = ' + (+$('alpha').value / 1000).toFixed(3));
+  $('clockFixed').textContent = fx.length ? 'Set by this section: ' + fx.join(', ') + '.' : '';
+  const rf = [];
+  if (custom) {
+    if (!can('base')) rf.push(VTEXT[version()]);
+    if (!can('switches')) rf.push(sameAsRule() ? 'the switches of the rule' : 'the switches of the example');
+  }
+  if (!can('dice')) rf.push($('dice').value === '1' ? 'with dice' : 'without dice');
+  $('ruleFixed').textContent = rf.length ? 'Set by this section: ' + rf.join(', ') + '.' : '';
+}
+const sameAsRule = () => JSON.stringify(swRead()) === JSON.stringify(Z.switchSet(null));
+
+// apply a settings object of z3_sections.js to the controls
+function applySettings(s) {
+  const ids = rulesOf(sec), v = S.versionOf(s);
+  $('rule').value = ids.includes(s.rule) ? s.rule : ids[0];
+  if (sec.bases.includes(v)) $('base').value = v;
+  lastVersion = version();
+  $('dice').value = s.dice ? '1' : '0';
+  swSet(Z.switchSet(s.rule === 'custom' ? s.sw : null));
+  if (s.clock === 'coin' || s.clock === 'period') $('clock').value = s.clock;
+  $('alpha').value = Math.max(1, Math.round(s.alpha * 1000));
+  $('start').value = ['random', 'pair', 'biased'].includes(s.start) ? s.start : 'random';
+  if (s.start === 'pair') { $('fam').value = s.drop; $('keep').value = Math.round(s.keep * 100); $('emptyDrop').checked = !!s.empty; }
+  if (s.start === 'biased') { $('fam').value = s.bias; $('share').value = Math.round(s.share * 100); }
+  $('density').value = Math.round((s.density ?? 0.4) * 100);
+  setWeights(s.w);
+}
+// the controls as a settings object of z3_sections.js
+function uiSettings() {
+  const st = $('start').value, f = +$('fam').value, custom = isCustom(), v = version();
+  return Object.assign({}, S.BASE, {
+    rule: $('rule').value, base: v, sw: custom ? swRead() : null, dice: $('dice').value === '1',
+    clock: $('clock').value === 'period' ? 'period' : 'coin', alpha: +$('alpha').value / 1000, w: weights.slice(),
+    start: st, drop: st === 'pair' ? f : null, keep: +$('keep').value / 100, empty: $('emptyDrop').checked && v === 'life',
+    bias: st === 'biased' ? f : null, share: +$('share').value / 100, density: +$('density').value / 100 });
+}
+
+function chooseSection(id) {
+  sec = sectionOf(id);
+  $('section').value = sec.id;
+  fillRules();
+  applySettings(Object.assign({}, S.BASE, sec.set));
+  $('secNote').textContent = sec.note ? sec.note
+    : 'Rulesets: ' + rulesOf(sec).map(r => S.RULES[r]).join(', ') + (sec.bases.length === 1 ? ' on the ' + VTEXT[sec.bases[0]] : '') + '.';
+  $('exBox').hidden = !sec.examples.length;
+  $('example').innerHTML = sec.examples.map((e, k) => `<option value="${k}">${e.name}</option>`).join('');
+  showExample();
+  stopAt = null;
+  newBoard();
+}
+function showExample() {
+  const ex = sec.examples[+$('example').value];
+  if (!ex) { $('exText').innerHTML = ''; return; }
+  const bad = S.problems(S.exampleSettings(ex));
+  $('loadEx').disabled = bad.length > 0;
+  $('exText').innerHTML = `<span class="status ${ex.status}">${STATUS[ex.status]}</span>` + ex.expect +
+    ` <i>L = ${ex.L}, ${ex.steps.toLocaleString()} steps.</i>` + (bad.length ? ` <span class="warn">Cannot run here: ${bad.join('; ')}.</span>` : '');
+}
+function loadExample() {
+  const ex = sec.examples[+$('example').value];
+  if (!ex) return;
+  applySettings(S.exampleSettings(ex));
+  $('size').value = ex.L;
+  newBoard();
+  stopAt = ex.steps;
+  $('runNote').textContent = `Example: Play stops at step ${ex.steps.toLocaleString()}.`;
+}
+
+// ---------- the simulation ----------
+const Q = new URLSearchParams(location.search);
+let sim = null, playing = false, hist = [], histEvery = 1, histTick = 0, stopAt = null;
+
+function readParams() {
+  const custom = isCustom(), lv = sim.base === 'lv';
+  sim.dice = $('dice').value === '1';
+  // null: the rule, as the pseudocode has it. Dice need the switch path, which with the rule's switches is the same rule.
+  sim.sw = custom ? Z.switchSet(swRead()) : sim.dice ? Z.switchSet(null) : null;
+  sim.clock = $('clock').value;
+  sim.genTick = $('gentick').value;
+  sim.alpha = +$('alpha').value / 1000;
+  sim.beta = +$('beta').value / 1000;
+  sim.K = +$('klag').value >= 17 ? Infinity : +$('klag').value;
+  sim.w = weights.slice();
+  $('alphaOut').textContent = sim.alpha.toFixed(3);
+  $('betaOut').textContent = sim.beta.toFixed(3);
+  $('kOut').textContent = sim.K === Infinity ? '∞' : sim.K;
+  $('densOut').textContent = (+$('density').value / 100).toFixed(2);
+  $('keepOut').textContent = (+$('keep').value / 100).toFixed(2);
+  $('shareOut').textContent = (+$('share').value / 100).toFixed(2);
+  $('ruleNote').textContent = custom ? 'The rule with its transitions behind switches. With the switches of the rule it is ' + (lv ? 'Covariant Lotka–Volterra' : 'Covariant Conway\'s Life') + '.'
+    : lv ? 'Covariant Lotka–Volterra: the rule on the full lattice. Every cell holds one of the six states, and a product that does not survive returns to its original. Pseudocode under the chart.'
+         : 'Covariant Conway\'s Life: the rule in its Conway version. A cell can also be empty, occupancy follows Conway\'s rule where no colour transition applies, and a product that does not survive dies. Pseudocode under the chart.';
+  const nodice = 'the clock is the only randomness; an attack lands only if the attacker outweighs its victim, and a tie means no change.';
+  const dice = 'attacks land with probability w_attacker / max w, self-conversion is rolled, ties are broken at random.';
+  $('desc').textContent = (sec.id === 'free' ? '' : sec.title + '. ') +
+    (custom ? 'Custom rule on the ' + VTEXT[sim.base] + (sameAsRule() ? ', with the switches of the rule' : '') +
+              (sim.dice ? '. With dice: ' + dice : '. Without dice: ' + nodice)
+            : (lv ? 'Covariant Lotka–Volterra (the rule on the full lattice). ' : 'Covariant Conway\'s Life (the rule with empty cells). ') + (sim.dice ? 'With dice: ' + dice : 'Without dice: ' + nodice));
+  showControls();
+  showProbs();
+  showRegion();
+}
+
+function newBoard() {
+  const L = +$('size').value, s = uiSettings();
+  const bad = S.problems(s).filter(p => !p.startsWith('the clock'));
+  $('startNote').innerHTML = bad.length ? `<span class="warn">${bad.join('; ')}.</span>` :
+    s.start === 'random' ? (s.base === 'lv' ? 'Every cell starts as Y, B or R with equal chance.' : 'Each live cell starts as Y, B or R with equal chance. No products at the start.')
+    : 'The engine\'s random start for this seed, recoloured, so it has the same live cells as the random start.';
+  const board = bad.length ? null : Z.startBoard(s, L, +$('seed').value);
+  sim = new Z3Life({ L, seed: +$('seed').value, base: s.base, density: s.density, w: weights, board: board || undefined });
+  $('cv').width = L; $('cv').height = L;
+  $('runNote').textContent = stopAt ? `Example: Play stops at step ${stopAt.toLocaleString()}.` : '';
+  readParams();
+  hist = []; histEvery = 1; histTick = 0;
+  record();
+  draw();
+}
+
+function record() {
+  if (histTick++ % histEvery) return;
+  const c = sim.counts();
+  hist.push([sim.steps, ...c.map(v => v / sim.N)]);
+  if (hist.length > 1500) { hist = hist.filter((_, k) => k % 2 === 0); histEvery *= 2; }
+}
+
+function drawBoard() {
+  const ctx = $('cv').getContext('2d'), L = sim.L, img = ctx.createImageData(L, L), d = img.data, g = sim.g;
+  for (let i = 0; i < L * L; i++) { const c = RGB[g[i]], k = 4 * i; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+}
+
+const chart = $('chart');
+let hoverX = null;
+function drawChart() {
+  const dpr = window.devicePixelRatio || 1, W = chart.clientWidth, H = chart.clientHeight;
+  if (chart.width !== Math.round(W * dpr)) { chart.width = Math.round(W * dpr); chart.height = Math.round(H * dpr); }
+  const ctx = chart.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const padL = 34, padR = 40, padT = 8, padB = 22, pw = W - padL - padR, ph = H - padT - padB;
+  const t0 = hist.length ? hist[0][0] : 0, t1 = hist.length ? Math.max(hist[hist.length - 1][0], t0 + 1) : 1;
+  const X = t => padL + (t - t0) / (t1 - t0) * pw, Yp = v => padT + (1 - v) * ph;
+  ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#000'; ctx.strokeStyle = '#0a143322'; ctx.lineWidth = 1;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) { ctx.beginPath(); ctx.moveTo(padL, Yp(v) + 0.5); ctx.lineTo(padL + pw, Yp(v) + 0.5); ctx.stroke(); ctx.fillText(v.toFixed(2), padL - 4, Yp(v)); }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('step ' + t0, padL, padT + ph + 5);
+  ctx.textAlign = 'right'; ctx.fillText('step ' + t1, padL + pw, padT + ph + 5);
+  if (hist.length < 2) return;
+  const SER = ORDER.filter(s => hist.some(h => h[1 + s] > 0));
+  for (const s of SER) {
+    ctx.strokeStyle = LINE[s]; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.setLineDash(DASH[s] ? [4, 3] : []);
+    ctx.beginPath(); hist.forEach((h, k) => k ? ctx.lineTo(X(h[0]), Yp(h[1 + s])) : ctx.moveTo(X(h[0]), Yp(h[1 + s]))); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  const endY = SER.map(s => ({ s, y: Yp(hist[hist.length - 1][1 + s]) })).sort((a, b) => a.y - b.y);
+  for (let k = 1; k < endY.length; k++) if (endY[k].y - endY[k - 1].y < 12) endY[k].y = endY[k - 1].y + 12;
+  for (let k = endY.length - 1; k >= 0; k--) { const lim = k === endY.length - 1 ? padT + ph + 4 : endY[k + 1].y - 12; if (endY[k].y > lim) endY[k].y = lim; }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (const e of endY) { ctx.fillStyle = LINE[e.s]; ctx.fillRect(padL + pw + 5, e.y - 4, 8, 8); ctx.fillStyle = '#191919'; ctx.fillText(NAMES[e.s], padL + pw + 16, e.y); }
+  if (hoverX !== null && hoverX >= padL && hoverX <= padL + pw) {
+    const t = t0 + (hoverX - padL) / pw * (t1 - t0);
+    let best = 0; for (let k = 1; k < hist.length; k++) if (Math.abs(hist[k][0] - t) < Math.abs(hist[best][0] - t)) best = k;
+    const h = hist[best], x = X(h[0]);
+    ctx.strokeStyle = '#999'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 0.5, padT); ctx.lineTo(x + 0.5, padT + ph); ctx.stroke();
+    for (const s of SER) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, Yp(h[1 + s]), 5, 0, 7); ctx.fill(); ctx.fillStyle = LINE[s]; ctx.beginPath(); ctx.arc(x, Yp(h[1 + s]), 3.5, 0, 7); ctx.fill(); }
+    const tip = $('tip');
+    tip.innerHTML = `<b>step ${h[0]}</b><br>` + SER.map(s => `<span class="swatch" style="background:${LINE[s]}"></span>${NAMES[s]} ${h[1 + s].toFixed(3)}`).join('<br>');
+    tip.style.display = 'block'; tip.style.left = Math.min(x + 10, W - 100) + 'px'; tip.style.top = '6px';
+  } else $('tip').style.display = 'none';
+}
+chart.addEventListener('mousemove', e => { hoverX = e.offsetX; drawChart(); });
+chart.addEventListener('mouseleave', () => { hoverX = null; drawChart(); });
+
+function drawStats() {
+  const c = sim.counts(), F = Z.families(sim), lv = sim.base === 'lv';
+  const FAMCOL = [BOARD[1], BOARD[2], BOARD[3]];
+  $('fams').innerHTML = `<tr><td colspan="2"><b>Families</b> (original + product), share of the ${lv ? '' : 'non-empty '}cells</td></tr>` +
+    [0, 1, 2].map(f => `<tr><td><span class="swatch" style="background:${FAMCOL[f]}"></span>${S.FAMILY[f]} family</td><td>${F.share[f].toFixed(4)}</td></tr>`).join('') +
+    (lv ? '' : `<tr><td>non-empty share of the board</td><td>${F.live.toFixed(4)}</td></tr>`) +
+    `<tr><td>products among the ${lv ? '' : 'non-empty '}cells</td><td>${F.product.toFixed(4)}</td></tr>`;
+  $('dens').innerHTML = `<tr><td colspan="2"><b>States</b>, share of the board</td></tr>` +
+    ORDER.filter(s => !(lv && s === 0)).map(s => `<tr><td><span class="swatch" style="background:${BOARD[s]}"></span>${KEYTEXT[s]}</td><td>${(c[s] / sim.N).toFixed(4)}</td></tr>`).join('');
+  $('stSteps').textContent = stopAt ? `${sim.steps} of ${stopAt.toLocaleString()}` : sim.steps;
+  $('stUpd').textContent = sim.steps ? (sim.updates / sim.N).toFixed(4) : '–';
+  $('stAct').textContent = sim.steps ? (sim.changed / sim.N).toFixed(4) : '–';
+  $('stIdle').textContent = sim.steps ? (sim.idle / sim.N).toFixed(4) : '–';
+  $('stPre').textContent = sim.steps && sim.updates ? (sim.pre / sim.updates).toFixed(3) : '–';
+  $('stStale').textContent = sim.steps && sim.updates ? (sim.stale / sim.updates).toFixed(3) : '–';
+  $('stSpread').textContent = sim.genMax - sim.genMin;
+  const gone = [0, 1, 2].filter(f => F.share[f] === 0).map(f => S.FAMILY[f]);
+  const live = sim.N - c[0];
+  $('ext').textContent = live === 0 ? 'Board empty.' : (sim.steps && sim.changed === 0 && sim.alpha >= 1 ? 'Frozen (nothing changed last step). ' : '') + (gone.length ? 'Extinct families: ' + gone.join(', ') + '.' : '');
+}
+
+function draw() { drawBoard(); drawChart(); drawStats(); }
+function advance(n) {
+  for (let k = 0; k < n; k++) {
+    if (stopAt && sim.steps >= stopAt) { if (playing) $('play').click(); break; }
+    sim.step(); record();
+  }
+  draw();
+}
+const spsVal = () => Math.pow(10, +$('sps').value / 100);   // 1 to 1000 steps per second, log scale
+const spsText = () => { const v = spsVal(); return v < 10 ? v.toFixed(1) : String(Math.round(v)); };
+let due = 0, lastT = 0;
+function loop(t) {
+  if (!playing) return;
+  if (lastT) due = Math.min(due + spsVal() * Math.min(t - lastT, 250) / 1000, 200);
+  lastT = t;
+  const n = Math.floor(due);
+  if (n > 0) { due -= n; advance(n); }
+  requestAnimationFrame(loop);
+}
+
+// ---------- events ----------
+$('key').innerHTML = ORDER.map(s => `<span><span class="swatch" style="background:${BOARD[s]}"></span>${KEYTEXT[s]}</span>`).join('');
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; if (playing) { due = 1; lastT = 0; requestAnimationFrame(loop); } };
+$('step').onclick = () => advance(1);
+const fresh = () => { stopAt = null; newBoard(); };
+$('reset').onclick = fresh;
+$('size').onchange = fresh;
+$('section').onchange = () => chooseSection($('section').value);
+$('example').onchange = showExample;
+$('loadEx').onclick = loadExample;
+// Custom starts on the version that was on the board
+$('rule').onchange = () => { if (isCustom() && sec.bases.includes(lastVersion)) $('base').value = lastVersion; lastVersion = version(); fresh(); };
+$('base').onchange = () => { lastVersion = version(); fresh(); };
+$('knockout').onchange = () => { $('no_conv').checked = $('knockout').checked; $('no_revert').checked = $('knockout').checked; readParams(); drawStats(); };
+document.querySelectorAll('#swBody input, #takeover, #no_conv, #no_revert').forEach(el => el.onchange = () => {
+  $('knockout').checked = $('no_conv').checked && $('no_revert').checked;
+  readParams(); drawStats();
+});
+$('swReset').onclick = () => { swSet(Z.switchSet(null)); readParams(); drawStats(); };
+for (const id of ['dice', 'clock', 'gentick']) $(id).onchange = () => { readParams(); drawStats(); };
+for (const id of ['alpha', 'beta', 'klag']) $(id).oninput = () => { readParams(); drawStats(); };
+$('start').onchange = () => { showControls(); fresh(); };
+for (const id of ['fam', 'emptyDrop']) $(id).onchange = fresh;
+for (const id of ['keep', 'share', 'density']) { $(id).oninput = () => readParams(); $(id).onchange = fresh; }
+$('rotate').onclick = () => {
+  sim.g = Z.rotateBoard(sim.g);
+  if (sim._genOn) sim._genOn = false;   // the generational clock restarts its counts from the renamed board
+  setWeights(Z.rotateWeights(weights));
+  record(); draw();
+};
+$('sps').oninput = () => { $('spsOut').textContent = spsText(); };
+$('spsOut').textContent = spsText();
+window.addEventListener('resize', drawChart);
+
+// ---------- start, with URL parameters:
+// section=free|rule110, rule=life|lv|custom (example is read too, but the sections shown have none),
+// pattern=ship|gun (Rule 110 section; the menu does nothing yet),
+// dice=0|1 (any ruleset); for Custom: base=life|lv (its version), votes, pincer, band, selfconv (three digits for Y, B, R, e.g. band=010),
+//             takeover=1, noconv=1, norevert=1, knockout=1
+// clock=coin|period|generational, tick=coin|period, alpha, beta, K (1-16 or inf), w=wY,wB,wR,
+// start=random|pair|biased, fam=0|1|2, keep, share, empty=1, density, L, seed, sps, steps, play
+const sid = Q.get('section');
+sec = sectionOf(sid && sectionOf(sid) ? sid : 'free');
+$('section').value = sec.id;
+chooseSection(sec.id);
+if (Q.has('example') && sec.examples[+Q.get('example')]) { $('example').value = +Q.get('example'); showExample(); }
+let changed = false;
+const SWQ = { votes: 'votes', pincer: 'pincer', band: 'band', selfconv: 'selfconv' }, FLAGQ = { takeover: 'takeover', noconv: 'no_conv', norevert: 'no_revert' };
+const wantsCustom = Q.get('knockout') === '1' || Object.keys(SWQ).some(k => Q.has(k)) || Object.keys(FLAGQ).some(k => Q.has(k));
+const ids = rulesOf(sec), qb = sec.bases.includes(Q.get('base')) ? Q.get('base') : null;
+const qr = ids.includes(Q.get('rule')) ? Q.get('rule') : wantsCustom && ids.includes('custom') ? 'custom' : qb;
+if (qr) {
+  if (qr !== 'custom') swSet(Z.switchSet(null));
+  $('rule').value = qr;
+  if (qr === 'custom') $('base').value = qb || (sec.bases.includes(lastVersion) ? lastVersion : sec.bases[0]);
+  lastVersion = version(); changed = true;
+}
+if (Q.has('dice') && can('dice')) { $('dice').value = Q.get('dice') === '1' ? '1' : '0'; changed = true; }
+if (isCustom()) {
+  const sw = swRead();
+  for (const [q, k] of Object.entries(SWQ)) if (/^[01]{3}$/.test(Q.get(q) || '')) { sw[k] = [...Q.get(q)].map(Number); changed = true; }
+  for (const [q, k] of Object.entries(FLAGQ)) if (Q.has(q)) { sw[k] = Q.get(q) === '1' ? 1 : 0; changed = true; }
+  if (Q.get('knockout') === '1') { sw.no_conv = 1; sw.no_revert = 1; changed = true; }
+  swSet(sw);
+}
+if (Q.has('clock')) { $('clock').value = ['period', 'generational'].includes(Q.get('clock')) ? Q.get('clock') : 'coin'; changed = true; }
+if (Q.has('tick')) $('gentick').value = Q.get('tick') === 'period' ? 'period' : 'coin';
+if (Q.has('alpha')) { $('alpha').value = Math.max(1, Math.round(+Q.get('alpha') * 1000)); changed = true; }
+if (Q.has('beta')) $('beta').value = Math.round(Math.min(1, Math.max(0, +Q.get('beta'))) * 1000);
+if (Q.has('K')) $('klag').value = Q.get('K') === 'inf' ? 17 : Math.min(16, Math.max(1, Math.round(+Q.get('K'))));
+if (Q.has('w') && can('weights')) { const w = Q.get('w').split(',').map(Number), s = w[0] + w[1] + w[2]; if (s > 0) setWeights(w.map(v => v / s)); changed = true; }
+if (Q.has('start')) { $('start').value = ['pair', 'biased'].includes(Q.get('start')) ? Q.get('start') : 'random'; changed = true; }
+if (['ship', 'gun'].includes(Q.get('pattern'))) $('pattern').value = Q.get('pattern');
+if (Q.has('fam')) $('fam').value = Q.get('fam');
+if (Q.has('keep')) $('keep').value = Math.round(+Q.get('keep') * 100);
+if (Q.has('share')) $('share').value = Math.round(+Q.get('share') * 100);
+if (Q.has('empty')) $('emptyDrop').checked = Q.get('empty') === '1';
+if (Q.has('density')) $('density').value = Math.round(+Q.get('density') * 100);
+if (Q.has('sps')) $('sps').value = Math.round(100 * Math.log10(Math.min(1000, Math.max(1, +Q.get('sps'))))), $('spsOut').textContent = spsText();
+if (Q.has('L')) $('size').value = Q.get('L');
+if (Q.has('seed')) $('seed').value = Q.get('seed');
+if (Q.has('example') && sec.examples[+Q.get('example')]) loadExample();
+else if (changed || Q.has('L') || Q.has('seed') || Q.has('density') || Q.has('fam') || Q.has('keep') || Q.has('share') || Q.has('empty')) newBoard();
+if (Q.has('steps')) advance(+Q.get('steps'));
+if (Q.has('play')) $('play').click();
+</script>
+</body>
+</html>

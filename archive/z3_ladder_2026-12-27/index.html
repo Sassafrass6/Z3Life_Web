@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Z₃ Life: the symmetry ladder (archived 27 December 2026)</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  .status { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted); margin-right: 4px; }
+  .status.shown { color: #1b6b3a; border-color: #9fd3b2; background: #eef8f1; }
+  .status.runs { color: #6b4f12; border-color: #e2c98f; background: #fbf5e7; }
+  .status.open { color: #5d6470; background: #f3f4f6; }
+  .fixed { font-size: 12px; color: var(--muted); }
+  #exText { display: block; }
+  .warn { color: #a3261f; }
+  .panel fieldset { min-width: 0; }
+  #section, #tier { width: 100%; min-width: 0; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="../../index.html">← Home</a>
+  <div class="titles">
+  <h1>Z₃ Life: the TriLife symmetry ladder <small style="font-weight:400">(archived 27 December 2026; the current page is <a href="../../z3.html">here</a>)</small></h1>
+  <p id="desc"></p>
+  </div>
+</header>
+<main>
+  <div class="board">
+    <div class="toprow">
+      <fieldset>
+        <legend>Clock</legend>
+        <label class="row" data-ctrl="clock">Clock
+          <select id="clock">
+            <option value="coin" selected>Coin</option>
+            <option value="period">Period</option>
+            <option value="generational">Generational</option>
+          </select>
+        </label>
+        <label data-ctrl="alpha"><span>α <output id="alphaOut"></output></span>
+          <input id="alpha" type="range" min="1" max="1000" value="1000">
+        </label>
+        <small data-ctrl="clock" data-clock="coin">Coin: each cell updates with probability α, fresh every step. α = 1: every cell every step (synchronous).</small>
+        <small data-ctrl="clock" data-clock="period">Period: each cell adds α to its own phase every step and updates when it passes a whole number (phases drawn once per board). α = 1: every cell every step (synchronous).</small>
+        <div class="gen-only" data-ctrl="clock">
+        <label class="row">Ticks
+          <select id="gentick">
+            <option value="coin" selected>Coin</option>
+            <option value="period">Period</option>
+          </select>
+        </label>
+        <label><span>β (premature read) <output id="betaOut"></output></span>
+          <input id="beta" type="range" min="0" max="1000" value="1000">
+        </label>
+        <label><span>K (generation lag) <output id="kOut"></output></span>
+          <input id="klag" type="range" min="1" max="17" value="17">
+        </label>
+        <small>Generational: ticks from a coin or a period clock at rate α, and each cell counts its updates (its generation g) and reads the 5 × 5 block around it. A neighbour that is ahead gives its newest state with probability β, otherwise its state at g. A neighbour that is behind gives its newest state if it is at most K − 1 generations behind; otherwise the cell waits. β = 1, K = ∞: the same as the plain coin or period clock. β = 0, K = 1: the synchronous run, only slower. Neither matters at α = 1. Choosing this clock restarts every cell's count at 0.</small>
+        </div>
+        <small class="fixed" id="clockFixed"></small>
+      </fieldset>
+
+      <fieldset>
+        <legend>Run</legend>
+        <div class="row">
+          <button id="play" class="primary">Play</button>
+          <button id="step">Step</button>
+          <button id="reset">New board</button>
+          <label class="row">seed <input id="seed" type="number" value="1" min="0" style="width:70px"></label>
+        </div>
+        <div class="row">
+          <label class="row">Size <select id="size"><option>64</option><option selected>128</option><option>256</option><option>512</option></select></label>
+        </div>
+        <label><span>Speed <output id="spsOut"></output> steps/s</span>
+          <input id="sps" type="range" min="0" max="300" value="60">
+        </label>
+        <small id="runNote"></small>
+      </fieldset>
+    </div>
+    <canvas id="cv" width="128" height="128"></canvas>
+    <div class="key" id="key"></div>
+    <div class="chartbox">
+      <canvas id="chart"></canvas>
+      <div id="tip"></div>
+    </div>
+    <small>Share of the board against step. Products and empty are dashed. Hover for values.</small>
+  </div>
+
+  <div class="panel">
+    <fieldset>
+      <legend>Section</legend>
+      <select id="section"></select>
+      <small id="secNote"></small>
+      <div id="exBox">
+        <div class="row">
+          <select id="example" style="flex:1 1 200px; min-width:0"></select>
+          <button id="loadEx">Load example</button>
+        </div>
+        <small id="exText"></small>
+      </div>
+    </fieldset>
+
+    <fieldset data-ctrl="start">
+      <legend>Start</legend>
+      <select id="start">
+        <option value="random" selected>Random</option>
+        <option value="pair">Pair: one family taken out</option>
+        <option value="biased">Biased toward one family</option>
+      </select>
+      <label class="row start-fam">Family
+        <select id="fam"><option value="0">Y</option><option value="1">B</option><option value="2" selected>R</option></select>
+      </label>
+      <label class="start-pair"><span>Share of its cells kept <output id="keepOut"></output></span>
+        <input id="keep" type="range" min="0" max="100" value="0">
+      </label>
+      <label class="check start-pair life-only"><input id="emptyDrop" type="checkbox"> <span>Its cells become empty (instead of split between the other two)</span></label>
+      <label class="start-biased"><span>Share of the live cells given to it <output id="shareOut"></output></span>
+        <input id="share" type="range" min="0" max="100" value="60">
+      </label>
+      <label class="life-only"><span>Live share at start <output id="densOut"></output></span>
+        <input id="density" type="range" min="0" max="100" value="40">
+      </label>
+      <small id="startNote"></small>
+    </fieldset>
+
+    <fieldset data-ctrl="weights">
+      <legend>Weights</legend>
+      <svg id="tri" viewBox="0 0 220 200">
+        <polygon points="110,12 10,185 210,185" fill="#f6f7f9" stroke="#b9bec6"/>
+        <line x1="110" y1="12" x2="110" y2="185" stroke="#e1e4e8"/>
+        <line x1="10" y1="185" x2="160" y2="98.5" stroke="#e1e4e8"/>
+        <line x1="210" y1="185" x2="60" y2="98.5" stroke="#e1e4e8"/>
+        <line x1="76.7" y1="69.7" x2="143.3" y2="185" stroke="#7a818c" stroke-dasharray="4 3"/>
+        <text x="110" y="9" font-size="11" text-anchor="middle" fill="#5d6470">Y</text>
+        <text x="4" y="197" font-size="11" fill="#5d6470">B</text>
+        <text x="208" y="197" font-size="11" fill="#5d6470">R</text>
+        <circle id="handle" cx="110" cy="127.3" r="6" fill="#fff" stroke="#1d2026" stroke-width="2"/>
+      </svg>
+      <div class="wgrid">
+        <span>w<sub>Y</sub> <output id="wY"></output></span><span>w<sub>B</sub> <output id="wB"></output></span><span>w<sub>R</sub> <output id="wR"></output></span>
+        <span>Y→B <output id="pY"></output></span><span>B→R <output id="pB"></output></span><span>R→Y <output id="pR"></output></span>
+      </div>
+      <small>Second row: chance each attack lands. Cannibalism (where switched on): Y <output id="cY"></output>, B <output id="cB"></output>, R <output id="cR"></output>. Dashed line: w<sub>B</sub> = 1/3.</small>
+      <div class="row">
+        <button id="centre">Weights to centre</button>
+        <button id="rotate" data-ctrl="rotate" title="Rename Y → B → R → Y and G → P → O → G on the board and move the weights with it. For covariant tiers the run is renamed the same way.">Rotate everything</button>
+      </div>
+    </fieldset>
+
+  </div>
+
+  <div class="panel">
+    <fieldset>
+      <legend>Rule</legend>
+      <div class="row">
+        <select id="base" data-ctrl="base"></select>
+        <select id="dice" data-ctrl="dice">
+          <option value="0" selected>Without dice</option>
+          <option value="1">With dice</option>
+        </select>
+      </div>
+      <label data-ctrl="tier">Tier <select id="tier"></select></label>
+      <small id="tierNote"></small>
+      <small class="fixed" id="ruleFixed"></small>
+      <label class="check" data-ctrl="knockout"><input id="knockout" type="checkbox"> <span>Knockout: no conversions and no reverts, whatever the tier</span></label>
+      <div data-ctrl="switches" style="display:flex; flex-direction:column; gap:6px">
+        <table class="sw">
+          <thead><tr><th></th><th>Y</th><th>B</th><th>R</th></tr></thead>
+          <tbody id="swBody"></tbody>
+        </table>
+        <label class="check"><input id="takeover" type="checkbox"> <span id="lab_takeover">Takeover: the victim becomes the attacker's original (no products)</span></label>
+        <label class="check"><input id="no_conv" type="checkbox"> <span id="lab_no_conv">No conversions</span></label>
+        <label class="check"><input id="no_revert" type="checkbox"> <span id="lab_no_revert">No reverts</span></label>
+        <small>Hover a row for its definition. Editing a switch changes the running board and sets the tier to Custom. Picking a tier starts a new board.</small>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>State</legend>
+      <table class="stats"><tbody id="fams"></tbody></table>
+      <table class="stats"><tbody id="dens"></tbody></table>
+      <table class="stats"><tbody>
+        <tr><td>steps</td><td id="stSteps"></td></tr>
+        <tr><td>updated cells per cell, last step</td><td id="stUpd"></td></tr>
+        <tr><td>changed cells per cell, last step (activity)</td><td id="stAct"></td></tr>
+        <tr class="gen-only"><td>waiting cells per cell, last step (K)</td><td id="stIdle"></td></tr>
+        <tr class="gen-only"><td>premature reads per update, last step (β)</td><td id="stPre"></td></tr>
+        <tr class="gen-only"><td>stale reads per update, last step</td><td id="stStale"></td></tr>
+        <tr class="gen-only"><td>generation spread (max − min)</td><td id="stSpread"></td></tr>
+      </tbody></table>
+      <small id="ext"></small>
+    </fieldset>
+  </div>
+</main>
+
+<script src="ladder.js"></script>
+<script src="tri_tiers.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const { Ladder } = window.LadderLib;
+const T = window.TriTiersLib;
+
+// state codes: 0 W, 1 Y, 2 B, 3 R, 4 O, 5 P, 6 G
+const NAMES = ['W', 'Y', 'B', 'R', 'O', 'P', 'G'];
+const KEYTEXT = ['empty', 'Y', 'B', 'R', 'O (R\'s product)', 'P (B\'s product)', 'G (Y\'s product)'];
+const BOARD = ['#ffffff', '#eeff00', '#2f6fdb', '#f22828', '#f28c28', '#8a4fc7', '#2e9e4f'];
+const LINE = ['#9c9c9c', '#8c9600', '#2f6fdb', '#f22828', '#f28c28', '#8a4fc7', '#2e9e4f'];
+const DASH = [true, false, false, false, true, true, true];
+const ORDER = [1, 2, 3, 6, 5, 4, 0];
+const RGB = BOARD.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)));
+const GROUPS = [['below', 'Below the core'], ['core', 'The core'], ['rule', 'The rule and its two halves'], ['variant', 'The family-specific variant']];
+const ALL = ['clock', 'alpha', 'base', 'dice', 'tier', 'knockout', 'switches', 'start', 'weights', 'rotate'];
+const STATUS = { shown: 'Checked in this engine', runs: 'From the GPU and CPU runs only', open: 'Open' };
+const FREE = { id: 'free', title: 'Free play: every control', bases: ['life', 'lv'], tiers: T.TIERS.map(t => t.id), controls: ALL,
+               set: { w: [0.2, 0.5, 0.3], alpha: 0.7 }, examples: [] };
+const sectionOf = id => id === 'free' ? FREE : T.section(id);
+
+// ---------- switches table (row labels in the paper's words, definitions from TERMS on hover) ----------
+const SWROWS = [['parent', 'product votes in births', 'A product counts as a parent of its family in the birth vote (tier 2d takes this from G).'],
+                ['pincer', 'pincer attack', T.TERMS.pincer], ['liquid', 'liquid band', T.TERMS.liquid], ['cannibal', 'cannibalism', T.TERMS.cannibalism]];
+$('swBody').innerHTML = SWROWS.map(([k, t, d]) => `<tr title="${d.replace(/"/g, '&quot;')}"><td>${t}</td>` + [0, 1, 2].map(f => `<td><input type="checkbox" id="sw_${k}_${f}"></td>`).join('') + '</tr>').join('');
+$('lab_no_conv').parentNode.title = T.TERMS.conversion;
+$('lab_no_revert').parentNode.title = T.TERMS.revert;
+$('dice').title = T.TERMS.dice;
+function swSet(s) {
+  for (const [k] of SWROWS) for (let f = 0; f < 3; f++) $(`sw_${k}_${f}`).checked = !!s[k][f];
+  for (const k of ['takeover', 'no_conv', 'no_revert']) $(k).checked = !!s[k];
+}
+function swRead() {
+  const o = {};
+  for (const [k] of SWROWS) o[k] = [0, 1, 2].map(f => $(`sw_${k}_${f}`).checked ? 1 : 0);
+  for (const k of ['takeover', 'no_conv', 'no_revert']) o[k] = $(k).checked ? 1 : 0;
+  return o;
+}
+// the tier's switches, with the knockout on top
+function swFromTier() {
+  const id = $('tier').value;
+  if (id === 'Custom') return;
+  const s = T.switches($('base').value, id);
+  if ($('knockout').checked) { s.no_conv = 1; s.no_revert = 1; }
+  swSet(s);
+}
+
+// ---------- weights triangle ----------
+const TV = { Y: [110, 12], B: [10, 185], R: [210, 185] };
+let weights = [1 / 3, 1 / 3, 1 / 3];
+function bary(px, py) {
+  const [ax, ay] = TV.Y, [bx, by] = TV.B, [cx, cy] = TV.R;
+  const det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+  let a = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / det;
+  let b = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / det;
+  let c = 1 - a - b;
+  a = a < 0.01 ? 0 : a; b = b < 0.01 ? 0 : b; c = c < 0.01 ? 0 : c;
+  const s = a + b + c;
+  return [a / s, b / s, c / s];
+}
+function setWeights(w) {
+  weights = w.slice();
+  $('handle').setAttribute('cx', w[0] * TV.Y[0] + w[1] * TV.B[0] + w[2] * TV.R[0]);
+  $('handle').setAttribute('cy', w[0] * TV.Y[1] + w[1] * TV.B[1] + w[2] * TV.R[1]);
+  $('wY').textContent = w[0].toFixed(3); $('wB').textContent = w[1].toFixed(3); $('wR').textContent = w[2].toFixed(3);
+  if (sim) { sim.w = weights.slice(); showProbs(); }
+}
+function showProbs() {
+  const p = sim.attackP();
+  $('pY').textContent = p[0].toFixed(2); $('pB').textContent = p[1].toFixed(2); $('pR').textContent = p[2].toFixed(2);
+  ['cY', 'cB', 'cR'].forEach((id, f) => $(id).textContent = sim.sw.cannibal[f] ? sim.cannibalP(f).toFixed(2) : 'off');
+}
+const tri = $('tri');
+function triEvent(e) {
+  const pt = tri.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(tri.getScreenCTM().inverse());
+  setWeights(bary(p.x, p.y));
+}
+let dragTri = false;
+tri.addEventListener('pointerdown', e => { dragTri = true; tri.setPointerCapture(e.pointerId); triEvent(e); });
+tri.addEventListener('pointermove', e => { if (dragTri) triEvent(e); });
+tri.addEventListener('pointerup', () => { dragTri = false; });
+$('centre').onclick = () => setWeights([1 / 3, 1 / 3, 1 / 3]);
+
+// ---------- sections, bases, tiers ----------
+$('section').innerHTML = [FREE, ...T.SECTIONS].map(s => `<option value="${s.id}">${s.id === 'free' ? s.title : s.title}</option>`).join('');
+let sec = FREE;
+const can = c => sec.controls.includes(c);
+function fillBases() {
+  const cur = $('base').value;
+  $('base').innerHTML = sec.bases.map(b => `<option value="${b}">${T.BASES[b]}</option>`).join('');
+  $('base').value = sec.bases.includes(cur) ? cur : sec.bases[0];
+}
+function fillTiers(sel) {
+  const base = $('base').value, ok = sec.tiers.filter(id => T.stageName(base, id));
+  let html = '';
+  for (const [g, label] of GROUPS) {
+    const ts = T.TIERS.filter(t => t.group === g && ok.includes(t.id));
+    if (ts.length) html += `<optgroup label="${label}">` + ts.map(t => `<option value="${t.id}">${t.id} · ${t.life || '–'} / ${t.lv || '–'}</option>`).join('') + '</optgroup>';
+  }
+  if (sec.id === 'free') html += '<option value="Custom">Custom switches</option>';
+  $('tier').innerHTML = html;
+  $('tier').value = sel && (ok.includes(sel) || (sel === 'Custom' && sec.id === 'free')) ? sel : ok.includes('1dL') ? '1dL' : ok[0];
+}
+function showControls() {
+  document.querySelectorAll('[data-ctrl]').forEach(e => { e.hidden = !can(e.dataset.ctrl); });
+  const gen = $('clock').value === 'generational';
+  document.querySelectorAll('[data-clock]').forEach(e => { if (can('clock')) e.hidden = e.dataset.clock !== $('clock').value; });
+  document.querySelectorAll('.gen-only').forEach(e => { if (!e.dataset.ctrl || can(e.dataset.ctrl)) e.hidden = !gen; });
+  const lv = $('base').value === 'lv', st = $('start').value;
+  document.querySelectorAll('.start-fam').forEach(e => e.hidden = st === 'random');
+  document.querySelectorAll('.start-pair').forEach(e => e.hidden = st !== 'pair');
+  document.querySelectorAll('.start-biased').forEach(e => e.hidden = st !== 'biased');
+  document.querySelectorAll('.life-only').forEach(e => { if (!e.classList.contains('start-pair') || st === 'pair') e.hidden = lv; });
+  // what the section fixes
+  const fx = [];
+  if (!can('clock')) fx.push(($('clock').value === 'period' ? 'period' : 'coin') + ' clock');
+  if (!can('alpha')) fx.push('α = ' + (+$('alpha').value / 1000).toFixed(3));
+  $('clockFixed').textContent = fx.length ? 'Set by this section: ' + fx.join(', ') + '.' : '';
+  const rf = [];
+  if (!can('base')) rf.push(T.BASES[$('base').value].toLowerCase());
+  if (!can('dice')) rf.push($('dice').value === '1' ? 'with dice' : 'without dice');
+  if (!can('tier')) rf.push('tier ' + $('tier').value);
+  $('ruleFixed').textContent = rf.length ? 'Set by this section: ' + rf.join(', ') + '.' : '';
+}
+
+// apply a settings object of tri_tiers.js to the controls
+function applySettings(s) {
+  if (sec.bases.includes(s.base)) $('base').value = s.base;
+  fillTiers(s.tier);
+  $('dice').value = s.dice ? '1' : '0';
+  if (s.clock === 'coin' || s.clock === 'period') $('clock').value = s.clock;
+  $('alpha').value = Math.max(1, Math.round(s.alpha * 1000));
+  $('start').value = ['random', 'pair', 'biased'].includes(s.start) ? s.start : 'random';
+  if (s.start === 'pair') { $('fam').value = s.drop; $('keep').value = Math.round(s.keep * 100); $('emptyDrop').checked = !!s.empty; }
+  if (s.start === 'biased') { $('fam').value = s.bias; $('share').value = Math.round(s.share * 100); }
+  $('density').value = Math.round((s.density ?? 0.4) * 100);
+  $('knockout').checked = !!s.knockout;
+  setWeights(s.w);
+  swFromTier();
+}
+// the controls as a settings object of tri_tiers.js
+function uiSettings() {
+  const st = $('start').value, f = +$('fam').value;
+  return Object.assign({}, T.BASE, {
+    base: $('base').value, tier: $('tier').value === 'Custom' ? '1c' : $('tier').value, dice: $('dice').value === '1',
+    clock: $('clock').value === 'period' ? 'period' : 'coin', alpha: +$('alpha').value / 1000, w: weights.slice(),
+    start: st, drop: st === 'pair' ? f : null, keep: +$('keep').value / 100, empty: $('emptyDrop').checked && $('base').value === 'life',
+    bias: st === 'biased' ? f : null, share: +$('share').value / 100, density: +$('density').value / 100, knockout: $('knockout').checked });
+}
+
+function chooseSection(id, keepExample) {
+  sec = sectionOf(id);
+  $('section').value = sec.id;
+  fillBases();
+  applySettings(T.settings ? Object.assign({}, T.BASE, sec.set) : sec.set);
+  $('secNote').textContent = sec.id === 'free' ? 'Every tier and control. Pick a section of the paper to limit the page to its tiers and controls.'
+    : 'Tiers: ' + sec.tiers.join(', ') + '. Substrate' + (sec.bases.length > 1 ? 's: Life and full lattice.' : ': ' + T.BASES[sec.bases[0]].toLowerCase() + '.');
+  $('exBox').hidden = !sec.examples.length;
+  $('example').innerHTML = sec.examples.map((e, k) => `<option value="${k}">${e.name}</option>`).join('');
+  showExample();
+  stopAt = null;
+  newBoard();
+}
+function showExample() {
+  const ex = sec.examples[+$('example').value];
+  if (!ex) { $('exText').innerHTML = ''; return; }
+  const bad = T.problems(T.exampleSettings(ex));
+  $('loadEx').disabled = bad.length > 0;
+  $('exText').innerHTML = `<span class="status ${ex.status}">${STATUS[ex.status]}</span>` + ex.expect +
+    ` <i>L = ${ex.L}, ${ex.steps.toLocaleString()} steps.</i>` + (bad.length ? ` <span class="warn">Cannot run here: ${bad.join('; ')}.</span>` : '');
+}
+function loadExample() {
+  const ex = sec.examples[+$('example').value];
+  if (!ex) return;
+  applySettings(T.exampleSettings(ex));
+  $('size').value = ex.L;
+  newBoard();
+  stopAt = ex.steps;
+  $('runNote').textContent = `Example: Play stops at step ${ex.steps.toLocaleString()}.`;
+}
+
+// ---------- the simulation ----------
+const Q = new URLSearchParams(location.search);
+let sim = null, playing = false, hist = [], histEvery = 1, histTick = 0, stopAt = null;
+
+function readParams() {
+  sim.sw = swRead();
+  sim.dice = $('dice').value === '1';
+  sim.clock = $('clock').value;
+  sim.genTick = $('gentick').value;
+  sim.alpha = +$('alpha').value / 1000;
+  sim.beta = +$('beta').value / 1000;
+  sim.K = +$('klag').value >= 17 ? Infinity : +$('klag').value;
+  sim.w = weights.slice();
+  $('alphaOut').textContent = sim.alpha.toFixed(3);
+  $('betaOut').textContent = sim.beta.toFixed(3);
+  $('kOut').textContent = sim.K === Infinity ? '∞' : sim.K;
+  $('densOut').textContent = (+$('density').value / 100).toFixed(2);
+  $('keepOut').textContent = (+$('keep').value / 100).toFixed(2);
+  $('shareOut').textContent = (+$('share').value / 100).toFixed(2);
+  const id = $('tier').value, t = T.tier(id);
+  $('tierNote').textContent = id === 'Custom' ? 'Custom switches.' : t.adds + (t.from ? ` (Extends ${t.from}.)` : '') + (t.covariant ? ' Covariant under Y → B → R → Y.' : ' Not covariant: it gives a switch to one family.');
+  $('desc').textContent = (sec.id === 'free' ? '' : sec.title + '. ') + T.BASES[$('base').value] + (id === 'Custom' ? ', custom switches' : `, tier ${id} (${t[$('base').value]})`) +
+    (sim.dice ? '. With dice: attacks land with probability w_attacker / max w, cannibalism is rolled, ties are broken at random.' : '. Without dice: the clock is the only randomness; an attack lands only if the attacker outweighs its victim, and a tie means no change.');
+  showControls();
+  showProbs();
+}
+
+function newBoard() {
+  const L = +$('size').value, s = uiSettings();
+  const bad = T.problems(s).filter(p => !p.startsWith('the clock'));
+  $('startNote').innerHTML = bad.length ? `<span class="warn">${bad.join('; ')}.</span>` :
+    s.start === 'random' ? (s.base === 'lv' ? 'Every cell starts as Y, B or R with equal chance.' : 'Each live cell starts as Y, B or R with equal chance. No products at the start.')
+    : 'The engine\'s random start for this seed, recoloured, so it has the same live cells as the random start.';
+  const board = bad.length ? null : T.startBoard(s, L, +$('seed').value);
+  sim = new Ladder({ L, seed: +$('seed').value, base: s.base, density: s.density, sw: swRead(), w: weights, board: board || undefined });
+  $('cv').width = L; $('cv').height = L;
+  $('runNote').textContent = stopAt ? `Example: Play stops at step ${stopAt.toLocaleString()}.` : '';
+  readParams();
+  hist = []; histEvery = 1; histTick = 0;
+  record();
+  draw();
+}
+
+function record() {
+  if (histTick++ % histEvery) return;
+  const c = sim.counts();
+  hist.push([sim.steps, ...c.map(v => v / sim.N)]);
+  if (hist.length > 1500) { hist = hist.filter((_, k) => k % 2 === 0); histEvery *= 2; }
+}
+
+function drawBoard() {
+  const ctx = $('cv').getContext('2d'), L = sim.L, img = ctx.createImageData(L, L), d = img.data, g = sim.g;
+  for (let i = 0; i < L * L; i++) { const c = RGB[g[i]], k = 4 * i; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+}
+
+const chart = $('chart');
+let hoverX = null;
+function drawChart() {
+  const dpr = window.devicePixelRatio || 1, W = chart.clientWidth, H = chart.clientHeight;
+  if (chart.width !== Math.round(W * dpr)) { chart.width = Math.round(W * dpr); chart.height = Math.round(H * dpr); }
+  const ctx = chart.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const padL = 34, padR = 40, padT = 8, padB = 22, pw = W - padL - padR, ph = H - padT - padB;
+  const t0 = hist.length ? hist[0][0] : 0, t1 = hist.length ? Math.max(hist[hist.length - 1][0], t0 + 1) : 1;
+  const X = t => padL + (t - t0) / (t1 - t0) * pw, Yp = v => padT + (1 - v) * ph;
+  ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#666'; ctx.strokeStyle = '#eceef1'; ctx.lineWidth = 1;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) { ctx.beginPath(); ctx.moveTo(padL, Yp(v) + 0.5); ctx.lineTo(padL + pw, Yp(v) + 0.5); ctx.stroke(); ctx.fillText(v.toFixed(2), padL - 4, Yp(v)); }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('step ' + t0, padL, padT + ph + 5);
+  ctx.textAlign = 'right'; ctx.fillText('step ' + t1, padL + pw, padT + ph + 5);
+  if (hist.length < 2) return;
+  const SER = ORDER.filter(s => hist.some(h => h[1 + s] > 0));
+  for (const s of SER) {
+    ctx.strokeStyle = LINE[s]; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.setLineDash(DASH[s] ? [4, 3] : []);
+    ctx.beginPath(); hist.forEach((h, k) => k ? ctx.lineTo(X(h[0]), Yp(h[1 + s])) : ctx.moveTo(X(h[0]), Yp(h[1 + s]))); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  const endY = SER.map(s => ({ s, y: Yp(hist[hist.length - 1][1 + s]) })).sort((a, b) => a.y - b.y);
+  for (let k = 1; k < endY.length; k++) if (endY[k].y - endY[k - 1].y < 12) endY[k].y = endY[k - 1].y + 12;
+  for (let k = endY.length - 1; k >= 0; k--) { const lim = k === endY.length - 1 ? padT + ph + 4 : endY[k + 1].y - 12; if (endY[k].y > lim) endY[k].y = lim; }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (const e of endY) { ctx.fillStyle = LINE[e.s]; ctx.fillRect(padL + pw + 5, e.y - 4, 8, 8); ctx.fillStyle = '#191919'; ctx.fillText(NAMES[e.s], padL + pw + 16, e.y); }
+  if (hoverX !== null && hoverX >= padL && hoverX <= padL + pw) {
+    const t = t0 + (hoverX - padL) / pw * (t1 - t0);
+    let best = 0; for (let k = 1; k < hist.length; k++) if (Math.abs(hist[k][0] - t) < Math.abs(hist[best][0] - t)) best = k;
+    const h = hist[best], x = X(h[0]);
+    ctx.strokeStyle = '#999'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 0.5, padT); ctx.lineTo(x + 0.5, padT + ph); ctx.stroke();
+    for (const s of SER) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, Yp(h[1 + s]), 5, 0, 7); ctx.fill(); ctx.fillStyle = LINE[s]; ctx.beginPath(); ctx.arc(x, Yp(h[1 + s]), 3.5, 0, 7); ctx.fill(); }
+    const tip = $('tip');
+    tip.innerHTML = `<b>step ${h[0]}</b><br>` + SER.map(s => `<span class="swatch" style="background:${LINE[s]}"></span>${NAMES[s]} ${h[1 + s].toFixed(3)}`).join('<br>');
+    tip.style.display = 'block'; tip.style.left = Math.min(x + 10, W - 100) + 'px'; tip.style.top = '6px';
+  } else $('tip').style.display = 'none';
+}
+chart.addEventListener('mousemove', e => { hoverX = e.offsetX; drawChart(); });
+chart.addEventListener('mouseleave', () => { hoverX = null; drawChart(); });
+
+function drawStats() {
+  const c = sim.counts(), F = T.families(sim), lv = sim.base === 'lv';
+  const FAMCOL = [BOARD[1], BOARD[2], BOARD[3]];
+  $('fams').innerHTML = `<tr><td colspan="2"><b>Families</b> (original + product), share of the ${lv ? '' : 'non-empty '}cells</td></tr>` +
+    [0, 1, 2].map(f => `<tr><td><span class="swatch" style="background:${FAMCOL[f]}"></span>${T.FAMILY[f]} family</td><td>${F.share[f].toFixed(4)}</td></tr>`).join('') +
+    (lv ? '' : `<tr><td>non-empty share of the board</td><td>${F.live.toFixed(4)}</td></tr>`) +
+    `<tr><td>products among the ${lv ? '' : 'non-empty '}cells</td><td>${F.product.toFixed(4)}</td></tr>`;
+  $('dens').innerHTML = `<tr><td colspan="2"><b>States</b>, share of the board</td></tr>` +
+    ORDER.filter(s => !(lv && s === 0)).map(s => `<tr><td><span class="swatch" style="background:${BOARD[s]}"></span>${KEYTEXT[s]}</td><td>${(c[s] / sim.N).toFixed(4)}</td></tr>`).join('');
+  $('stSteps').textContent = stopAt ? `${sim.steps} of ${stopAt.toLocaleString()}` : sim.steps;
+  $('stUpd').textContent = sim.steps ? (sim.updates / sim.N).toFixed(4) : '–';
+  $('stAct').textContent = sim.steps ? (sim.changed / sim.N).toFixed(4) : '–';
+  $('stIdle').textContent = sim.steps ? (sim.idle / sim.N).toFixed(4) : '–';
+  $('stPre').textContent = sim.steps && sim.updates ? (sim.pre / sim.updates).toFixed(3) : '–';
+  $('stStale').textContent = sim.steps && sim.updates ? (sim.stale / sim.updates).toFixed(3) : '–';
+  $('stSpread').textContent = sim.genMax - sim.genMin;
+  const gone = [0, 1, 2].filter(f => F.share[f] === 0).map(f => T.FAMILY[f]);
+  const live = sim.N - c[0];
+  $('ext').textContent = live === 0 ? 'Board empty.' : (sim.steps && sim.changed === 0 && sim.alpha >= 1 ? 'Frozen (nothing changed last step). ' : '') + (gone.length ? 'Extinct families: ' + gone.join(', ') + '.' : '');
+}
+
+function draw() { drawBoard(); drawChart(); drawStats(); }
+function advance(n) {
+  for (let k = 0; k < n; k++) {
+    if (stopAt && sim.steps >= stopAt) { if (playing) $('play').click(); break; }
+    sim.step(); record();
+  }
+  draw();
+}
+const spsVal = () => Math.pow(10, +$('sps').value / 100);   // 1 to 1000 steps per second, log scale
+const spsText = () => { const v = spsVal(); return v < 10 ? v.toFixed(1) : String(Math.round(v)); };
+let due = 0, lastT = 0;
+function loop(t) {
+  if (!playing) return;
+  if (lastT) due = Math.min(due + spsVal() * Math.min(t - lastT, 250) / 1000, 200);
+  lastT = t;
+  const n = Math.floor(due);
+  if (n > 0) { due -= n; advance(n); }
+  requestAnimationFrame(loop);
+}
+
+// ---------- events ----------
+$('key').innerHTML = ORDER.map(s => `<span><span class="swatch" style="background:${BOARD[s]}"></span>${KEYTEXT[s]}</span>`).join('');
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; if (playing) { due = 1; lastT = 0; requestAnimationFrame(loop); } };
+$('step').onclick = () => advance(1);
+const fresh = () => { stopAt = null; newBoard(); };
+$('reset').onclick = fresh;
+$('size').onchange = fresh;
+$('section').onchange = () => chooseSection($('section').value);
+$('example').onchange = showExample;
+$('loadEx').onclick = loadExample;
+$('base').onchange = () => { fillTiers($('tier').value); swFromTier(); fresh(); };
+$('tier').onchange = () => { swFromTier(); fresh(); };
+$('knockout').onchange = () => { $('no_conv').checked = $('knockout').checked; $('no_revert').checked = $('knockout').checked; readParams(); drawStats(); };
+document.querySelectorAll('#swBody input, #takeover, #no_conv, #no_revert').forEach(el => el.onchange = () => {
+  if ($('tier').querySelector('option[value="Custom"]')) $('tier').value = 'Custom';
+  $('knockout').checked = $('no_conv').checked && $('no_revert').checked;
+  readParams(); drawStats();
+});
+for (const id of ['dice', 'clock', 'gentick']) $(id).onchange = () => { readParams(); drawStats(); };
+for (const id of ['alpha', 'beta', 'klag']) $(id).oninput = () => { readParams(); drawStats(); };
+$('start').onchange = () => { showControls(); fresh(); };
+for (const id of ['fam', 'emptyDrop']) $(id).onchange = fresh;
+for (const id of ['keep', 'share', 'density']) { $(id).oninput = () => readParams(); $(id).onchange = fresh; }
+$('rotate').onclick = () => {
+  sim.g = T.rotateBoard(sim.g);
+  if (sim._genOn) sim._genOn = false;   // the generational clock restarts its counts from the renamed board
+  setWeights(T.rotateWeights(weights));
+  record(); draw();
+};
+$('sps').oninput = () => { $('spsOut').textContent = spsText(); };
+$('spsOut').textContent = spsText();
+window.addEventListener('resize', drawChart);
+
+// ---------- start, with URL parameters:
+// section, example (index), base=life|lv, tier, dice=0|1, clock=coin|period|generational, tick=coin|period, alpha, beta, K (1-16 or inf),
+// w=wY,wB,wR, start=random|pair|biased, fam=0|1|2, keep, share, empty=1, knockout=1, density, L, seed, sps, steps, play
+const sid = Q.get('section');
+sec = sectionOf(sid && sectionOf(sid) ? sid : 'free');
+$('section').value = sec.id;
+chooseSection(sec.id);
+if (Q.has('example') && sec.examples[+Q.get('example')]) { $('example').value = +Q.get('example'); showExample(); }
+let custom = false;
+if (Q.has('base') && sec.bases.includes(Q.get('base'))) { $('base').value = Q.get('base'); fillTiers($('tier').value); custom = true; }
+if (Q.has('tier')) { fillTiers(Q.get('tier')); custom = true; }
+if (Q.has('dice')) { $('dice').value = Q.get('dice') === '1' ? '1' : '0'; custom = true; }
+if (Q.has('clock')) { $('clock').value = ['period', 'generational'].includes(Q.get('clock')) ? Q.get('clock') : 'coin'; custom = true; }
+if (Q.has('tick')) $('gentick').value = Q.get('tick') === 'period' ? 'period' : 'coin';
+if (Q.has('alpha')) { $('alpha').value = Math.max(1, Math.round(+Q.get('alpha') * 1000)); custom = true; }
+if (Q.has('beta')) $('beta').value = Math.round(Math.min(1, Math.max(0, +Q.get('beta'))) * 1000);
+if (Q.has('K')) $('klag').value = Q.get('K') === 'inf' ? 17 : Math.min(16, Math.max(1, Math.round(+Q.get('K'))));
+if (Q.has('w')) { const w = Q.get('w').split(',').map(Number), s = w[0] + w[1] + w[2]; if (s > 0) setWeights(w.map(v => v / s)); custom = true; }
+if (Q.has('start')) { $('start').value = ['pair', 'biased'].includes(Q.get('start')) ? Q.get('start') : 'random'; custom = true; }
+if (Q.has('fam')) $('fam').value = Q.get('fam');
+if (Q.has('keep')) $('keep').value = Math.round(+Q.get('keep') * 100);
+if (Q.has('share')) $('share').value = Math.round(+Q.get('share') * 100);
+if (Q.has('empty')) $('emptyDrop').checked = Q.get('empty') === '1';
+if (Q.has('knockout')) { $('knockout').checked = Q.get('knockout') === '1'; custom = true; }
+if (Q.has('density')) $('density').value = Math.round(+Q.get('density') * 100);
+if (Q.has('sps')) $('sps').value = Math.round(100 * Math.log10(Math.min(1000, Math.max(1, +Q.get('sps'))))), $('spsOut').textContent = spsText();
+if (Q.has('L')) $('size').value = Q.get('L');
+if (Q.has('seed')) $('seed').value = Q.get('seed');
+if (Q.has('example') && sec.examples[+Q.get('example')]) loadExample();
+else if (custom || Q.has('L') || Q.has('seed') || Q.has('density') || Q.has('fam') || Q.has('keep') || Q.has('share') || Q.has('empty')) { swFromTier(); newBoard(); }
+if (Q.has('steps')) advance(+Q.get('steps'));
+if (Q.has('play')) $('play').click();
+</script>
+</body>
+</html>

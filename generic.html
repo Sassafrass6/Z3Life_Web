@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Generic CA</title>
+<link rel="stylesheet" href="site.css">
+<style>
+  .status { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted); margin-right: 4px; }
+  .status.shown { color: #1b6b3a; border-color: #9fd3b2; background: #eef8f1; }
+  .status.runs { color: #6b4f12; border-color: #e2c98f; background: #fbf5e7; }
+  .status.open { color: #5d6470; background: #f3f4f6; }
+  .warn { color: #a3261f; }
+  #exText { display: block; }
+  .col { display: flex; flex-direction: column; gap: 6px; }
+  .panel fieldset { min-width: 0; }
+  #ltier { width: 100%; min-width: 0; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="index.html">← Home</a>
+  <div class="titles">
+  <h1>Generic CA</h1>
+  <p id="desc"></p>
+  </div>
+</header>
+<main>
+  <div class="board">
+    <div class="toprow">
+      <fieldset>
+        <legend>Clock</legend>
+        <div id="plainClock" class="col">
+        <label class="row">Clock
+          <select id="clock">
+            <option value="coin" selected>Coin</option>
+            <option value="period">Period</option>
+            <option value="generational">Generational</option>
+          </select>
+        </label>
+        <label><span>α <output id="alphaOut"></output></span>
+          <input id="alpha" type="range" min="1" max="1000" value="1000">
+        </label>
+        <small data-clock="coin">Coin: each cell updates with probability α, fresh every step. α = 1: every cell every step (synchronous).</small>
+        <small data-clock="period">Period: each cell adds α to its own phase every step and updates when it passes a whole number (phases drawn once per board). α = 1: every cell every step (synchronous).</small>
+        <div class="gen-only">
+        <label class="row">Ticks
+          <select id="gentick">
+            <option value="coin" selected>Coin</option>
+            <option value="period">Period</option>
+          </select>
+        </label>
+        <label><span>β (premature read) <output id="betaOut"></output></span>
+          <input id="beta" type="range" min="0" max="1000" value="1000">
+        </label>
+        <label><span>K (generation lag) <output id="kOut"></output></span>
+          <input id="klag" type="range" min="1" max="17" value="17">
+        </label>
+        <small>Generational: ticks from a coin or a period clock at rate α, and each cell counts its updates (its generation g) and reads its neighbours at g (8 for Life, 4 for LV and ML). A neighbour that is ahead gives its newest state with probability β, otherwise its state at g. A neighbour that is behind gives its newest state if it is at most K − 1 generations behind; otherwise the cell waits. β = 1, K = ∞: the same as the plain clock. β = 0, K = 1: the synchronous run, only slower. Mobility is off on this clock. Choosing it restarts every cell's count at 0.</small>
+        </div>
+        </div>
+        <!-- the Life tiers (life_tiers.js): each control shows only in the tiers that have it -->
+        <div id="one" class="col tier-only">
+          <label data-one="alpha"><span>α (births and deaths) <output id="oAOut"></output></span>
+            <input id="oA" type="range" min="0.01" max="1" step="0.0005">
+          </label>
+          <label data-one="alphaB"><span>α<sub>B</sub> (pending births) <output id="oBOut"></output></span>
+            <input id="oB" type="range" min="0.01" max="1" step="0.0005">
+          </label>
+          <label data-one="alphaD"><span>α<sub>D</sub> (pending deaths) <output id="oDOut"></output></span>
+            <input id="oD" type="range" min="0.01" max="1" step="0.0005">
+          </label>
+          <label class="row" data-one="timing">Clock
+            <select id="oTiming">
+              <option value="random">Random</option>
+              <option value="periodic">Periodic</option>
+              <option value="fixed-rate">Fixed rate per cell</option>
+              <option value="pattern">Fixed pattern per cell</option>
+            </select>
+          </label>
+          <label class="row" data-one="m">Double skips per 200 steps
+            <select id="oM"><option value="any">not fixed</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+          </label>
+          <label data-one="K"><span>K (lag bound) <output id="oKOut"></output></span>
+            <input id="oK" type="range" min="1" max="17">
+          </label>
+          <label data-one="q"><span>q (reads a neighbour ahead in its current state) <output id="oQOut"></output></span>
+            <input id="oQ" type="range" min="0" max="1" step="0.01">
+          </label>
+          <label class="row" data-one="sigma">Phase spread
+            <select id="oSigma"><option value="none">none (random clock)</option><option value="0">0 cycles</option><option value="0.08">0.08 cycles</option><option value="0.15">0.15 cycles</option><option value="0.3">0.3 cycles</option><option value="0.5">0.5 cycles</option><option value="uniform">uniform</option></select>
+          </label>
+          <label data-one="rB"><span>r<sub>B</sub> (double skips of births) <output id="oRBOut"></output></span>
+            <input id="oRB" type="range" min="0" max="6" step="0.1">
+          </label>
+          <label data-one="rD"><span>r<sub>D</sub> (double skips of deaths) <output id="oRDOut"></output></span>
+            <input id="oRD" type="range" min="0" max="6" step="0.1">
+          </label>
+          <label class="row" data-one="start">Start
+            <select id="oStart"><option value="random">Random board</option><option value="crystal">Crystal</option><option value="vacancy">Crystal, one live cell missing</option><option value="extra">Crystal, one live cell added</option></select>
+          </label>
+          <small id="oNote"></small>
+          <small class="warn" id="oWarn"></small>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Run</legend>
+        <div class="row">
+          <button id="play" class="primary">Play</button>
+          <button id="step">Step</button>
+          <button id="reset">New board</button>
+          <label class="row">seed <input id="seed" type="number" value="1" min="0" style="width:70px"></label>
+        </div>
+        <div class="row">
+          <label class="row">Size <select id="size"><option>64</option><option selected>128</option><option>256</option><option>512</option></select></label>
+        </div>
+        <label><span>Speed <output id="spsOut"></output> steps/s</span>
+          <input id="sps" type="range" min="0" max="300" value="60">
+        </label>
+        <label id="densBox"><span><span id="densLab">Live share at start</span> <output id="densOut"></output></span>
+          <input id="density" type="range" min="0" max="100" value="35">
+        </label>
+        <small id="startNote"></small>
+        <small id="runNote"></small>
+      </fieldset>
+    </div>
+    <canvas id="cv" width="128" height="128"></canvas>
+    <label class="check tier-only"><input id="overlay" type="checkbox" checked> <span id="overlayText">Colour the cells with a pending update</span></label>
+    <div class="key" id="key"></div>
+    <div class="chartbox">
+      <canvas id="chart"></canvas>
+      <div id="tip"></div>
+    </div>
+    <small id="chartNote"></small>
+  </div>
+
+  <div class="panel">
+    <fieldset>
+      <legend>Model</legend>
+      <select id="model">
+        <option value="life" selected>Conway's Life</option>
+        <option value="lv">Lotka–Volterra (rock–paper–scissors)</option>
+        <option value="ml">May–Leonard (rock–paper–scissors)</option>
+      </select>
+      <small id="modelNote"></small>
+      <div class="col life-only">
+        <label>Tier <select id="ltier"></select></label>
+        <small id="tierNote"></small>
+        <div id="exBox" class="col">
+          <div class="row">
+            <select id="example" style="flex:1 1 200px; min-width:0"></select>
+            <button id="loadEx">Load example</button>
+          </div>
+          <small id="exText"></small>
+        </div>
+      </div>
+      <div class="rps-only">
+        <label><span>σ (predation / selection rate) <output id="sigmaOut"></output></span>
+          <input id="sigma" type="range" min="0" max="300" value="100">
+        </label>
+        <label class="ml-only"><span>μ (reproduction rate) <output id="muOut"></output></span>
+          <input id="mu" type="range" min="0" max="300" value="100">
+        </label>
+        <label><span>ε (mobility rate) <output id="epsOut"></output></span>
+          <input id="eps" type="range" min="0" max="600" value="0">
+        </label>
+        <small id="epsNote"></small>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>State</legend>
+      <table class="stats"><tbody id="dens"></tbody></table>
+      <table class="stats"><tbody>
+        <tr><td>steps</td><td id="stSteps"></td></tr>
+        <tr class="rps-only"><td>time (rate units)</td><td id="stTime"></td></tr>
+        <tr><td>updated cells per cell, last step</td><td id="stUpd"></td></tr>
+        <tr><td>changed cells per cell, last step (activity)</td><td id="stAct"></td></tr>
+        <tr class="gen-only"><td>waiting cells per cell, last step (K)</td><td id="stIdle"></td></tr>
+        <tr class="gen-only"><td>premature reads per update, last step (<span id="preSym">β</span>)</td><td id="stPre"></td></tr>
+        <tr class="gen-only"><td>stale reads per update, last step</td><td id="stStale"></td></tr>
+        <tr class="gen-only"><td>generation spread (max − min)</td><td id="stSpread"></td></tr>
+      </tbody></table>
+      <small id="ext"></small>
+    </fieldset>
+  </div>
+</main>
+
+<script src="generic.js"></script>
+<script src="ladder/ladder.js"></script>
+<script src="ladder/life_tiers.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const { Generic } = window.GenericLib;
+const C = window.LifeTiersLib;   // the Life tiers of the Life paper (life_tiers.js, on the ladder engine)
+
+const RPS_COL = ['#ffffff', '#257de0', '#f47230', '#00b894'];
+const MODELS = {
+  life: { names: ['dead', 'live'], keyText: ['dead', 'live'], order: [1], board: ['#ffffff', '#1d2026'], line: ['#9c9c9c', '#1d2026'], dash: [true, false],
+          desc: 'Conway\'s Game of Life, B3/S23: a dead cell with exactly 3 live neighbours is born; a live cell survives with 2 or 3 and dies otherwise. Eight neighbours, wrap-around edges.',
+          dens: 'Live share at start', start: 'Each cell starts alive with this probability.' },
+  lv:   { names: ['empty', 'A', 'B', 'C'], keyText: ['empty', 'A (beats B)', 'B (beats C)', 'C (beats A)'], order: [1, 2, 3, 0], board: RPS_COL, line: ['#9c9c9c', '#257de0', '#f47230', '#00b894'], dash: [true, false, false, false],
+          desc: 'Lotka–Volterra rock–paper–scissors: A beats B, B beats C, C beats A, four neighbours. A selected cell picks a random neighbour; if the neighbour beats it, it becomes the neighbour (X + Y → X + X) at rate σ. Mobility swaps neighbours at rate ε.',
+          dens: 'Empty share at start', start: 'Empty cells stay inert in LV (only mobility moves them). The rest start as A, B or C with equal chance.' },
+  ml:   { names: ['empty', 'A', 'B', 'C'], keyText: ['empty', 'A (beats B)', 'B (beats C)', 'C (beats A)'], order: [1, 2, 3, 0], board: RPS_COL, line: ['#9c9c9c', '#257de0', '#f47230', '#00b894'], dash: [true, false, false, false],
+          desc: 'May–Leonard rock–paper–scissors: A beats B, B beats C, C beats A, four neighbours. The winner empties the loser\'s site (X + Y → X + 0) at rate σ; anyone reproduces into an empty neighbour (X + 0 → X + X) at rate μ. Mobility swaps neighbours at rate ε.',
+          dens: 'Empty share at start', start: 'The rest start as A, B or C with equal chance.' },
+};
+const M = () => MODELS[$('model').value];
+const RGB = () => M().board.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)));
+const rate = id => +$(id).value / 100;                                       // sigma, mu: 0 to 3
+const epsVal = () => +$('eps').value === 0 ? 0 : Math.pow(10, (+$('eps').value - 300) / 100);   // 0, then 0.001 to 1000
+const fmt = v => v === 0 ? '0' : v < 0.01 ? v.toExponential(1) : (+v.toPrecision(3)).toString();
+const STATUS = { shown: 'Checked in this engine', runs: 'From the GPU runs only', open: 'Open' };
+
+// ---------- Life tiers: Free play uses this page's clocks; C0-C5 use life_tiers.js, with their settings in oneS ----------
+$('ltier').innerHTML = '<option value="free">Free play: this page\'s clocks</option>' + C.TIERS.map(t => `<option value="${t.id}">${t.id} · ${t.name}</option>`).join('');
+const tierMode = () => $('model').value === 'life' && $('ltier').value !== 'free';
+let oneS = C.settings('C1'), stopAt = null;
+
+// ---------- URL parameters: model=life|lv|ml, clock=coin|period|generational, tick=coin|period, alpha, beta, K, sigma, mu, eps, L, seed, density, sps, steps, play
+// Life tiers: tier=C0..C5 (sets model=life), example (index), a (both rates), aB, aD, timing, m, K, q, phases (0-1 or uniform), rB, rD, start=random|crystal|vacancy|extra
+const Q = new URLSearchParams(location.search);
+if (Q.has('model') && MODELS[Q.get('model')]) $('model').value = Q.get('model');
+if (Q.has('tier') && C.tier(Q.get('tier'))) { $('model').value = 'life'; $('ltier').value = Q.get('tier'); }
+if (Q.has('clock')) $('clock').value = ['period', 'generational'].includes(Q.get('clock')) ? Q.get('clock') : 'coin';
+if (Q.has('tick')) $('gentick').value = Q.get('tick') === 'period' ? 'period' : 'coin';
+if (Q.has('alpha')) $('alpha').value = Math.max(1, Math.round(+Q.get('alpha') * 1000));
+if (Q.has('beta')) $('beta').value = Math.round(Math.min(1, Math.max(0, +Q.get('beta'))) * 1000);
+if (Q.has('K')) $('klag').value = Q.get('K') === 'inf' ? 17 : Math.min(16, Math.max(1, Math.round(+Q.get('K'))));
+if (Q.has('sigma')) $('sigma').value = Math.round(+Q.get('sigma') * 100);
+if (Q.has('mu')) $('mu').value = Math.round(+Q.get('mu') * 100);
+if (Q.has('eps')) $('eps').value = +Q.get('eps') > 0 ? Math.round(300 + 100 * Math.log10(+Q.get('eps'))) : 0;
+if (Q.has('sps')) $('sps').value = Math.round(100 * Math.log10(Math.min(1000, Math.max(1, +Q.get('sps')))));
+if (Q.has('L')) $('size').value = Q.get('L');
+if (Q.has('seed')) $('seed').value = Q.get('seed');
+if (Q.has('density')) $('density').value = Math.round(+Q.get('density') * 100);
+
+let sim = null, playing = false, hist = [], histEvery = 1, histTick = 0, rgb = null;
+
+// which controls show: the model's, and for Life either this page's clocks or the tier's own controls
+function showMode() {
+  const m = $('model').value, tm = tierMode();
+  document.querySelectorAll('.rps-only').forEach(e => e.hidden = m === 'life');
+  document.querySelectorAll('.ml-only').forEach(e => e.hidden = m !== 'ml');
+  document.querySelectorAll('.life-only').forEach(e => e.hidden = m !== 'life');
+  document.querySelectorAll('.tier-only').forEach(e => e.hidden = !tm);
+  $('plainClock').hidden = tm;
+  $('exBox').hidden = !tm;
+  $('densBox').hidden = tm && oneS.start !== 'random';
+  const gen = tm ? sim.generational : $('clock').value === 'generational';
+  document.querySelectorAll('.gen-only').forEach(e => e.hidden = !gen);
+  document.querySelectorAll('[data-clock]').forEach(e => e.hidden = e.dataset.clock !== $('clock').value);
+  $('preSym').textContent = tm ? 'q' : 'β';
+}
+
+function readParams() {
+  $('densOut').textContent = (+$('density').value / 100).toFixed(2);
+  if (tierMode()) { readOne(); return; }
+  sim.clock = $('clock').value; sim.genTick = $('gentick').value;
+  sim.alpha = +$('alpha').value / 1000;
+  sim.beta = +$('beta').value / 1000;
+  sim.K = +$('klag').value >= 17 ? Infinity : +$('klag').value;
+  sim.sigma = rate('sigma'); sim.mu = rate('mu'); sim.eps = epsVal();
+  $('alphaOut').textContent = sim.alpha.toFixed(3);
+  $('betaOut').textContent = sim.beta.toFixed(3);
+  $('kOut').textContent = sim.K === Infinity ? '∞' : sim.K;
+  $('sigmaOut').textContent = fmt(sim.sigma); $('muOut').textContent = fmt(sim.mu); $('epsOut').textContent = fmt(sim.eps);
+  const gen = sim.clock === 'generational', m = $('model').value;
+  showMode();
+  $('eps').disabled = gen;
+  $('epsNote').textContent = gen ? 'Mobility is off on the generational clock (a swap would mix two cells\' generations).'
+    : 'Rates are relative: each step every reaction and swap fires with probability (rate / Λ), Λ = σ' + (m === 'ml' ? ' + μ' : '') + ' + 2ε, and time advances by α / Λ.';
+  $('tierNote').textContent = 'Free play: the Clock panel\'s coin, period and generational clocks, at one rate α. The tiers C0–C5 build up the update scheme in the order of the Life paper, each with examples.';
+  $('desc').textContent = M().desc;
+}
+
+// ---------- the Life tiers ----------
+const num = v => String(+(+v).toFixed(4));
+const drift = () => $('ltier').value === 'C3a';               // this tier counts changed cells, because K and q delay pending updates
+const exact = () => !(sim.s.q < 1);                           // pending updates are defined for reads of the current state only
+function readOne() {   // controls and texts from the settings that are running
+  const s = sim.s, t = C.tier($('ltier').value);
+  for (const [id, v] of [['oA', s.aB], ['oB', s.aB], ['oD', s.aD], ['oQ', s.q], ['oRB', s.rB], ['oRD', s.rD]]) { $(id).value = v; $(id + 'Out').textContent = num(v); }
+  $('oK').value = s.K === Infinity ? 17 : s.K; $('oKOut').textContent = s.K === Infinity ? '∞' : s.K;
+  $('oTiming').value = s.timing === 'channel' ? 'random' : s.timing;
+  $('oM').value = s.m === null ? 'any' : s.m; $('oSigma').value = s.sigma === null ? 'none' : s.sigma; $('oStart').value = s.start;
+  const n = [];
+  if (!t.controls.length) n.push('Every cell updates at every step.');
+  if (t.controls.includes('timing')) n.push({ random: 'Random: a fresh draw at every step; r = 1.', periodic: 'Periodic: each cell adds α to its own phase and updates when it passes a whole number, so its skips are evenly spaced.',
+    'fixed-rate': 'Fixed rate: a periodic clock in which each cell keeps its own rate, between 2α − 1 and 1.',
+    pattern: 'Fixed pattern: each cell repeats its own 200-step list of skips. α moves in steps of 0.005.' + (s.m === null ? '' : ` Here r = ${(s.m / 200 / (1 - s.aB) ** 2).toFixed(2)}.`) }[s.timing]);
+  if (t.id === 'C3a') n.push('K: a cell waits while any cell of its 5 × 5 block is more than K − 1 updates behind. q = 0: a neighbour that is ahead is read as it was at the reader\'s own update count. A phase spread uses the periodic clock with q = 0.');
+  if (t.id === 'C4') n.push('r = 1: skips are independent. r = 0: never two in a row. The mean rates do not change with r.');
+  if (t.controls.includes('start')) n.push('Changing the start makes a new board.');
+  $('oNote').textContent = n.join(' ');
+  $('tierNote').textContent = t.adds + (t.from ? ` (Extends ${t.from}.)` : '') + ` Life paper, Sec. ${t.section}.`;
+  $('desc').textContent = `Conway's Life, tier ${t.id}: ${t.name}. The birth and survival rule never changes, only how updates are carried out.`;
+  $('overlay').disabled = !exact();
+  $('overlayText').textContent = exact() ? 'Colour the cells with a pending update' : 'Pending updates are not shown for q below 1, because cells then read past states';
+  showMode();
+  const has = t.controls;
+  document.querySelectorAll('[data-one]').forEach(e => { e.hidden = !has.includes(e.dataset.one); });
+  document.querySelector('[data-one="m"]').hidden = !has.includes('m') || s.timing !== 'pattern';
+}
+function setOne(change) {   // a control moved: change the running board, or say why not and move the control back
+  let bad = '';
+  try { sim.configure(change); oneS = Object.assign({}, sim.s); } catch (e) { bad = e.message; }
+  readOne(); draw();
+  $('oWarn').textContent = bad ? 'Not possible: ' + bad + '.' : '';
+}
+const examples = () => tierMode() ? C.tier($('ltier').value).examples : [];
+function fillExamples() {
+  $('example').innerHTML = examples().map((e, k) => `<option value="${k}">${e.name}</option>`).join('');
+  showExample();
+}
+function showExample() {
+  const ex = examples()[+$('example').value];
+  if (!ex) { $('exText').innerHTML = ''; return; }
+  const bad = C.problems(C.exampleSettings(ex));
+  $('loadEx').disabled = bad.length > 0;
+  $('exText').innerHTML = `<span class="status ${ex.status}">${STATUS[ex.status]}</span>` + (ex.expect || 'No result yet.') +
+    ` <i>L = ${ex.L}, ${ex.steps.toLocaleString()} steps.</i>` + (bad.length ? ` <span class="warn">Cannot run here: ${bad.join('; ')}.</span>` : '');
+}
+function loadExample() {   // these runs are long, so the speed is set to finish in about 20 s if the computer keeps up
+  const ex = examples()[+$('example').value];
+  if (!ex) return;
+  oneS = C.exampleSettings(ex);
+  $('density').value = Math.round(oneS.density * 100);
+  $('sps').value = Math.min(300, Math.max(60, Math.round(100 * Math.log10(ex.steps / 20)))); $('spsOut').textContent = spsText();
+  $('size').value = ex.L;
+  stopAt = ex.steps;
+  newBoard();
+}
+
+function newBoard() {
+  const L = +$('size').value, m = $('model').value, d = +$('density').value / 100, tm = tierMode();
+  if (tm) {
+    oneS = Object.assign({}, oneS, { density: d });
+    sim = new C.LifeTiers(Object.assign({ L, seed: +$('seed').value }, oneS));
+  } else sim = new Generic({ model: m, L, seed: +$('seed').value, density: d, empty: d });
+  $('cv').width = L; $('cv').height = L;
+  $('densLab').textContent = M().dens;
+  $('startNote').textContent = tm && oneS.start !== 'random' ? 'A crystal: live rows alternate with dead rows.' : M().start;
+  $('runNote').textContent = stopAt ? `Example: Play stops at step ${stopAt.toLocaleString()}.` : '';
+  $('oWarn').textContent = '';
+  $('modelNote').textContent = m === 'life' ? 'Black cells are alive.' : 'Colours: A blue, B orange, C green; white is empty.';
+  rgb = RGB();
+  readParams();
+  drawKey();
+  hist = []; histEvery = 1; histTick = 0;
+  if (!tm) record();
+  draw();
+}
+
+function record() {
+  if (histTick++ % histEvery) return;
+  // a tier step counts the updates that were pending on the board before it
+  if (tierMode()) hist.push([sim.steps - 1, sim.changed / sim.N, (sim.pendB ?? 0) / sim.N, (sim.pendD ?? 0) / sim.N]);
+  else hist.push([sim.steps, ...sim.counts().map(v => v / sim.N)]);
+  if (hist.length > 1500) { hist = hist.filter((_, k) => k % 2 === 0); histEvery *= 2; }
+}
+
+// what the chart shows: shares on a linear axis, or for the Life tiers activity on a log axis with zero on the bottom line
+const LOG0 = -5;
+const ONE = { names: ['changed', 'births', 'deaths'], line: ['#1d2026', '#257de0', '#f47230'], dash: [false, false, false],
+              rgb: ['#ffffff', '#1d2026', '#257de0', '#f47230'].map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))) };
+const view = () => tierMode()
+  ? { series: drift() ? [0] : [1, 2], names: ONE.names, line: ONE.line, dash: ONE.dash, y: v => v > 0 ? Math.max(0, 1 - Math.log10(v) / LOG0) : 0,
+      ticks: [0, -1, -2, -3, -4, -5].map(e => [1 - e / LOG0, e > -4 ? String(10 ** e) : e === -4 ? '10⁻⁴' : '10⁻⁵']), fmt: v => v === 0 ? '0' : v.toPrecision(2) }
+  : { series: M().order, names: M().names, line: M().line, dash: M().dash, y: v => v, ticks: [0, 0.25, 0.5, 0.75, 1].map(v => [v, v.toFixed(2)]), fmt: v => v.toFixed(3) };
+function drawKey() {
+  const tm = tierMode();
+  const items = tm ? [['#1d2026', 'live'], ['#ffffff', 'dead'], ...($('overlay').checked && exact() ? [['#257de0', 'dead, birth pending'], ['#f47230', 'live, death pending']] : [])]
+    : M().order.map(s => [M().board[s], M().keyText[s]]);
+  $('key').innerHTML = items.map(([c, t]) => `<span><span class="swatch" style="background:${c}"></span>${t}</span>`).join('');
+  $('chartNote').textContent = tm ? (drift() ? 'Cells changed per cell and step' : 'Pending births and pending deaths per cell') + ', on a log scale. Zero sits on the bottom line. Hover for values.'
+    : 'Share of the board against step.' + ($('model').value === 'life' ? '' : ' Empty is dashed.') + ' Hover for values.';
+}
+
+function drawBoard() {
+  const ctx = $('cv').getContext('2d'), L = sim.L, img = ctx.createImageData(L, L), d = img.data, g = sim.g, tm = tierMode();
+  const P = tm && $('overlay').checked && exact() ? sim.pending() : null;
+  if (tm) for (let i = 0; i < L * L; i++) { const c = ONE.rgb[P && P[i] ? 1 + P[i] : g[i]], k = 4 * i; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255; }
+  else for (let i = 0; i < L * L; i++) { const c = rgb[g[i]], k = 4 * i; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+}
+
+const chart = $('chart');
+let hoverX = null;
+function drawChart() {
+  const dpr = window.devicePixelRatio || 1, W = chart.clientWidth, H = chart.clientHeight;
+  if (chart.width !== Math.round(W * dpr)) { chart.width = Math.round(W * dpr); chart.height = Math.round(H * dpr); }
+  const ctx = chart.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const padL = 34, padR = tierMode() ? 64 : 52, padT = 8, padB = 22, pw = W - padL - padR, ph = H - padT - padB;
+  const V = view(), SER = V.series;
+  const t0 = hist.length ? hist[0][0] : 0, t1 = hist.length ? Math.max(hist[hist.length - 1][0], t0 + 1) : 1;
+  const X = t => padL + (t - t0) / (t1 - t0) * pw, Yu = u => padT + (1 - u) * ph, Yp = v => Yu(V.y(v));
+  ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#000'; ctx.strokeStyle = '#0a143322'; ctx.lineWidth = 1;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const [u, text] of V.ticks) { ctx.beginPath(); ctx.moveTo(padL, Yu(u) + 0.5); ctx.lineTo(padL + pw, Yu(u) + 0.5); ctx.stroke(); ctx.fillText(text, padL - 4, Yu(u)); }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('step ' + t0, padL, padT + ph + 5);
+  ctx.textAlign = 'right'; ctx.fillText('step ' + t1, padL + pw, padT + ph + 5);
+  if (hist.length < 2) return;
+  for (const s of SER) {
+    ctx.strokeStyle = V.line[s]; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.setLineDash(V.dash[s] ? [4, 3] : []);
+    ctx.beginPath(); hist.forEach((h, k) => k ? ctx.lineTo(X(h[0]), Yp(h[1 + s])) : ctx.moveTo(X(h[0]), Yp(h[1 + s]))); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  const endY = SER.map(s => ({ s, y: Yp(hist[hist.length - 1][1 + s]) })).sort((a, b) => a.y - b.y);
+  for (let k = 1; k < endY.length; k++) if (endY[k].y - endY[k - 1].y < 12) endY[k].y = endY[k - 1].y + 12;
+  for (let k = endY.length - 1; k >= 0; k--) { const lim = k === endY.length - 1 ? padT + ph + 4 : endY[k + 1].y - 12; if (endY[k].y > lim) endY[k].y = lim; }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (const e of endY) { ctx.fillStyle = V.line[e.s]; ctx.fillRect(padL + pw + 5, e.y - 4, 8, 8); ctx.fillStyle = '#191919'; ctx.fillText(V.names[e.s], padL + pw + 16, e.y); }
+  if (hoverX !== null && hoverX >= padL && hoverX <= padL + pw) {
+    const t = t0 + (hoverX - padL) / pw * (t1 - t0);
+    let best = 0; for (let k = 1; k < hist.length; k++) if (Math.abs(hist[k][0] - t) < Math.abs(hist[best][0] - t)) best = k;
+    const h = hist[best], x = X(h[0]);
+    ctx.strokeStyle = '#999'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 0.5, padT); ctx.lineTo(x + 0.5, padT + ph); ctx.stroke();
+    for (const s of SER) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, Yp(h[1 + s]), 5, 0, 7); ctx.fill(); ctx.fillStyle = V.line[s]; ctx.beginPath(); ctx.arc(x, Yp(h[1 + s]), 3.5, 0, 7); ctx.fill(); }
+    const tip = $('tip');
+    tip.innerHTML = `<b>step ${h[0]}</b><br>` + SER.map(s => `<span class="swatch" style="background:${V.line[s]}"></span>${V.names[s]} ${V.fmt(h[1 + s])}`).join('<br>');
+    tip.style.display = 'block'; tip.style.left = Math.min(x + 10, W - 100) + 'px'; tip.style.top = '6px';
+  } else $('tip').style.display = 'none';
+}
+chart.addEventListener('mousemove', e => { hoverX = e.offsetX; drawChart(); });
+chart.addEventListener('mouseleave', () => { hoverX = null; drawChart(); });
+
+function drawStats() {
+  const c = sim.counts(), m = M(), tm = tierMode(), row = (col, t, v) => `<tr><td>${col ? `<span class="swatch" style="background:${col}"></span>` : ''}${t}</td><td>${v}</td></tr>`;
+  let ext = '';
+  if (tm) {
+    const N = sim.N, live = c[1];
+    let b = 0, d = 0;
+    if (exact()) for (const v of sim.pending()) { if (v === 1) b++; else if (v === 2) d++; }
+    $('dens').innerHTML = row('#1d2026', 'live cells per cell', (live / N).toFixed(4)) + (exact()
+      ? row('#257de0', 'pending births per cell', (b / N).toFixed(4)) + row('#f47230', 'pending deaths per cell', (d / N).toFixed(4)) + row('', 'pending updates per cell (activity A)', ((b + d) / N).toFixed(4)) : '');
+    ext = live === 0 ? 'Board empty.' : exact() && b + d === 0 ? 'Frozen: nothing is pending, so this board can never change again.' : '';
+  } else {
+    $('dens').innerHTML = [...m.order, ...(m.order.includes(0) ? [] : [0])].map(s => row(m.board[s], m.keyText[s], (c[s] / sim.N).toFixed(4))).join('');
+    if ($('model').value === 'life') ext = c[1] === 0 ? 'Board empty.' : sim.steps && sim.changed === 0 && sim.alpha >= 1 && sim.clock !== 'generational' ? 'Frozen (nothing changed last step).' : '';
+    else { const gone = [1, 2, 3].filter(s => c[s] === 0).map(s => m.names[s]); ext = gone.length ? 'Extinct: ' + gone.join(', ') + '.' : ''; }
+    if ($('model').value === 'life' && sim.clock === 'coin' && sim.steps) ext += ' On the coin clock only cells whose outcome differs draw a coin, so updated cells are not counted.';
+  }
+  $('stSteps').textContent = stopAt ? `${sim.steps} of ${stopAt.toLocaleString()}` : sim.steps;
+  $('stTime').textContent = tm ? '' : sim.time.toFixed(2);
+  $('stUpd').textContent = sim.steps && sim.updates != null ? (sim.updates / sim.N).toFixed(4) : '–';
+  $('stAct').textContent = sim.steps ? (sim.changed / sim.N).toFixed(4) : '–';
+  $('stIdle').textContent = sim.steps ? (sim.idle / sim.N).toFixed(4) : '–';
+  $('stPre').textContent = sim.steps && sim.updates ? (sim.pre / sim.updates).toFixed(3) : '–';
+  $('stStale').textContent = sim.steps && sim.updates ? (sim.stale / sim.updates).toFixed(3) : '–';
+  $('stSpread').textContent = sim.genMax - sim.genMin;
+  $('ext').textContent = ext;
+}
+
+function draw() { drawBoard(); drawChart(); drawStats(); }
+function advance(n) {
+  const t0 = performance.now();
+  for (let k = 0; k < n; k++) {
+    if (playing && performance.now() - t0 > 40) break;   // large boards at high speed: keep the page responsive
+    if (stopAt && sim.steps >= stopAt) { if (playing) $('play').click(); break; }
+    sim.step(); record();
+  }
+  draw();
+}
+const spsVal = () => Math.pow(10, +$('sps').value / 100);   // 1 to 1000 steps per second, log scale
+const spsText = () => { const v = spsVal(); return v < 10 ? v.toFixed(1) : String(Math.round(v)); };
+let due = 0, lastT = 0;
+function loop(t) {
+  if (!playing) return;
+  if (lastT) due = Math.min(due + spsVal() * Math.min(t - lastT, 250) / 1000, 200);
+  lastT = t;
+  const n = Math.floor(due);
+  if (n > 0) { due -= n; advance(n); }
+  requestAnimationFrame(loop);
+}
+
+const defaultDensity = () => $('model').value === 'life' ? (tierMode() ? Math.round(C.BASE.density * 100) : 35) : $('model').value === 'ml' ? 25 : 0;
+const fresh = () => { stopAt = null; newBoard(); };
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; if (playing) { due = 1; lastT = 0; requestAnimationFrame(loop); } };
+$('step').onclick = () => advance(1);
+$('reset').onclick = fresh;
+$('size').onchange = fresh;
+$('model').onchange = () => { $('density').value = defaultDensity(); fillExamples(); fresh(); };
+$('ltier').onchange = () => { if (tierMode()) oneS = C.settings($('ltier').value); $('density').value = defaultDensity(); fillExamples(); fresh(); };
+$('example').onchange = showExample;
+$('loadEx').onclick = loadExample;
+for (const id of ['clock', 'gentick']) $(id).onchange = () => { readParams(); drawStats(); };
+for (const id of ['alpha', 'beta', 'klag', 'sigma', 'mu', 'eps', 'density']) $(id).oninput = () => { readParams(); drawStats(); };
+$('oA').oninput = () => { const a = sim.s.timing === 'pattern' ? Math.round($('oA').value * 200) / 200 : +$('oA').value; setOne({ aB: a, aD: a }); };
+$('oB').oninput = () => setOne({ aB: +$('oB').value });
+$('oD').oninput = () => setOne({ aD: +$('oD').value });
+$('oK').oninput = () => setOne({ K: +$('oK').value >= 17 ? Infinity : +$('oK').value });
+$('oQ').oninput = () => { const q = +$('oQ').value; setOne(q > 0 && sim.s.sigma !== null ? { q, sigma: null, timing: 'random' } : { q }); };
+$('oSigma').onchange = () => { const v = $('oSigma').value; setOne(v === 'none' ? { sigma: null, timing: 'random' } : { sigma: v === 'uniform' ? v : +v, timing: 'periodic', q: 0 }); };
+$('oTiming').onchange = () => {
+  const timing = $('oTiming').value, a = timing === 'pattern' ? Math.round(sim.s.aB * 200) / 200 : sim.s.aB;
+  setOne({ timing, aB: a, aD: a, m: null });
+};
+$('oM').onchange = () => setOne({ m: $('oM').value === 'any' ? null : +$('oM').value });
+$('oRB').oninput = () => setOne({ rB: +$('oRB').value });
+$('oRD').oninput = () => setOne({ rD: +$('oRD').value });
+$('oStart').onchange = () => { oneS = Object.assign({}, oneS, { start: $('oStart').value }); fresh(); };
+$('overlay').onchange = () => { drawKey(); drawBoard(); };
+$('sps').oninput = () => { $('spsOut').textContent = spsText(); };
+$('spsOut').textContent = spsText();
+window.addEventListener('resize', drawChart);
+
+// ---------- start ----------
+if (!Q.has('density')) $('density').value = defaultDensity();
+let bad = [];
+if (tierMode()) {
+  const t = C.tier($('ltier').value), u = {};
+  if (Q.has('a')) u.aB = u.aD = +Q.get('a');
+  for (const k of ['aB', 'aD', 'q', 'rB', 'rD', 'm']) if (Q.has(k)) u[k] = +Q.get(k);
+  if (Q.has('K')) u.K = Q.get('K') === 'inf' ? Infinity : +Q.get('K');
+  for (const k of ['timing', 'start']) if (Q.has(k)) u[k] = Q.get(k);
+  if (Q.has('phases')) { u.sigma = Q.get('phases') === 'uniform' ? 'uniform' : +Q.get('phases'); u.timing = 'periodic'; u.q = 0; }
+  oneS = C.settings(t.id, u);
+  bad = C.problems(oneS);
+  if (bad.length) oneS = C.settings(t.id);
+}
+fillExamples();
+if (tierMode() && Q.has('example') && examples()[+Q.get('example')]) {
+  $('example').value = +Q.get('example'); showExample(); loadExample();
+  if (Q.has('L')) { $('size').value = Q.get('L'); newBoard(); }
+} else newBoard();
+if (bad.length) $('oWarn').textContent = 'The link asks for settings that do not fit together: ' + bad.join('; ') + '. Using the defaults of the tier.';
+if (Q.has('steps')) advance(+Q.get('steps'));
+if (Q.has('play')) $('play').click();
+</script>
+</body>
+</html>
