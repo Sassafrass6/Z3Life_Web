@@ -17,6 +17,8 @@
 //                 its newest state if it is at most K - 1 generations behind, otherwise the cell waits.
 //                 Life reads its 8 neighbours, lv/ml their 4.  Mobility is off on this clock (a swap would mix
 //                 two cells' generations), so Lambda = sigma (+ mu).
+// Life has two rates: a dead cell's clock runs at aB and a live cell's at aD, on every clock. On the coin clock
+// that is: a birth happens with probability aB, a death with aD. aB = aD = alpha is the one-rate clock.
 // Every step reads the board as it stood at the start of the step.
 
 (function () {
@@ -45,13 +47,15 @@ function makeRng(seed) {   // sfc32, floats in [0, 1)
 
 class Generic {
   // opts: model, L (even), seed, density (life), empty (lv, ml), sigma, mu, eps,
-  //       clock ('coin'|'period'|'generational'), genTick ('coin'|'period'), alpha, beta, K
+  //       clock ('coin'|'period'|'generational'), genTick ('coin'|'period'), alpha, beta, K,
+//       aB, aD (life only: the clock rate of a dead / a live cell; both default to alpha)
   constructor(o = {}) {
     this.model = o.model || 'life';
     this.L = o.L || 128; this.N = this.L * this.L;
     if (this.L % 2) throw new Error('L must be even');
     this.clock = o.clock || 'coin'; this.genTick = o.genTick || 'coin';
     this.alpha = o.alpha ?? 1; this.beta = o.beta ?? 1; this.K = o.K ?? Infinity;
+    this.aB = o.aB ?? this.alpha; this.aD = o.aD ?? this.alpha;
     this.sigma = o.sigma ?? 1; this.mu = o.mu ?? 1; this.eps = o.eps ?? 0;
     const seed = o.seed ?? 1;
     this.rand = makeRng(seed);
@@ -87,14 +91,14 @@ class Generic {
     for (let i = 0; i < this.N; i++) this.hist[i * HR] = this.g[i];
     this._genOn = true;
   }
-  // does cell i tick this step?
-  _tick(i, periodic) {
+  // does cell i tick this step? a is its clock rate (alpha, or for life aB / aD)
+  _tick(i, periodic, a = this.alpha) {
     if (periodic) {
-      let ph = this.phase[i] + this.alpha;
+      let ph = this.phase[i] + a;
       const sel = ph >= 1; if (sel) ph -= 1;
       this.phase[i] = ph; return sel;
     }
-    return this.alpha >= 1 || this.rand() < this.alpha;
+    return a >= 1 || this.rand() < a;
   }
   // generational read of neighbour j by a cell at generation gc; sets this._blk, counts into this._c
   _read(j, gc) {
@@ -131,17 +135,18 @@ class Generic {
       const ym = ((y - 1 + L) % L) * L, y0 = y * L, yp = ((y + 1) % L) * L;
       for (let x = 0; x < L; x++) {
         const xm = (x - 1 + L) % L, xp = (x + 1) % L, i = y0 + x, s = g[i];
+        const a = s ? this.aD : this.aB;   // a dead cell's clock runs at aB, a live cell's at aD
         let q = s;
         if (!gen) {
           const n = g[ym + xm] + g[ym + x] + g[ym + xp] + g[y0 + xm] + g[y0 + xp] + g[yp + xm] + g[yp + x] + g[yp + xp];
           const want = s ? (n === 2 || n === 3 ? 1 : 0) : (n === 3 ? 1 : 0);
           // coin: only a cell whose outcome differs needs its coin; period: every phase advances
-          if (periodic) { if (this._tick(i, true)) { updates++; q = want; } }
-          else if (want !== s && this._tick(i, false)) q = want;
+          if (periodic) { if (this._tick(i, true, a)) { updates++; q = want; } }
+          else if (want !== s && this._tick(i, false, a)) q = want;
         } else {
           const gc = this.gen[i];
           this.gen2[i] = gc;
-          if (!this._tick(i, periodic)) { nx[i] = s; continue; }
+          if (!this._tick(i, periodic, a)) { nx[i] = s; continue; }
           this._blk = false;
           const n = this._read(ym + xm, gc) + this._read(ym + x, gc) + this._read(ym + xp, gc) + this._read(y0 + xm, gc) +
                     this._read(y0 + xp, gc) + this._read(yp + xm, gc) + this._read(yp + x, gc) + this._read(yp + xp, gc);
@@ -158,7 +163,7 @@ class Generic {
     this.events.react += births; this.events.swap += deaths;
     // coin: only cells whose outcome differs draw a coin, so the number of updated cells is not defined
     this.updates = gen || periodic ? updates : null; this.changed = births + deaths;
-    this.time += 1; this.sweeps += this.alpha;
+    this.time += 1; this.sweeps += (this.aB + this.aD) / 2;
   }
 
   _rps(gen) {

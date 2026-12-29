@@ -61,3 +61,27 @@ fieldset small, .chartbox, details#ruleText, details#ruleText small { color: #00
 main > .board > small, .right > small { color: #dce6f6; }
 details#ruleText { background: #ffffffd0; border-radius: 6px; padding: 6px 10px; box-shadow: 0 2px 10px #0a143326; }
 legend { float: left; padding: 0; margin: 0 0 2px; color: #000; }
+
+/* midnight panels with white text: every panel, box and control is the midnight blue of the header, all text white */
+:root { --line: #ffffff33; --muted: #ffffff; --ink: #ffffff; }
+body { color: #fff; }
+fieldset, .chartbox, details#ruleText { background: #16306a; border: 1px solid #ffffff2e; box-shadow: 0 2px 12px #0a143366; color: #fff; }
+fieldset small, .chartbox, details#ruleText, details#ruleText small, legend, small, .key, header p, header .home,
+main > .board > small, .right > small { color: #fff; }
+button, select, input[type=number], input[type=text] { background: #ffffff14; color: #fff; border: 1px solid #ffffff4d; }
+button:hover { background: #ffffff26; }
+button:disabled, select:disabled, input:disabled { opacity: 0.45; }
+select option, select optgroup { background: #16306a; color: #fff; }
+button.primary { background: #3f78c0; border-color: #3f78c0; color: #fff; }
+button.primary:hover { background: #4d88d2; }
+input[type=range], input[type=checkbox], input[type=radio] { accent-color: #8fb8ff; }
+table.stats td { border-bottom-color: #ffffff1f; }
+#tip { background: #0a1433; color: #fff; border-color: #ffffff4d; box-shadow: 0 2px 8px #0006; }
+.swatch, .key .swatch { border-color: #ffffff99; }
+a { color: #bcd4ff; }
+
+/* a black layer at 50% over every midnight panel (the cards on the home page too) */
+fieldset, .chartbox, details#ruleText { background: linear-gradient(#00000080, #00000080), #16306a; }
+select option, select optgroup { background: #0b1835; }
+/* no description under the page title */
+header .titles p { display: none; }

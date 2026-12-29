@@ -11,18 +11,18 @@
   html { background: linear-gradient(180deg, #0a1433 0%, #16306a 45%, #3f78c0 100%) fixed; }
   #sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
   main { position: relative; z-index: 1; }
-  body { margin: 0; font: 15px/1.4 system-ui, -apple-system, Segoe UI, sans-serif; color: #000; background: transparent;
+  body { margin: 0; font: 15px/1.4 system-ui, -apple-system, Segoe UI, sans-serif; color: #fff; background: transparent;
          display: flex; align-items: center; justify-content: center; }
   main { display: flex; flex-direction: column; gap: 22px; padding: 24px; width: min(620px, 100%); }
   a.card { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 26px 30px;
-           background: #ffffffd0; border: 1px solid #ffffff; border-radius: 14px; color: inherit; text-decoration: none; box-shadow: 0 6px 26px #0a14334d;
+           background: linear-gradient(#00000080, #00000080), #16306a; border: 1px solid #ffffff2e; border-radius: 14px; color: inherit; text-decoration: none; box-shadow: 0 6px 26px #0a14334d;
            transition: border-color .15s, box-shadow .15s, transform .15s; }
-  a.card:hover { border-color: #fff; box-shadow: 0 10px 34px #0a143380, 0 0 0 3px #ffffff40; transform: translateY(-1px); }
+  a.card:hover { border-color: #ffffff99; box-shadow: 0 10px 34px #0a143380, 0 0 0 3px #ffffff40; transform: translateY(-1px); }
   a.card:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   .name { font-size: 30px; font-weight: 650; letter-spacing: -0.01em; }
-  .sub { margin-top: 6px; color: #000; font-size: 14px; }
+  .sub { margin-top: 6px; color: #fff; font-size: 14px; }
   a.card canvas { width: 160px; height: 160px; flex: none; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
-  .archive { font-size: 13px; color: #dce6f6; text-align: center; }
+  .archive { font-size: 13px; color: #fff; text-align: center; }
   .archive a { color: inherit; }
   @media (max-width: 480px) { a.card { flex-direction: column-reverse; align-items: flex-start; } }
 </style>

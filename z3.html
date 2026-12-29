@@ -11,7 +11,7 @@
   .status.open { color: #5d6470; background: #f3f4f6; }
   .fixed { font-size: 12px; color: var(--muted); }
   #exText { display: block; }
-  .warn { color: #a3261f; }
+  .warn { color: #ff9b94; }
   .panel fieldset { min-width: 0; }
   #section, #rule, #pattern { width: 100%; min-width: 0; }
   #customBox { display: flex; flex-direction: column; gap: 6px; }
@@ -30,20 +30,25 @@
   }
   .right .chartbox { width: 100%; }
   #tri { user-select: none; -webkit-user-select: none; }
-  #tri .vlab { font: 700 15px system-ui, sans-serif; fill: #000; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  #tri .vlab { font: 700 15px system-ui, sans-serif; fill: #fff; pointer-events: none; user-select: none; -webkit-user-select: none; }
   #regionBox { justify-content: center; }
-  #regionFig { position: relative; width: 100%; aspect-ratio: 606 / 612; user-select: none; -webkit-user-select: none; }
-  #regionImg { width: 100%; height: 100%; display: block; mix-blend-mode: multiply; }
-  #regionTag { position: absolute; left: 2px; top: 0; font: 700 26px system-ui, sans-serif; color: #000; }
-  #regionMap { position: absolute; right: 0; top: 0; width: 30%; }
+  /* the graph on a light blue that fades to white at its centre, lowered and a little smaller so the small simplex in its corner clears it;
+     the tag and the small simplex sit on small midnight panels */
+  #regionBox > #regionFig { flex: 1 1 auto; }
+  #regionFig { position: relative; width: 100%; min-height: 300px; user-select: none; -webkit-user-select: none; background: radial-gradient(ellipse 62% 58% at 50% 59%, #ffffff 0%, #ffffff 18%, #3f78c0 100%); border-radius: 6px; overflow: hidden; }
+  #regionImg { position: absolute; left: 50%; bottom: 2%; height: 78%; max-width: 98%; transform: translateX(-50%); display: block; }
+  .mini { background: linear-gradient(#00000080, #00000080), #16306a; border: 1px solid #ffffff2e; border-radius: 6px; box-shadow: 0 2px 8px #0a143366; }
+  #regionTag { position: absolute; left: 10px; top: 10px; padding: 2px 10px; font: 700 22px system-ui, sans-serif; color: #fff; }
+  #regionMapBox { position: absolute; right: 10px; top: 10px; width: 22%; padding: 8px 7px; box-sizing: border-box; }
+  #regionMapBox > svg { width: 100%; height: auto; display: block; }
   .wgrid { font-size: 15px; gap: 3px 12px; align-items: center; }
   .wgrid .wcell { flex-direction: row; align-items: baseline; gap: 4px; font-size: 15px; }
-  .wnum { font: 600 15px system-ui, sans-serif; font-variant-numeric: tabular-nums; width: 4.6em; padding: 1px 4px; border: 1px solid #0000; border-radius: 4px; background: #ffffff80; color: #000; }
+  .wnum { font: 600 15px system-ui, sans-serif; font-variant-numeric: tabular-nums; width: 4.6em; padding: 1px 4px; border: 1px solid #0000; border-radius: 4px; background: #ffffff14; color: #fff; }
   .wnum:hover { border-color: var(--line); }
-  .wnum:focus { border-color: #16306a; background: #fff; outline: none; }
+  .wnum:focus { border-color: #8fb8ff; background: #0a1433; outline: none; }
   #ruleText summary { cursor: pointer; font-size: 13px; font-weight: 600; }
   #ruleText pre { font: 12px/1.4 ui-monospace, Consolas, Menlo, monospace; margin: 6px 0; padding: 8px 10px; overflow-x: auto;
-                  background: #f6f7f9; border: 1px solid var(--line); border-radius: 6px; }
+                  background: #0a1433; border: 1px solid var(--line); border-radius: 6px; }
   #ruleText small { display: block; }
 </style>
 </head>
@@ -169,8 +174,8 @@
     </fieldset>
   </div>
   <div class="board">
-    <canvas id="cv" width="128" height="128"></canvas>
     <div class="key" id="key"></div>
+    <canvas id="cv" width="128" height="128"></canvas>
   </div>
   <div class="right">
     <div class="pair">
@@ -202,8 +207,8 @@
     <fieldset id="regionBox">
       <div id="regionFig">
         <img id="regionImg" alt="">
-        <div id="regionTag"></div>
-        <svg id="regionMap" viewBox="0 0 120 106" aria-hidden="true"></svg>
+        <div id="regionTag" class="mini"></div>
+        <div id="regionMapBox" class="mini"><svg id="regionMap" viewBox="0 0 120 106" aria-hidden="true"></svg></div>
       </div>
     </fieldset>
     </div>
@@ -291,16 +296,16 @@ const { Z3Life } = Z;
 
 // state codes: 0 W, 1 Y, 2 B, 3 R, 4 O, 5 P, 6 G
 const NAMES = ['W', 'Y', 'B', 'R', 'O', 'P', 'G'];
-const KEYTEXT = ['empty', 'Y', 'B', 'R', 'O (R\'s product)', 'P (B\'s product)', 'G (Y\'s product)'];
+const KEYTEXT = ['Empty', 'Y', 'B', 'R', 'O (R\'s product)', 'P (B\'s product)', 'G (Y\'s product)'];
 const BOARD = ['#ffffff', '#eeff00', '#2f6fdb', '#f22828', '#f28c28', '#8a4fc7', '#2e9e4f'];
-const LINE = ['#9c9c9c', '#8c9600', '#2f6fdb', '#f22828', '#f28c28', '#8a4fc7', '#2e9e4f'];
+const LINE = ['#b8c2d0', '#eeff00', '#6ea2ff', '#ff5a5a', '#f28c28', '#b48cf0', '#4cc970'];   // chart lines, lightened for the midnight panel
 const DASH = [true, false, false, false, true, true, true];
 const ORDER = [1, 2, 3, 6, 5, 4, 0];
 const RGB = BOARD.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)));
 const ALL = ['clock', 'alpha', 'start', 'weights', 'rotate', 'base', 'dice', 'knockout', 'switches'];
 const STATUS = { shown: 'Checked in this engine', runs: 'From the GPU and CPU runs only', open: 'Open' };
 const FREE = { id: 'free', title: 'Z₃ Life', bases: ['life', 'lv'], controls: ALL,
-               set: { w: [0.2, 0.5, 0.3], alpha: 0.7 }, examples: [], note: 'Every ruleset and control.' };
+               set: { w: [1 / 3, 1 / 3, 1 / 3], alpha: 0.7 }, examples: [], note: 'Every ruleset and control.' };
 // Wolfram Rule 110: Covariant Lotka-Volterra only (rules: no Custom), the weights fixed (no 'weights' control, so no
 // triangle), and the Pattern menu in the triangle's place. The menu is not connected to anything yet.
 const R110 = { id: 'rule110', title: 'Wolfram Rule 110', bases: ['lv'], rules: ['lv'], controls: ['clock', 'alpha', 'start', 'pattern'],
@@ -349,23 +354,49 @@ function bary(px, py) {
   return [a / s, b / s, c / s];
 }
 // Weights the simulator gets: exact thousandths that sum to 1 (k / 1000, the double nearest to the 3-digit decimal),
-// or exactly 1/3 each at the centre. Weights within tol of each other are made exactly equal: all three gives the
-// centre, two gives a tie point (a, b, b) with 2b + a = 1000 thousandths. Otherwise largest-remainder rounding.
-// tol is 1e-9 (only true ties) except for pointer drags, which snap onto the tie lines and the centre.
-const SNAP = 0.005;                                          // about one pixel of the triangle
+// or exactly 1/3 each at the centre. Weights within tol of a line are put exactly on it, at its nearest thousandths
+// point: the equal-weight lines w_i = w_j and, in the Conway version, the vote-tie lines 2 w_a = w_b. Near two lines,
+// their crossing if it has exact thousandths and is close too. Otherwise largest-remainder rounding. tol is 1e-9 (only points already
+// on a line) except for pointer drags, which snap onto the lines and the centre from about one pixel away.
+// The lines w_f = 1/3 have no thousandths points; the centre is the only point of them the weights can reach.
+const SNAP = 0.005;
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const SNAP_LINES = (() => {
+  const L = [], unit = k => [0, 1, 2].map(q => +(q === k));
+  const add = (n, vote, on) => { const m = (n[0] + n[1] + n[2]) / 3; L.push({ n, vote, on, norm: Math.hypot(n[0] - m, n[1] - m, n[2] - m) }); };
+  for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) {
+    const k = 3 - i - j;
+    add(unit(i).map((v, q) => v - unit(j)[q]), false, x => {
+      const b = Math.min(500, Math.max(0, Math.round((x[i] + x[j]) * 500))), t = [0, 0, 0];
+      t[i] = t[j] = b; t[k] = 1000 - 2 * b; return t;
+    });
+  }
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) {
+    const c = 3 - a - b;   // the line (k, 2k, 1 - 3k) in the order a, b, c: the nearest point has k = (x_a + 2 x_b - 3 x_c + 3) / 14
+    add(unit(a).map((v, q) => 2 * v - unit(b)[q]), true, x => {
+      const K = Math.min(333, Math.max(0, Math.round((x[a] + 2 * x[b] - 3 * x[c] + 3) / 14 * 1000))), t = [0, 0, 0];
+      t[a] = K; t[b] = 2 * K; t[c] = 1000 - 3 * K; return t;
+    });
+  }
+  return L;
+})();
+function crossing(m, n) {   // where two lines meet in the plane w_Y + w_B + w_R = 1
+  const v = [m[1] * n[2] - m[2] * n[1], m[2] * n[0] - m[0] * n[2], m[0] * n[1] - m[1] * n[0]], s = v[0] + v[1] + v[2];
+  return s === 0 ? null : v.map(q => q / s);
+}
 function quantW(w, tol = 1e-9) {
   const s = w[0] + w[1] + w[2], x = w.map(v => Math.max(0, v) / s);
   if (Math.max(...x) - Math.min(...x) <= tol) return [1 / 3, 1 / 3, 1 / 3];
-  let pair = null, gap = Infinity;
-  for (const [i, j, k] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) {
-    const d = Math.abs(x[i] - x[j]);
-    if (d <= tol && d < gap) { gap = d; pair = [i, j, k]; }
+  const lv = !!sim && sim.base === 'lv';
+  const near = SNAP_LINES.filter(l => !(lv && l.vote)).map(l => ({ l, d: Math.abs(dot3(l.n, x)) / l.norm })).filter(e => e.d <= tol).sort((a, b) => a.d - b.d);
+  if (near.length >= 2) {
+    const p = crossing(near[0].l.n, near[1].l.n);
+    if (p && Math.hypot(p[0] - x[0], p[1] - x[1], p[2] - x[2]) <= 2 * tol) {   // near a corner many lines are close: only a crossing that is close too
+      const t = p.map(v => Math.round(v * 1000) + 0);
+      if (t.every((v, k) => v >= 0 && Math.abs(v - p[k] * 1000) < 1e-6) && t[0] + t[1] + t[2] === 1000) return t.map(v => v / 1000);
+    }
   }
-  if (pair) {
-    const [i, j, k] = pair, b = Math.min(500, Math.round((x[i] + x[j]) * 500)), t = [0, 0, 0];
-    t[i] = t[j] = b; t[k] = 1000 - 2 * b;
-    return t.map(v => v / 1000);
-  }
+  if (near.length) return near[0].l.on(x).map(v => (v + 0) / 1000);
   const n = x.map(v => Math.round(v * 1e9) / 1e6), f = n.map(Math.floor);
   const order = [0, 1, 2].sort((a, b) => (n[b] - f[b]) - (n[a] - f[a]));
   for (let d = 1000 - f[0] - f[1] - f[2], q = 0; d > 0; d--, q++) f[order[q % 3]]++;
@@ -378,8 +409,9 @@ function setWeights(w, tol) {
   $('wY').value = w[0].toFixed(3); $('wB').value = w[1].toFixed(3); $('wR').value = w[2].toFixed(3);
   if (sim) { sim.w = weights.slice(); showProbs(); showRegion(); }
 }
-// The weight region of the current weights (regions.py: the sign of every line through the simplex), its graph and its
-// place on a small simplex. On a tie line no region holds the weights, so the graph is left out.
+// Where the weights lie (regions.py and ties.py): a region (the sign of every line through the simplex), or else a
+// line between two regions, a piece of a side, or a point (a crossing, a corner or the centroid 1:1:1). Its graph, its
+// tag and its place on a small simplex.
 const REGION_LINES = (() => {
   const E = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], L = [];
   for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) L.push(E[i].map((v, k) => v - E[j][k]));
@@ -388,27 +420,44 @@ const REGION_LINES = (() => {
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (i !== j) life.push(E[i].map((v, k) => 2 * v - E[j][k]));
   return { lv: L, life: L.concat(life) };
 })();
-const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 function regionOf(w, base) {
   const L = REGION_LINES[base], sw = L.map(n => dot3(n, w));
-  if (sw.some(v => Math.abs(v) < 1e-12)) return null;
+  if (sw.some(v => Math.abs(v) < 1e-12) || w.some(v => v === 0)) return null;
   return Z3Regions[base].find(r => L.every((n, k) => dot3(n, r.centroid) * sw[k] > 0)) || null;
 }
+const EPS6 = 2e-6;   // regions.js keeps 6 decimals; thousandths points are 1e-3 apart
+const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function locusOf(w, base) {
+  const r = regionOf(w, base);
+  if (r) return Object.assign({ kind: 'region' }, r);
+  const T = (window.Z3Ties || {})[base] || [];
+  for (const c of T) if (c.kind === 'point' && dist3(c.point, w) < EPS6) return c;
+  for (const c of T) if (c.ends) {
+    const [a, b] = c.ends, ab = b.map((v, k) => v - a[k]), t = dot3(w.map((v, k) => v - a[k]), ab) / dot3(ab, ab);
+    if (t > 0 && t < 1 && dist3(w, a.map((v, k) => v + t * ab[k])) < EPS6) return c;
+  }
+  return null;
+}
+const locusTag = c => !c ? 'tie' : c.kind === 'region' ? c.name : c.kind === 'point' ? c.name.replace(/-/g, ':') : c.name.replace('-', ' | ');
+const locusImg = (c, base) => !c ? null : c.kind === 'region' ? `regions/${base}/${c.name}.png` : `regions/${base}/${c.kind}s/${c.name}.png`;
 const MV = { Y: [60, 4], B: [4, 101], R: [116, 101] };
 const mapXY = w => [w[0] * MV.Y[0] + w[1] * MV.B[0] + w[2] * MV.R[0], w[0] * MV.Y[1] + w[1] * MV.B[1] + w[2] * MV.R[1]];
 let regionShown = '';
 function showRegion() {
   if (!sim || !window.Z3Regions) return;
-  const base = sim.base === 'lv' ? 'lv' : 'life', r = regionOf(weights, base), key = base + ':' + (r ? r.name : 'tie:' + weights.join());
+  const base = sim.base === 'lv' ? 'lv' : 'life', c = locusOf(weights, base), key = base + ':' + (c ? c.kind + ':' + c.name : 'tie:' + weights.join());
   if (key === regionShown) return;
   regionShown = key;
-  const pts = poly => poly.map(v => mapXY(v).map(x => x.toFixed(2)).join(',')).join(' ');
-  $('regionMap').innerHTML = Z3Regions[base].map(q => `<polygon points="${pts(q.poly)}" fill="${r && q.name === r.name ? '#16306a' : '#f6f7f9'}" stroke="#9aa1ab" stroke-width="0.6" stroke-linejoin="round"/>`).join('')
-    + `<polygon points="${pts([[1, 0, 0], [0, 1, 0], [0, 0, 1]])}" fill="none" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>`
-    + (r ? '' : `<circle cx="${mapXY(weights)[0].toFixed(2)}" cy="${mapXY(weights)[1].toFixed(2)}" r="3" fill="#16306a" stroke="#fff" stroke-width="1"/>`);
-  $('regionTag').textContent = r ? r.name : 'tie';
-  if (r) { $('regionImg').src = `regions/${base}/${r.name}.png`; $('regionImg').hidden = false; }
-  else { $('regionImg').hidden = true; $('regionImg').removeAttribute('src'); }
+  const xy = w => mapXY(w).map(v => v.toFixed(2)), pts = poly => poly.map(v => xy(v).join(',')).join(' ');
+  const here = !c ? `<circle cx="${xy(weights)[0]}" cy="${xy(weights)[1]}" r="3" fill="#16306a" stroke="#fff" stroke-width="1"/>`
+    : c.kind === 'point' ? `<circle cx="${xy(c.point)[0]}" cy="${xy(c.point)[1]}" r="3.2" fill="#16306a" stroke="#fff" stroke-width="1"/>`
+    : c.kind !== 'region' ? `<line x1="${xy(c.ends[0])[0]}" y1="${xy(c.ends[0])[1]}" x2="${xy(c.ends[1])[0]}" y2="${xy(c.ends[1])[1]}" stroke="#16306a" stroke-width="3.2" stroke-linecap="round"/>` : '';
+  $('regionMap').innerHTML = Z3Regions[base].map(q => `<polygon points="${pts(q.poly)}" fill="${c && c.kind === 'region' && q.name === c.name ? '#16306a' : '#f6f7f9'}" stroke="#9aa1ab" stroke-width="0.6" stroke-linejoin="round"/>`).join('')
+    + `<polygon points="${pts([[1, 0, 0], [0, 1, 0], [0, 0, 1]])}" fill="none" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>` + here;
+  $('regionTag').textContent = locusTag(c);
+  const src = locusImg(c, base), img = $('regionImg');
+  if (src) { img.hidden = false; img.onerror = () => { img.hidden = true; }; img.src = src; }   // a graph not rendered yet: tag only
+  else { img.hidden = true; img.removeAttribute('src'); }
 }
 function showProbs() {
   const p = sim.attackP(), rolled = !!sim.sw && sim.dice;
@@ -625,7 +674,7 @@ function drawChart() {
   const padL = 34, padR = 40, padT = 8, padB = 22, pw = W - padL - padR, ph = H - padT - padB;
   const t0 = hist.length ? hist[0][0] : 0, t1 = hist.length ? Math.max(hist[hist.length - 1][0], t0 + 1) : 1;
   const X = t => padL + (t - t0) / (t1 - t0) * pw, Yp = v => padT + (1 - v) * ph;
-  ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#000'; ctx.strokeStyle = '#0a143322'; ctx.lineWidth = 1;
+  ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#ffffff26'; ctx.lineWidth = 1;
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   for (const v of [0, 0.25, 0.5, 0.75, 1]) { ctx.beginPath(); ctx.moveTo(padL, Yp(v) + 0.5); ctx.lineTo(padL + pw, Yp(v) + 0.5); ctx.stroke(); ctx.fillText(v.toFixed(2), padL - 4, Yp(v)); }
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('step ' + t0, padL, padT + ph + 5);
@@ -641,13 +690,13 @@ function drawChart() {
   for (let k = 1; k < endY.length; k++) if (endY[k].y - endY[k - 1].y < 12) endY[k].y = endY[k - 1].y + 12;
   for (let k = endY.length - 1; k >= 0; k--) { const lim = k === endY.length - 1 ? padT + ph + 4 : endY[k + 1].y - 12; if (endY[k].y > lim) endY[k].y = lim; }
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  for (const e of endY) { ctx.fillStyle = LINE[e.s]; ctx.fillRect(padL + pw + 5, e.y - 4, 8, 8); ctx.fillStyle = '#191919'; ctx.fillText(NAMES[e.s], padL + pw + 16, e.y); }
+  for (const e of endY) { ctx.fillStyle = LINE[e.s]; ctx.fillRect(padL + pw + 5, e.y - 4, 8, 8); ctx.fillStyle = '#fff'; ctx.fillText(NAMES[e.s], padL + pw + 16, e.y); }
   if (hoverX !== null && hoverX >= padL && hoverX <= padL + pw) {
     const t = t0 + (hoverX - padL) / pw * (t1 - t0);
     let best = 0; for (let k = 1; k < hist.length; k++) if (Math.abs(hist[k][0] - t) < Math.abs(hist[best][0] - t)) best = k;
     const h = hist[best], x = X(h[0]);
-    ctx.strokeStyle = '#999'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 0.5, padT); ctx.lineTo(x + 0.5, padT + ph); ctx.stroke();
-    for (const s of SER) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, Yp(h[1 + s]), 5, 0, 7); ctx.fill(); ctx.fillStyle = LINE[s]; ctx.beginPath(); ctx.arc(x, Yp(h[1 + s]), 3.5, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = '#ffffff99'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 0.5, padT); ctx.lineTo(x + 0.5, padT + ph); ctx.stroke();
+    for (const s of SER) { ctx.fillStyle = '#0b1835'; ctx.beginPath(); ctx.arc(x, Yp(h[1 + s]), 5, 0, 7); ctx.fill(); ctx.fillStyle = LINE[s]; ctx.beginPath(); ctx.arc(x, Yp(h[1 + s]), 3.5, 0, 7); ctx.fill(); }
     const tip = $('tip');
     tip.innerHTML = `<b>step ${h[0]}</b><br>` + SER.map(s => `<span class="swatch" style="background:${LINE[s]}"></span>${NAMES[s]} ${h[1 + s].toFixed(3)}`).join('<br>');
     tip.style.display = 'block'; tip.style.left = Math.min(x + 10, W - 100) + 'px'; tip.style.top = '6px';
