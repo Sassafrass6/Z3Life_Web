@@ -844,7 +844,7 @@ if (Q.has('seed')) $('seed').value = Q.get('seed');
 if (Q.has('example') && sec.examples[+Q.get('example')]) loadExample();
 else if (changed || Q.has('L') || Q.has('seed') || Q.has('density') || Q.has('fam') || Q.has('keep') || Q.has('share') || Q.has('empty')) newBoard();
 if (Q.has('steps')) advance(+Q.get('steps'));
-if (Q.has('play')) $('play').click();
+if (Q.get('play') !== '0') $('play').click();   // plays on load; ?play=0 starts paused
 </script>
 <script src="counter.js"></script>
 </body>

@@ -358,7 +358,7 @@ window.addEventListener('resize', drawChart);
 if (!Q.has('density')) $('density').value = defaultDensity();
 newBoard();
 if (Q.has('steps')) advance(+Q.get('steps'));
-if (Q.has('play')) $('play').click();
+if (Q.get('play') !== '0') $('play').click();   // plays on load; ?play=0 starts paused
 </script>
 <script src="counter.js"></script>
 </body>
