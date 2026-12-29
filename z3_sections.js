@@ -33,15 +33,15 @@ const versionOf = s => s.rule === 'custom' ? (s.base === 'lv' ? 'lv' : 'life') :
 
 // Words for the transitions (tooltips and the switch table).
 const TERMS = {
-  attack: 'An original with at least three originals of its predator family among its eight neighbours becomes that family\'s product, if the predator\'s weight is the larger.',
+  attack: 'A primary with at least three primaries of its predator family among its eight neighbours becomes that family\'s product, if the predator\'s weight is the larger.',
   survival: 'A product survives a step with one to four neighbours of its own family and fewer than two of its prey family.',
-  conversion: 'A surviving product turns neighbouring originals of its predator family into copies of itself.',
-  revert: 'A surviving product returns neighbouring products of its prey family to their originals.',
-  selfconv: 'Self-conversion: an original beside a surviving product of its own family becomes that product, for a family whose weight is above 1/3. With dice: with probability (w − 1/3)/(2/3).',
+  conversion: 'A surviving product turns neighbouring primaries of its predator family into copies of itself.',
+  revert: 'A surviving product returns neighbouring products of its prey family to their primaries.',
+  selfconv: 'Self-conversion: a primary beside a surviving product of its own family becomes that product, for a family whose weight is above 1/3. With dice: with probability (w − 1/3)/(2/3).',
   band: 'The narrow survival band: a product survives on two or three neighbours of its own family instead of one to four, for a family whose weight is above 1/3.',
-  pincer: 'The family attacks when two of its originals sit on opposite sides of the victim, instead of when three of the victim\'s eight neighbours are its originals.',
+  pincer: 'The family attacks when two of its primaries sit on opposite sides of the victim, instead of when three of the victim\'s eight neighbours are its primaries.',
   votes: 'A product counts as a parent of its family in a birth (Conway version only).',
-  takeover: 'An attacked cell becomes the attacker\'s original, so attacks make no product.',
+  takeover: 'An attacked cell becomes the attacker\'s primary, so attacks make no product.',
   dice: 'With dice an attack lands with probability w_attacker / max w, self-conversion is rolled, and ties are broken at random. Without dice an attack lands only if the attacker outweighs its victim, and a tie means no change.',
 };
 

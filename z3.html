@@ -163,7 +163,7 @@
             <thead><tr><th></th><th>Y</th><th>B</th><th>R</th></tr></thead>
             <tbody id="swBody"></tbody>
           </table>
-          <label class="check"><input id="takeover" type="checkbox"> <span id="lab_takeover">Takeover: the victim becomes the attacker's original (no products)</span></label>
+          <label class="check"><input id="takeover" type="checkbox"> <span id="lab_takeover">Takeover: the victim becomes the attacker's primary (no products)</span></label>
           <label class="check"><input id="no_conv" type="checkbox"> <span id="lab_no_conv">No conversions</span></label>
           <label class="check"><input id="no_revert" type="checkbox"> <span id="lab_no_revert">No reverts</span></label>
           <div class="row"><button id="swReset">Switches of the rule</button></div>
@@ -249,7 +249,7 @@
     <details id="ruleText">
       <summary>The rule (pseudocode)</summary>
 <pre>survives(X, c):                      # c holds a product of family f
-  own  = neighbours of c in family f (original or product)
+  own  = neighbours of c in family f (primary or product)
   kill = neighbours of c in the prey family of f
   (lo, hi) = (2, 3) if w[f] &gt; 1/3 else (1, 4)
   return lo &lt;= own &lt;= hi and kill &lt; 2
@@ -259,16 +259,16 @@ proposal(X, S, c):                   # S = survives(X, .) for every product
   if s is empty:                                         # Conway version only
     if live != 3: return empty
     m[f] = neighbours of c in family f
-    if one family has the largest m[f]*w[f] &gt; 0: return its original
+    if one family has the largest m[f]*w[f] &gt; 0: return its primary
     if several share it: return empty
-    return the original of a family with m[f] &gt;= 2       # all weights present are 0
+    return the primary of a family with m[f] &gt;= 2       # all weights present are 0
   if s is the product of f:
-    if a neighbour is a surviving product of predator(f): return original(f)
+    if a neighbour is a surviving product of predator(f): return primary(f)
     if S[c]: return s
-    return original(f) on the full lattice, empty in the Conway version
-  # s is the original of f;  a = predator(f), b = prey(f)
+    return primary(f) on the full lattice, empty in the Conway version
+  # s is the primary of f;  a = predator(f), b = prey(f)
   C = {}
-  if &gt;= 3 neighbours are original(a) and w[a] &gt; w[f]:    add product(a) to C
+  if &gt;= 3 neighbours are primary(a) and w[a] &gt; w[f]:    add product(a) to C
   if a neighbour is a surviving product(b):              add product(b) to C
   if w[f] &gt; 1/3 and a neighbour is a surviving product(f): add product(f) to C
   if |C| = 1: return its member
@@ -281,7 +281,7 @@ step(X):
   S[c] = survives(X, c) for every product c
   q[c] = proposal(X, S, c) for every cell c
   X'[c] = q[c] if the clock selects c, else X[c]</pre>
-      <small>Families Y, B and R with originals Y, B, R and products G, P, O. Y beats B, B beats R and R beats Y: the family a family beats is its prey, the one that beats it its predator. A cell's neighbours are the eight cells around it. Without dice, Covariant Conway's Life (the Conway version) and Covariant Lotka–Volterra (the full lattice) run this text as it stands; two weights, or two scores m·w, that differ by at most 10⁻¹² count as equal. Custom puts the transitions behind switches.</small>
+      <small>Families Y, B and R with primaries Y, B, R and products G, P, O. Y beats B, B beats R and R beats Y: the family a family beats is its prey, the one that beats it its predator. A cell's neighbours are the eight cells around it. Without dice, Covariant Conway's Life (the Conway version) and Covariant Lotka–Volterra (the full lattice) run this text as it stands; two weights, or two scores m·w, that differ by at most 10⁻¹² count as equal. Custom puts the transitions behind switches.</small>
     </details>
   </div>
 </main>
@@ -721,7 +721,7 @@ chart.addEventListener('mouseleave', () => { hoverX = null; drawChart(); });
 function drawStats() {
   const c = sim.counts(), F = Z.families(sim), lv = sim.base === 'lv';
   const FAMCOL = [BOARD[1], BOARD[2], BOARD[3]];
-  $('fams').innerHTML = `<tr><td colspan="2"><b>Families</b> (original + product), share of the ${lv ? '' : 'non-empty '}cells</td></tr>` +
+  $('fams').innerHTML = `<tr><td colspan="2"><b>Families</b> (primary + product), share of the ${lv ? '' : 'non-empty '}cells</td></tr>` +
     [0, 1, 2].map(f => `<tr><td><span class="swatch" style="background:${FAMCOL[f]}"></span>${S.FAMILY[f]} family</td><td>${F.share[f].toFixed(4)}</td></tr>`).join('') +
     (lv ? '' : `<tr><td>non-empty share of the board</td><td>${F.live.toFixed(4)}</td></tr>`) +
     `<tr><td>products among the ${lv ? '' : 'non-empty '}cells</td><td>${F.product.toFixed(4)}</td></tr>`;
