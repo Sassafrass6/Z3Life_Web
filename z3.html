@@ -148,8 +148,8 @@
       <div class="row">
         <select id="rule"></select>
         <select id="dice" data-ctrl="dice">
-          <option value="0" selected>Without dice</option>
-          <option value="1">With dice</option>
+          <option value="0">Without dice</option>
+          <option value="1" selected>With dice</option>
         </select>
       </div>
       <small id="ruleNote"></small>
@@ -306,7 +306,7 @@ const RGB = BOARD.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)));
 const ALL = ['clock', 'alpha', 'start', 'weights', 'rotate', 'base', 'dice', 'knockout', 'switches'];
 const STATUS = { shown: 'Checked in this engine', runs: 'From the GPU and CPU runs only', open: 'Open' };
 const FREE = { id: 'free', title: 'Z₃ Life', bases: ['life', 'lv'], controls: ALL,
-               set: { w: [1 / 3, 1 / 3, 1 / 3], alpha: 0.7 }, examples: [], note: 'Every ruleset and control.' };
+               set: { w: [1 / 3, 1 / 3, 1 / 3], alpha: 0.7, dice: true }, examples: [], note: 'Every ruleset and control.' };
 // Wolfram Rule 110: Covariant Lotka-Volterra only (rules: no Custom), the weights fixed (no 'weights' control, so no
 // triangle), and the Pattern menu in the triangle's place. The menu is not connected to anything yet.
 const R110 = { id: 'rule110', title: 'Wolfram Rule 110', bases: ['lv'], rules: ['lv'], controls: ['clock', 'alpha', 'start', 'pattern'],

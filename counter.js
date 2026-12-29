@@ -10,7 +10,8 @@
   s.async = true; s.src = 'https://gc.zgo.at/count.js';
   s.dataset.goatcounter = `https://${CODE}.goatcounter.com/count`;
   document.head.appendChild(s);
-  const show = () => fetch(`https://${CODE}.goatcounter.com/counter/TOTAL.json`)
+  // TOTAL with no dates answers 0 (seen 29 December 2026); from a start before the site existed it is the whole count
+  const show = () => fetch(`https://${CODE}.goatcounter.com/counter/TOTAL.json?start=2026-01-01`)
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       if (!d || d.count == null) return;
