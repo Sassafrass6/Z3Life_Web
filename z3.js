@@ -50,6 +50,15 @@
 // each transition behind a switch, and optional dice.  With the switches of RULE_SW and no dice it is the
 // rule above (z3_test.js checks this board for board).  Its random draws are made in the order of ladder.js,
 // so a custom run repeats the run of the archived page for the same seed.
+//
+// ATTACKS.  attack = 'weighted' (the default) is the rule's line
+//     if >= 3 neighbours are original(a) and w[a] > w[f]:    add product(a) to C
+// and with dice the attack lands with probability w[a] / max w instead.  attack = 'all' makes every attack land,
+// whatever the weights, with or without dice:
+//     if >= 3 neighbours are original(a):                    add product(a) to C
+// Nothing else changes: product(a) is still one candidate of C, and without dice the heaviest family of C still
+// takes the cell.  (TRILV_ATTACK=all of test T33; "gate" there is 'weighted' without dice and "roll" is 'weighted'
+// with dice.)  Like dice, attack is read on the switch path only: pass sw (RULE_SW for the rule) with it.
 
 (function () {
 'use strict';
@@ -187,13 +196,15 @@ const INNER = [6, 7, 8, 11, 12, 13, 16, 17, 18];
 class Z3Life {
   // opts: L, seed, base ('life': Life-like version | 'lv': full lattice), w, density (Life-like random start, 0.4),
   //       board (optional Uint8Array), clock ('coin' | 'period' | 'generational'), genTick ('coin' | 'period'), alpha, K, beta,
-  //       sw (absent: the rule; a switch object: the custom rule), dice (custom rule only)
+  //       sw (absent: the rule; a switch object: the custom rule), dice (custom rule only),
+  //       attack ('weighted' | 'all': every attack lands; custom rule only)
   constructor(o = {}) {
     this.L = o.L || 128; this.N = this.L * this.L;
     this.rng = makeRng(o.seed == null ? 1 : o.seed);
     this.base = o.base === 'lv' ? 'lv' : 'life';
     this.sw = o.sw ? switchSet(o.sw) : null;
     this.dice = !!o.dice;
+    this.attack = o.attack === 'all' ? 'all' : 'weighted';
     this.w = (o.w || [THIRD, THIRD, THIRD]).slice();
     this.clock = o.clock || 'coin'; this.alpha = o.alpha == null ? 1 : o.alpha;
     this.g = new Uint8Array(this.N); this.nx = new Uint8Array(this.N); this.flag = new Uint8Array(this.N);
@@ -224,6 +235,7 @@ class Z3Life {
   // For the page.  attackP()[a]: whether family a's attack on its prey lands (with dice: the chance that it does).
   attackP() {
     const w = this.w, m = Math.max(w[0], w[1], w[2]);
+    if (this.sw && this.attack === 'all') return [1, 1, 1];
     if (this.sw && this.dice) return [0, 1, 2].map(a => m > 0 ? w[a] / m : 0);
     return [0, 1, 2].map(a => gt(w[a], w[PREY(a)]) ? 1 : 0);
   }
@@ -363,7 +375,9 @@ class Z3Life {
       ? (A[nb[0]] === oa && A[nb[1]] === oa) || (A[nb[2]] === oa && A[nb[3]] === oa) ||
         (A[nb[4]] === oa && A[nb[5]] === oa) || (A[nb[6]] === oa && A[nb[7]] === oa)
       : cnt[oa] >= 3;
-    if (reach && (dice ? rng() < this._pa[a] : gt(w[a], w[f]))) C[n++] = sw.takeover ? oa : PRODUCT(a);
+    // weighted: without dice it lands if the attacker outweighs its victim, with dice with probability w[a] / max w.
+    // attack = 'all': it lands, and no random number is drawn for it.
+    if (reach && (this.attack === 'all' || (dice ? rng() < this._pa[a] : gt(w[a], w[f])))) C[n++] = sw.takeover ? oa : PRODUCT(a);
     // conversion
     if (!sw.no_conv && surviving(A, S, nb, PRODUCT(b))) C[n++] = PRODUCT(b);
     // self-conversion.  (With dice the Life-like version draws for every original beside a surviving product of its

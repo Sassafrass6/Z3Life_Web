@@ -10,6 +10,8 @@
 //   sw        custom only: the switches that differ from the rule's, e.g. { no_conv: 1, no_revert: 1 } (see RULE_SW in z3.js)
 //   dice      any ruleset.  false: an attack lands only if the attacker outweighs its victim.  true: attacks,
 //             self-conversion and ties are rolled (the two named rulesets then run as Custom with the rule's switches)
+//   attack    any ruleset.  'weighted': the attack as dice has it above.  'all': every attack lands, whatever the
+//             weights, with or without dice; nothing else changes (the two named rulesets then run as Custom too)
 //   clock     'coin' | 'period'; alpha = 1 makes both synchronous
 //   alpha     probability (coin) or rate (period) at which a cell is updated
 //   w         weights [w_Y, w_B, w_R], sum 1
@@ -23,7 +25,7 @@
 const Z = typeof module !== 'undefined' ? require('./z3.js') : window.Z3Lib;
 const { Z3Life, switchSet, startBoard } = Z;
 
-const BASE = { rule: 'life', base: 'life', sw: null, dice: false, clock: 'coin', alpha: 1, w: [1 / 3, 1 / 3, 1 / 3], start: 'random', density: 0.4,
+const BASE = { rule: 'life', base: 'life', sw: null, dice: false, attack: 'weighted', clock: 'coin', alpha: 1, w: [1 / 3, 1 / 3, 1 / 3], start: 'random', density: 0.4,
                drop: null, keep: 0, empty: false, bias: null, share: 0.6 };
 const RULES = { life: "Covariant Conway's Life", lv: 'Covariant Lotka–Volterra', custom: 'Custom' };
 const VERSIONS = { life: 'Conway (empty cells)', lv: 'Lotka–Volterra (full lattice)' };
@@ -43,6 +45,7 @@ const TERMS = {
   votes: 'A product counts as a parent of its family in a birth (Conway version only).',
   takeover: 'An attacked cell becomes the attacker\'s primary, so attacks make no product.',
   dice: 'With dice an attack lands with probability w_attacker / max w, self-conversion is rolled, and ties are broken at random. Without dice an attack lands only if the attacker outweighs its victim, and a tie means no change.',
+  attacks: 'Weighted Attacks: without dice an attack lands only if the attacker outweighs its victim, so at most two of the three attacks land and the cycle Y → B → R → Y stays open; with dice it lands with probability w_attacker / max w. Attacks Always Land: every attack lands, whatever the weights, with or without dice, so the cycle is closed. Nothing else in the rule changes.',
 };
 
 // The sections, in the order of the draft.  set = the section's settings on top of BASE; bases = the versions it
@@ -151,7 +154,7 @@ const section = id => SECTIONS.find(s => s.id === id);
 const settings = (id, over) => Object.assign({}, BASE, section(id).set, over);
 const exampleSettings = ex => Object.assign({}, BASE, ex.set);
 // the full switch object of a settings object (null for the two fixed rulesets)
-const switchesOf = s => s.rule === 'custom' ? switchSet(s.sw) : s.dice ? switchSet(null) : null;
+const switchesOf = s => s.rule === 'custom' ? switchSet(s.sw) : s.dice || s.attack === 'all' ? switchSet(null) : null;
 
 // reasons a settings object cannot run, as readable sentences (empty = fine)
 function problems(s) {
@@ -161,6 +164,7 @@ function problems(s) {
   if (!Array.isArray(s.w) || s.w.length !== 3 || s.w.some(v => !(v >= 0)) || Math.abs(s.w[0] + s.w[1] + s.w[2] - 1) > 1e-9) p.push('the weights must be three numbers of at least 0 that sum to 1');
   if (!(s.alpha > 0 && s.alpha <= 1)) p.push('α must be above 0 and at most 1');
   if (!['coin', 'period'].includes(s.clock)) p.push('the clock is coin or period');
+  if (s.attack != null && !['weighted', 'all'].includes(s.attack)) p.push('attack is weighted or all');
   const lattice = versionOf(s) === 'lv';
   if (s.start === 'r110') p.push('the Rule 110 start is not in the engine yet');
   else if (s.start === 'pair') {
@@ -180,7 +184,7 @@ function make(s, o = {}) {
   if (bad.length) throw new Error(bad.join('; '));
   const L = o.L || 128, seed = o.seed == null ? 1 : o.seed, base = versionOf(s);
   const opt = { L, seed, base, w: s.w.slice(), clock: s.clock, alpha: s.alpha, density: s.density };
-  if (s.rule === 'custom' || s.dice) { opt.sw = switchesOf(s); opt.dice = !!s.dice; }
+  if (s.rule === 'custom' || s.dice || s.attack === 'all') { opt.sw = switchesOf(s); opt.dice = !!s.dice; opt.attack = s.attack === 'all' ? 'all' : 'weighted'; }
   const board = startBoard(Object.assign({}, s, { base }), L, seed);
   if (board) opt.board = board;
   return new Z3Life(opt);

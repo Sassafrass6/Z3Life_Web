@@ -18,7 +18,8 @@
   main.z3 { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 756px); grid-template-rows: auto auto; gap: 10px; align-items: start; justify-content: start; }
   .toprow4 { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 295px)) repeat(2, minmax(0, 373px)); gap: 10px; align-items: stretch; }
   .toprow4 > fieldset { min-width: 0; }
-  .toprow4 #rule { flex: 1 1 180px; width: auto; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .duo > select { width: 100%; min-width: 0; }
   .right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
   .pair > fieldset { min-width: 0; }
@@ -27,6 +28,9 @@
   @media (max-width: 1420px) {
     main.z3 { grid-template-columns: minmax(0, 600px); }
     .toprow4 { grid-template-columns: repeat(2, minmax(0, 295px)); }
+    /* the narrow Rule panel: room for "Attacks Always Land" beside the dice menu */
+    .duo { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+    .duo > select { font-size: 13px; padding-left: 5px; padding-right: 2px; }
   }
   .right .chartbox { width: 100%; }
   #tri { user-select: none; -webkit-user-select: none; }
@@ -145,11 +149,15 @@
     </fieldset>
     <fieldset>
       <legend>Rule</legend>
-      <div class="row">
-        <select id="rule"></select>
+      <select id="rule"></select>
+      <div class="duo" id="ruleOpts">
         <select id="dice" data-ctrl="dice">
           <option value="0">Without dice</option>
           <option value="1" selected>With dice</option>
+        </select>
+        <select id="attack" data-ctrl="attack">
+          <option value="weighted" selected>Weighted Attacks</option>
+          <option value="all">Attacks Always Land</option>
         </select>
       </div>
       <small id="ruleNote"></small>
@@ -199,7 +207,7 @@
         <label class="wcell"><span>w<sub>Y</sub></span><input id="wY" class="wnum" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" title="Type a weight; Enter or clicking away applies it, and the other two keep their ratio"></label><label class="wcell"><span>w<sub>B</sub></span><input id="wB" class="wnum" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" title="Type a weight; Enter or clicking away applies it, and the other two keep their ratio"></label><label class="wcell"><span>w<sub>R</sub></span><input id="wR" class="wnum" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" title="Type a weight; Enter or clicking away applies it, and the other two keep their ratio"></label>
         <span>p<sub>Y→B</sub> <output id="pY"></output></span><span>p<sub>B→R</sub> <output id="pB"></output></span><span>p<sub>R→Y</sub> <output id="pR"></output></span>
       </div>
-      <small>Second row: 1 where the attack lands (the attacker outweighs its victim); with dice, the chance that it lands. Self-conversion: Y <output id="cY"></output>, B <output id="cB"></output>, R <output id="cR"></output>. Narrow survival band: G <output id="nY"></output>, P <output id="nB"></output>, O <output id="nR"></output>. Dashed lines: a weight of 1/3. Grey lines: two equal weights.</small>
+      <small>Second row: 1 where the attack lands (the attacker outweighs its victim, or every attack with Attacks Always Land); with dice, the chance that it lands. Self-conversion: Y <output id="cY"></output>, B <output id="cB"></output>, R <output id="cR"></output>. Narrow survival band: G <output id="nY"></output>, P <output id="nB"></output>, O <output id="nR"></output>. Dashed lines: a weight of 1/3. Grey lines: two equal weights.</small>
       <div class="row">
         <button id="centre">Weights to centre</button>
         <button id="rotate" data-ctrl="rotate" title="Rename Y → B → R → Y and G → P → O → G on the board and move the weights with it. The rule names no family, so its run is renamed the same way. A Custom rule that gives a switch to one family is not: the switches stay where they are.">Rotate everything</button>
@@ -281,7 +289,7 @@ step(X):
   S[c] = survives(X, c) for every product c
   q[c] = proposal(X, S, c) for every cell c
   X'[c] = q[c] if the clock selects c, else X[c]</pre>
-      <small>Families Y, B and R with primaries Y, B, R and products G, P, O. Y beats B, B beats R and R beats Y: the family a family beats is its prey, the one that beats it its predator. A cell's neighbours are the eight cells around it. Without dice, Covariant Conway's Life (the Conway version) and Covariant Lotka–Volterra (the full lattice) run this text as it stands; two weights, or two scores m·w, that differ by at most 10⁻¹² count as equal. Custom puts the transitions behind switches.</small>
+      <small>Families Y, B and R with primaries Y, B, R and products G, P, O. Y beats B, B beats R and R beats Y: the family a family beats is its prey, the one that beats it its predator. A cell's neighbours are the eight cells around it. Without dice and with Weighted Attacks, Covariant Conway's Life (the Conway version) and Covariant Lotka–Volterra (the full lattice) run this text as it stands; two weights, or two scores m·w, that differ by at most 10⁻¹² count as equal. Attacks Always Land takes “and w[a] &gt; w[f]” out of the attack line and changes nothing else, so the cycle Y → B → R → Y is closed. Custom puts the transitions behind switches.</small>
     </details>
   </div>
 </main>
@@ -303,7 +311,7 @@ const LINE = ['#b8c2d0', '#eeff00', '#6ea2ff', '#ff5a5a', '#f28c28', '#b48cf0', 
 const DASH = [true, false, false, false, true, true, true];
 const ORDER = [1, 2, 3, 6, 5, 4, 0];
 const RGB = BOARD.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)));
-const ALL = ['clock', 'alpha', 'start', 'weights', 'rotate', 'base', 'dice', 'knockout', 'switches'];
+const ALL = ['clock', 'alpha', 'start', 'weights', 'rotate', 'base', 'dice', 'attack', 'knockout', 'switches'];
 const STATUS = { shown: 'Checked in this engine', runs: 'From the GPU and CPU runs only', open: 'Open' };
 const FREE = { id: 'free', title: 'Z₃ Life', bases: ['life', 'lv'], controls: ALL,
                set: { w: [1 / 3, 1 / 3, 1 / 3], alpha: 0.7, dice: true }, examples: [], note: 'Every ruleset and control.' };
@@ -326,6 +334,7 @@ $('lab_takeover').parentNode.title = S.TERMS.takeover;
 $('lab_no_conv').parentNode.title = S.TERMS.conversion;
 $('lab_no_revert').parentNode.title = S.TERMS.revert;
 $('dice').title = S.TERMS.dice;
+$('attack').title = S.TERMS.attacks;
 function swSet(s) {
   for (const [k] of SWROWS) for (let f = 0; f < 3; f++) $(`sw_${k}_${f}`).checked = !!s[k][f];
   for (const k of Z.SW_FLAGS) $(k).checked = !!s[k];
@@ -446,8 +455,8 @@ const mapXY = w => [w[0] * MV.Y[0] + w[1] * MV.B[0] + w[2] * MV.R[0], w[0] * MV.
 let regionShown = '';
 function showRegion() {
   if (!sim || !window.Z3Regions) return;
-  const base = sim.base === 'lv' ? 'lv' : 'life', c = locusOf(weights, base), dice = !!sim.sw && sim.dice;
-  const key = base + ':' + (dice ? 'dice:' : '') + (c ? c.kind + ':' + c.name : 'tie') + (dice || !c ? ':' + weights.join() : '');
+  const base = sim.base === 'lv' ? 'lv' : 'life', c = locusOf(weights, base), dice = !!sim.sw && sim.dice, all = !!sim.sw && sim.attack === 'all';
+  const key = base + ':' + (dice ? 'dice:' : '') + (all ? 'all:' : '') + (c ? c.kind + ':' + c.name : 'tie') + (dice || !c ? ':' + weights.join() : '');
   if (key === regionShown) return;
   regionShown = key;
   const xy = w => mapXY(w).map(v => v.toFixed(2)), pts = poly => poly.map(v => xy(v).join(',')).join(' ');
@@ -460,8 +469,12 @@ function showRegion() {
   // With dice the graph is the dice base (every arrow the weights do not touch, for the families whose weight is above 0)
   // and over it one layer per weighted arrow, its opacity the arrow's chance: an attack of a lands with w_a / max w,
   // self-conversion of f happens with ramp(w_f). The dotted path under each arrow stays, so a faded arrow shows its route.
-  const zero = 'YBR'.split('').filter((f, i) => weights[i] === 0).join('');
-  const src = dice ? `regions/${base}/dice/base${zero ? '-' + zero : ''}.png` : locusImg(c, base), img = $('regionImg');
+  // Attacks Always Land: every attack lands, so every product is made, whatever the weights. With dice that is the dice
+  // base of positive weights with the three attack layers in full (attackP() is 1 for each). Without dice the arrows read
+  // the weights only through which families are above 1/3 (self-conversion): one graph per such set (render.py allland).
+  const zero = all ? '' : 'YBR'.split('').filter((f, i) => weights[i] === 0).join('');
+  const above = 'YBR'.split('').filter((f, i) => Z.gt(weights[i], 1 / 3)).join('') || 'none';
+  const src = dice ? `regions/${base}/dice/base${zero ? '-' + zero : ''}.png` : all ? `regions/${base}/allland/${above}.png` : locusImg(c, base), img = $('regionImg');
   if (src) { img.hidden = false; img.onerror = () => { img.hidden = true; }; img.src = src; }   // a graph not rendered yet: tag only
   else { img.hidden = true; img.removeAttribute('src'); }
   const pa = sim.attackP();
@@ -551,6 +564,8 @@ function showControls() {
     if (!can('switches')) rf.push(sameAsRule() ? 'the switches of the rule' : 'the switches of the example');
   }
   if (!can('dice')) rf.push($('dice').value === '1' ? 'with dice' : 'without dice');
+  if (!can('attack')) rf.push($('attack').value === 'all' ? 'attacks always land' : 'weighted attacks');
+  $('ruleOpts').hidden = !can('dice') && !can('attack');
   $('ruleFixed').textContent = rf.length ? 'Set by this section: ' + rf.join(', ') + '.' : '';
 }
 const sameAsRule = () => JSON.stringify(swRead()) === JSON.stringify(Z.switchSet(null));
@@ -562,6 +577,7 @@ function applySettings(s) {
   if (sec.bases.includes(v)) $('base').value = v;
   lastVersion = version();
   $('dice').value = s.dice ? '1' : '0';
+  $('attack').value = s.attack === 'all' ? 'all' : 'weighted';
   swSet(Z.switchSet(s.rule === 'custom' ? s.sw : null));
   if (s.clock === 'coin' || s.clock === 'period') $('clock').value = s.clock;
   $('alpha').value = Math.max(1, Math.round(s.alpha * 1000));
@@ -575,7 +591,7 @@ function applySettings(s) {
 function uiSettings() {
   const st = $('start').value, f = +$('fam').value, custom = isCustom(), v = version();
   return Object.assign({}, S.BASE, {
-    rule: $('rule').value, base: v, sw: custom ? swRead() : null, dice: $('dice').value === '1',
+    rule: $('rule').value, base: v, sw: custom ? swRead() : null, dice: $('dice').value === '1', attack: $('attack').value === 'all' ? 'all' : 'weighted',
     clock: $('clock').value === 'period' ? 'period' : 'coin', alpha: +$('alpha').value / 1000, w: weights.slice(),
     start: st, drop: st === 'pair' ? f : null, keep: +$('keep').value / 100, empty: $('emptyDrop').checked && v === 'life',
     bias: st === 'biased' ? f : null, share: +$('share').value / 100, density: +$('density').value / 100 });
@@ -619,8 +635,10 @@ let sim = null, playing = false, hist = [], histEvery = 1, histTick = 0, stopAt 
 function readParams() {
   const custom = isCustom(), lv = sim.base === 'lv';
   sim.dice = $('dice').value === '1';
-  // null: the rule, as the pseudocode has it. Dice need the switch path, which with the rule's switches is the same rule.
-  sim.sw = custom ? Z.switchSet(swRead()) : sim.dice ? Z.switchSet(null) : null;
+  sim.attack = $('attack').value === 'all' ? 'all' : 'weighted';   // 'all': every attack lands, whatever the weights
+  // null: the rule, as the pseudocode has it. Dice and Attacks Always Land need the switch path, which with the rule's
+  // switches is the same rule but for those two.
+  sim.sw = custom ? Z.switchSet(swRead()) : sim.dice || sim.attack === 'all' ? Z.switchSet(null) : null;
   sim.clock = $('clock').value;
   sim.genTick = $('gentick').value;
   sim.alpha = +$('alpha').value / 1000;
@@ -637,8 +655,10 @@ function readParams() {
   $('ruleNote').textContent = custom ? ''
     : lv ? 'Covariant Lotka–Volterra without empty cells. Pseudocode below.'
          : 'Covariant Conway\'s Life with empty cells. Pseudocode below.';
-  const nodice = 'the clock is the only randomness; an attack lands only if the attacker outweighs its victim, and a tie means no change.';
-  const dice = 'attacks land with probability w_attacker / max w, self-conversion is rolled, ties are broken at random.';
+  const all = sim.attack === 'all';
+  const nodice = all ? 'the clock is the only randomness; every attack lands, whatever the weights, so the cycle Y → B → R → Y is closed.'
+    : 'the clock is the only randomness; an attack lands only if the attacker outweighs its victim, and a tie means no change.';
+  const dice = (all ? 'every attack lands, whatever the weights' : 'attacks land with probability w_attacker / max w') + ', self-conversion is rolled, ties are broken at random.';
   $('desc').textContent = (sec.id === 'free' ? '' : sec.title + '. ') +
     (custom ? 'Custom rule on the ' + VTEXT[sim.base] + (sameAsRule() ? ', with the switches of the rule' : '') +
               (sim.dice ? '. With dice: ' + dice : '. Without dice: ' + nodice)
@@ -779,7 +799,7 @@ document.querySelectorAll('#swBody input, #takeover, #no_conv, #no_revert').forE
   readParams(); drawStats();
 });
 $('swReset').onclick = () => { swSet(Z.switchSet(null)); readParams(); drawStats(); };
-for (const id of ['dice', 'clock', 'gentick']) $(id).onchange = () => { readParams(); drawStats(); };
+for (const id of ['dice', 'attack', 'clock', 'gentick']) $(id).onchange = () => { readParams(); drawStats(); };
 for (const id of ['alpha', 'beta', 'klag']) $(id).oninput = () => { readParams(); drawStats(); };
 $('start').onchange = () => { showControls(); fresh(); };
 for (const id of ['fam', 'emptyDrop']) $(id).onchange = fresh;
@@ -797,7 +817,7 @@ window.addEventListener('resize', drawChart);
 // ---------- start, with URL parameters:
 // section=free|rule110, rule=life|lv|custom (example is read too, but the sections shown have none),
 // pattern=ship|gun (Rule 110 section; the menu does nothing yet),
-// dice=0|1 (any ruleset); for Custom: base=life|lv (its version), votes, pincer, band, selfconv (three digits for Y, B, R, e.g. band=010),
+// dice=0|1, attack=weighted|all (any ruleset); for Custom: base=life|lv (its version), votes, pincer, band, selfconv (three digits for Y, B, R, e.g. band=010),
 //             takeover=1, noconv=1, norevert=1, knockout=1
 // clock=coin|period|generational, tick=coin|period, alpha, beta, K (1-16 or inf), w=wY,wB,wR,
 // start=random|pair|biased, fam=0|1|2, keep, share, empty=1, density, L, seed, sps, steps, play
@@ -818,6 +838,7 @@ if (qr) {
   lastVersion = version(); changed = true;
 }
 if (Q.has('dice') && can('dice')) { $('dice').value = Q.get('dice') === '1' ? '1' : '0'; changed = true; }
+if (Q.has('attack') && can('attack')) { $('attack').value = Q.get('attack') === 'all' ? 'all' : 'weighted'; changed = true; }
 if (isCustom()) {
   const sw = swRead();
   for (const [q, k] of Object.entries(SWQ)) if (/^[01]{3}$/.test(Q.get(q) || '')) { sw[k] = [...Q.get(q)].map(Number); changed = true; }
